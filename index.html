@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自走卡牌對戰</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<body>
+
+<!-- ================= 大廳 ================= -->
+<div id="lobby" class="screen">
+  <h1>自走卡牌對戰</h1>
+  <div class="dim" id="verLabel">網頁版 v10</div>
+  <div class="char-grid" id="charGrid"></div>
+  <div class="lobby-actions">
+    <button class="primary" id="btnStart">開始遊戲</button>
+    <button id="btnContinue" class="hidden">繼續遊戲</button>
+  </div>
+  <div class="save-box">
+    <b>存檔</b>
+    <div class="dim" id="saveStatus" style="margin-top:6px;line-height:1.7"></div>
+    <div class="row">
+      <button id="btnExport">⬇ 匯出存檔</button>
+      <button id="btnImport">⬆ 匯入存檔</button>
+      <input type="file" id="importInput" accept=".json" class="hidden">
+    </div>
+    <div style="margin-top:14px"><b>聲音</b></div>
+    <div class="row">
+      <label>背景音樂 <input type="range" id="volBgm" min="0" max="1" step="0.05"></label>
+      <label>音效 <input type="range" id="volSfx" min="0" max="1" step="0.05"></label>
+      <label><input type="checkbox" id="muteChk"> 靜音</label>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 遊戲 ================= -->
+<div id="game" class="screen hidden">
+  <div id="topbar">
+    <div class="info">第 <b id="tRound">1</b> 回合</div>
+    <div id="phaseLabel">整備</div>
+    <div id="timer">30</div>
+    <div class="info" id="goldInfo" style="cursor:help">💰 <b class="gold" id="tGold">0</b></div>
+    <div class="info">❤️ 生命 <b id="tLife">30</b></div>
+    <div class="info">⚔️ 傷害值 <b id="tDmg">1</b></div>
+    <div class="info dim" id="tStreak"></div>
+    <div class="spacer"></div>
+    <div class="ctrl">
+      <button id="btnMute" title="靜音">🔊</button>
+      <button id="btnPause">⏸ 暫停</button>
+      <button id="btnFast">⏩ 快進</button>
+      <button id="btnExit" class="danger">退出</button>
+    </div>
+  </div>
+  <div id="main">
+    <div class="panel" id="leftPanel">
+      <div class="slot-group"><h3>角色技能</h3><div class="slots" id="skillSlots"></div></div>
+      <div class="slot-group"><h3>寶物</h3><div class="slots" id="treasureSlots"></div></div>
+      <div class="slot-group"><h3>流派</h3><div id="flowSlots"></div></div>
+    </div>
+    <div class="panel me-card" id="mePanel"></div>
+    <div class="panel" id="arena"></div>
+    <div class="panel" id="shopPanel">
+      <h3>選取區</h3>
+      <div id="shopBody"></div>
+      <div id="shopClosed" class="hidden"></div>
+    </div>
+    <div class="panel" id="oppPanel"><h3>對手</h3><div id="oppList"></div></div>
+  </div>
+</div>
+
+<!-- ================= 浮層 ================= -->
+<div id="pickOverlay" class="overlay hidden"><div class="modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:20px">
+    <h2 id="pickTitle">選取寶物</h2>
+    <div style="display:flex;gap:10px;align-items:center"><span id="pickTimer" style="font-size:22px;font-weight:800">30</span><button id="pickPause">⏸ 暫停</button></div>
+  </div>
+  <div class="dim">選擇 1 個寶物。每個位置可以重新選擇 1 次。時間到會自動選最左邊的寶物。</div>
+  <div class="pick-row" id="pickRow"></div>
+</div></div>
+
+<div id="settleOverlay" class="overlay hidden"><div class="modal" style="min-width:720px">
+  <h2 id="settleTitle">結算</h2>
+  <div id="settleBody"></div>
+  <div class="btns"><span class="dim" id="settleTimer" style="align-self:center"></span><button id="settlePause">⏸ 暫停</button><button class="primary" id="settleNext">繼續</button></div>
+</div></div>
+
+<div id="confirmOverlay" class="overlay hidden"><div class="modal">
+  <h2>確定要退出遊戲嗎？</h2>
+  <div class="dim">退出後這場遊戲會結束，並回到大廳。</div>
+  <div class="btns"><button id="confirmNo">取消</button><button class="danger" id="confirmYes">確認</button></div>
+</div></div>
+
+<div id="result" class="overlay hidden"><div class="modal">
+  <h2 id="resultTitle">遊戲結束</h2>
+  <div id="resultBody"></div>
+  <div class="btns"><button class="primary" id="resultBack">回到大廳</button></div>
+</div></div>
+
+<div id="tooltip" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+
+<!-- 資料（文字資訊）：角色、流派卡、寶物、遊戲設定 -->
+<script src="js/data/config.js"></script>
+<script src="js/data/characters.js"></script>
+<script src="js/data/cards.js"></script>
+<script src="js/data/treasures.js"></script>
+<!-- 素材清單（由 tools/build_manifest.py 自動產生） -->
+<script src="js/data/manifest.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

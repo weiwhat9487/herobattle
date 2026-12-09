@@ -1,0 +1,1194 @@
+"use strict";
+
+const TREASURE = Object.fromEntries(TREASURES.map(t => [t.id, t]));
+const tInfo = t => TREASURE[t.id].tiers[t.tier];           // 擁有的寶物 {id, tier, uses, earned}
+const owned = (p, id) => p.treasures.filter(t => t.id === id);
+const tAdd = (t, k, v) => { t.acc = t.acc || {}; t.acc[k] = Math.round(((t.acc[k] || 0) + v) * 10) / 10; };
+const tName = t => TREASURE[t.id].name + ['', ' Ⅰ', ' Ⅱ', ' Ⅲ'][t.tier];
+
+const NPC_NAMES = ['阿土','小黑','鐵蛋','花捲','大餅','阿呆','胖虎','小葵','老王','布丁','麻糬','阿福'];
+
+/* =====================================================================
+   工具
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const rand = () => Math.random();
+const randInt = n => Math.floor(Math.random() * n);
+const pick = arr => arr[randInt(arr.length)];
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const hlNum = t => esc(t).replace(/(\d+(?:\.\d+)?\s*(?:%|點|層|秒)?)/g, '<span class="num">$1</span>');
+const fmtG = n => (Math.round(n * 10) / 10).toString();
+function addGold(p, v){ p.gold = Math.round((p.gold + v) * 10) / 10; }
+function healLife(p, v){ const b = p.life; p.life = Math.min(p.maxLife || CONFIG.startLife, p.life + v); return p.life - b; }
+const fmt = (n, d = 0) => { const v = Number(n.toFixed(d)); return d ? v.toString() : String(Math.round(n)); };
+function toast(msg, ms = 2600){ const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.classList.add('hidden'), 300); }, ms); }
+
+/* =====================================================================
+   數值計算
+   ===================================================================== */
+const cardCount = (p, id) => p.cards[id] || 0;
+function cardVal(cards, id, key = 'v'){ const n = cards[id] || 0; if (!n) return 0; const a = CARD[id][key]; return a[Math.min(n, a.length) - 1]; }
+const cv = (p, id, key) => cardVal(p.cards, id, key);
+function flowPoints(p, f){
+  let s = (p.bonusPts && p.bonusPts[f]) || 0;
+  for (const id in p.cards){ const c = CARD[id]; if (c && c.flows.includes(f)) s += RARITY[c.rarity].pts * p.cards[id]; }
+  return s;
+}
+function flowLevel(p, f){ const pts = flowPoints(p, f); return LEVEL_PTS.filter(t => pts >= t).length; }
+function charLevel(p){ return FLOWS.reduce((s, f) => s + flowLevel(p, f.id), 0); }
+function lvv(p, f, key){ const l = flowLevel(p, f); return l ? FLOW_LV[f][key][l - 1] : 0; }
+function distinctIn(p, f){ return Object.keys(p.cards).filter(id => p.cards[id] > 0 && CARD[id].flows.includes(f)).length; }
+const canHold = (p, id) => cardCount(p, id) < RARITY[CARD[id].rarity].max;
+const hasLegend = (p, f) => CARDS.some(c => c.rarity === 'legend' && c.flows.includes(f) && cardCount(p, c.id) > 0);
+const hasSpiritCard = cards => Object.keys(cards).some(id => cards[id] > 0 && CARD[id].flows.includes('spirit'));
+
+// 戰鬥外的靜態數值（面板顯示、戰鬥開始時的基礎）
+function computeStats(p){
+  const c = CHAR[p.charId];
+  const level = charLevel(p);
+  let hp = c.hp + level * CONFIG.levelHp + (p.bonusHp || 0) + cv(p, 'hpup')
+    + cv(p, 'atklife') * distinctIn(p, 'atk') + cv(p, 'dodgelife') * distinctIn(p, 'dodge') + cv(p, 'critlife') * distinctIn(p, 'crit');
+  if (p.charId === 'strong') hp += 15 * Object.keys(p.cards).filter(k => p.cards[k] > 0).length;
+  hp *= 1 + lvv(p, 'life', 'hpPct') / 100;          // 生命流等級：最後才乘
+  const s = { level, maxHp: Math.round(hp),
+    atk: c.atk + (p.bonusAtk || 0) + cv(p, 'atkup') + lvv(p, 'atk', 'atk'),
+    as: c.as + level * CONFIG.levelAs, asPct: lvv(p, 'atk', 'asPct'),
+    crit: c.crit + cv(p, 'critup') + lvv(p, 'crit', 'crit'),
+    dodge: c.dodge + (p.bonusDodge || 0) + cv(p, 'dodgeup') + lvv(p, 'dodge', 'dodge'),
+    mregen: c.mregen, critMult: CONFIG.critMult + lvv(p, 'crit', 'critMult'),
+    normRed: lvv(p, 'dodge', 'normRed'), healPct: lvv(p, 'heal', 'healPct'), skillPct: lvv(p, 'skill', 'skillPct'),
+    poisonPct: lvv(p, 'poison', 'poisonPct'), spiritHpPct: lvv(p, 'spirit', 'spiritHp'), share: 30 + lvv(p, 'spirit', 'share') };
+  s.asFinal = Math.min(CONFIG.asCap, s.as * (1 + s.asPct / 100));
+  s.dodge = Math.min(s.dodge, CONFIG.dodgeCap); s.crit = Math.min(s.crit, 100);
+  return s;
+}
+// 戰鬥外預估的精靈血量（未計入敵人的痛扁精靈）
+function spiritPreview(p){
+  if (!hasSpiritCard(p.cards)) return null;
+  const s = computeStats(p);
+  const base = 50 + cv(p, 'spirittrain') + s.atk * cv(p, 'atkspirit') + s.dodge * cv(p, 'dodgespirit') + s.crit * cv(p, 'critspirit') + Math.floor(s.maxHp / 100) * cv(p, 'lifespirit');
+  const first = Math.round(base * (1 + s.spiritHpPct / 100));
+  return { first, twin: cardCount(p, 'twin') ? Math.round(first * 0.4) : 0 };
+}
+// 結算時扣對手生命用的傷害值（含寶物，上限 8）
+function totalDmgValue(p){
+  if (p.isGhost) return p.dmgValue; // 幽靈不加寶物
+  const t = owned(p, 'bounty').length; // 賞金槍：傷害值 +1
+  return Math.min(CONFIG.dmgCapTotal, p.dmgValue + t);
+}
+
+/* =====================================================================
+   戰鬥引擎（玩家觀看與 NPC 背景戰鬥共用同一套）
+   時間單位：戰鬥時間（秒）。25 秒後為加速回合，實際 10 秒＝戰鬥時間 20 秒
+   連鎖規則：由「命中／暴擊／閃避／受傷／回復」觸發的額外傷害與回復（noTrigger）不會再觸發其他受傷／回復效果；
+             普攻、技能、中毒、持續型效果照常觸發。
+   ===================================================================== */
+const SIM_DT = 1 / 60;
+const BATTLE_END = CONFIG.battleTime + CONFIG.otTime * CONFIG.otScale;
+
+function makeFighter(p){
+  const s = computeStats(p);
+  return { p, s, cards: p.cards, charId: p.charId, name: p.name, maxHp: s.maxHp, hp: s.maxHp, mana: 0, prog: 0, casts: 0,
+    buff: { atk: 0, crit: 0, dodge: 0, asPct: 0 }, tmp: [], stacks: 0, poison: 0, poisonAcc: 0, poisonSrc: null,
+    stunUntil: 0, spirits: [], flags: {}, healedAcc: 0, periodic: [], red: {}, opp: null,
+    st: { norm: 0, casts: 0, mana: 0, crits: 0, dodges: 0, heal: 0, poison: 0, card: 0, skill: 0, cc: 0, ccTime: 0 } };
+}
+function createBattle(pa, pb, onEvent){
+  const b = { A: makeFighter(pa), B: makeFighter(pb), t: 0, done: false, result: null, onEvent: onEvent || null, delayed: [], started: false };
+  b.A.opp = b.B; b.B.opp = b.A;
+  return b;
+}
+const has = (f, id) => (f.cards[id] || 0) > 0;
+const fv = (f, id, key) => cardVal(f.cards, id, key);
+function emit(b, e){ if (b.onEvent) b.onEvent(e); }
+function later(b, delay, fn){ b.delayed.push({ at: b.t + delay, fn }); }
+function tmpSum(f, stat, t, tag){ let v = 0; for (const x of f.tmp) if (x.stat === stat && t < x.until && (!tag || x.tag === tag)) v += x.v; return v; }
+function addTmp(f, t, stat, v, dur, tag, cap){
+  if (cap != null){ v = Math.min(v, cap - tmpSum(f, stat, t, tag)); if (v <= 0) return; }
+  f.tmp.push({ stat, v, until: t + dur, tag });
+}
+const stunned = (f, t) => t < f.stunUntil;
+const minRed = (base, red) => red ? Math.max(Math.min(base, 1), base - red) : base; // 被減少的數值最低為 1
+const curAtk = (f, t) => minRed(f.s.atk + f.buff.atk + tmpSum(f, 'atk', t), f.red.atk);
+const curCrit = (f, t) => Math.min(100, minRed(f.s.crit + f.buff.crit + tmpSum(f, 'crit', t), f.red.crit));
+function curDodge(f, t){ if (stunned(f, t)) return 0; return Math.min(CONFIG.dodgeCap, minRed(f.s.dodge + f.buff.dodge + tmpSum(f, 'dodge', t), f.red.dodge)); }
+const curAs = (f, t) => Math.min(CONFIG.asCap, f.s.as * (1 + (f.s.asPct + f.buff.asPct + tmpSum(f, 'asPct', t)) / 100));
+const aliveSpirits = f => f.spirits.filter(x => x.hp > 0).length;
+const chance = p => rand() < p;
+
+function gainMana(f, amt){
+  const lm = Math.min(fv(f, 'lifemana', 'cap'), Math.floor(f.maxHp / 300) * fv(f, 'lifemana'));
+  const v = amt * (1 + lm / 100) * (1 - (f.red.mana || 0) / 100);
+  f.mana += v; f.st.mana += v;
+}
+function heal(b, f, amt, o = {}){
+  if (f.hp <= 0 || amt <= 0) return 0;
+  amt *= (1 + f.s.healPct / 100) * (1 - (f.red.heal || 0) / 100);
+  const before = f.hp; f.hp = Math.min(f.maxHp, f.hp + amt);
+  const got = f.hp - before; f.st.heal += got;
+  if (got >= 1) emit(b, { type: 'heal', target: f, amount: Math.round(got) });
+  if (got > 0 && has(f, 'drain')){ // 敵減我增
+    f.healedAcc += got;
+    while (f.healedAcc >= 150){ f.healedAcc -= 150; const e = f.opp; e.maxHp = Math.max(1, e.maxHp - fv(f, 'drain')); e.hp = Math.min(e.hp, e.maxHp); }
+  }
+  if (got > 0 && !o.noTrigger){
+    if (has(f, 'healhit') && chance(0.3)) dealDamage(b, f, f.opp, fv(f, 'healhit'), 'extra', { noTrigger: true });
+    if (has(f, 'healpoison') && chance(0.3)) applyPoison(b, f, f.opp, fv(f, 'healpoison'));
+  }
+  return got;
+}
+function applyPoison(b, src, tgt, stacks){
+  stacks = Math.round(stacks * (1 + src.s.poisonPct / 100) * (1 - fv(tgt, 'antidote') / 100));
+  if (stacks <= 0 || tgt.hp <= 0) return;
+  if (tgt.poison <= 0) tgt.poisonAcc = 0;
+  tgt.poison += stacks; tgt.poisonSrc = src;
+  emit(b, { type: 'poison', target: tgt, stacks });
+}
+function poisonTick(b, f){
+  if (f.poison <= 0) return;
+  const dmg = f.poison * CONFIG.poisonDmgPerStack;
+  f.poison = Math.floor(f.poison * (1 - CONFIG.poisonDecayPct / 100));
+  dealDamage(b, f.poisonSrc, f, dmg, 'poison');
+}
+function summonSpirit(b, f, hp, raw){
+  if (!raw) hp *= (1 + f.s.spiritHpPct / 100) * (1 - (f.red.spirit || 0) / 100);
+  hp = Math.max(1, Math.round(hp));
+  const sp = { hp, max: hp }; f.spirits.push(sp);
+  emit(b, { type: 'spirit', target: f, hp });
+  return sp;
+}
+function spiritDied(b, owner, sp){
+  emit(b, { type: 'spiritDie', target: owner });
+  if (has(owner, 'spiritdeath')){
+    const dmg = fv(owner, 'spiritdeath') + sp.max * fv(owner, 'spiritdeath', 'pct') / 100;
+    later(b, 0.5, () => dealDamage(b, owner, owner.opp, dmg, 'extra', { noTrigger: true }));
+  }
+}
+function dealDamage(b, src, tgt, amt, kind, o = {}){
+  if (tgt.hp <= 0 || amt <= 0) return 0;
+  if (src) amt *= 1 + Math.floor(src.maxHp / 400) * fv(src, 'bulk') / 100; // 我是壯壯
+  if (!o.trueDmg){
+    if (kind === 'norm' || kind === 'crit') amt *= 1 - tgt.s.normRed / 100; // 閃避流等級：普攻減傷
+    amt *= 1 - fv(tgt, 'armor') / 100;                                     // 硬漢裝甲
+  }
+  amt = Math.round(amt); if (amt <= 0) return 0;
+  let rest = amt;
+  const alive = tgt.spirits.filter(x => x.hp > 0);
+  if (!o.trueDmg && alive.length){ // 精靈分擔
+    const share = amt * Math.min(100, tgt.s.share) / 100, each = share / alive.length;
+    rest = amt - share;
+    for (const sp of alive){ sp.hp -= each; if (sp.hp <= 0){ rest += -sp.hp; sp.hp = 0; spiritDied(b, tgt, sp); } }
+  }
+  tgt.hp -= rest;
+  if (src) src.st[kind === 'norm' || kind === 'crit' ? 'norm' : kind === 'poison' ? 'poison' : kind === 'skill' ? 'skill' : 'card'] += amt;
+  emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
+  checkThresholds(b, tgt);
+  // 角色被動
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 5, { noTrigger: true });
+  if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.15), { noTrigger: true });
+  if (!o.noTrigger){
+    if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
+    if (src){
+      if (has(src, 'vamp') && chance(0.3)) heal(b, src, fv(src, 'vamp'), { noTrigger: true });
+      if (has(src, 'dmgmana') && chance(0.5)) gainMana(src, fv(src, 'dmgmana'));
+      if (kind !== 'poison' && has(src, 'extrahit') && chance(0.3)) dealDamage(b, src, tgt, fv(src, 'extrahit'), 'extra', { noTrigger: true });
+    }
+  }
+  return amt;
+}
+// 「首次低於 X%」的效果
+function checkThresholds(b, f){
+  if (f.hp <= 0) return;
+  const r = f.hp / f.maxHp;
+  if (r < 0.2 && has(f, 'bigheal') && !f.flags.bigheal){
+    f.flags.bigheal = true; emit(b, { type: 'legend', target: f, name: '治癒大法' }); heal(b, f, 500);
+    for (let i = 1; i <= 12; i++) later(b, 0.5 * i, () => heal(b, f, 90));
+  }
+  if (r < 0.5 && has(f, 'dragon') && !f.flags.dragon){
+    f.flags.dragon = true; emit(b, { type: 'legend', target: f, name: '大毒龍' }); applyPoison(b, f, f.opp, 300); poisonTick(b, f.opp);
+  }
+  if (r < 0.5 && has(f, 'rescue') && !f.flags.rescue){
+    f.flags.rescue = true; const n = fv(f, 'rescue');
+    for (let i = 0; i < n; i++){ if (i === 0) summonSpirit(b, f, 200); else later(b, 0.5 * i, () => { if (f.hp > 0) summonSpirit(b, f, 200); }); }
+  }
+}
+function normalAttack(b, f, o, depth = 0){
+  if (f.hp <= 0) return;
+  const t = b.t;
+  emit(b, { type: 'attack', src: f });
+  if (rand() * 100 < curDodge(o, t)){
+    emit(b, { type: 'miss', target: o }); o.st.dodges++;
+    // 閃避方的觸發
+    if (has(o, 'dodgeatk')) addTmp(o, t, 'atk', fv(o, 'dodgeatk'), 1.5, 'dodgeatk', fv(o, 'dodgeatk', 'cap'));
+    if (has(o, 'perfectdodge') && chance(0.5)){ emit(b, { type: 'legend', target: o, name: '完美閃避' }); dealDamage(b, o, f, curAtk(f, t), 'extra', { noTrigger: true }); }
+    if (has(o, 'dodgehit') && chance(0.5)) dealDamage(b, o, f, fv(o, 'dodgehit'), 'extra', { noTrigger: true });
+    if (has(o, 'dodgeheal') && chance(0.3)) heal(b, o, fv(o, 'dodgeheal'), { noTrigger: true });
+    if (has(o, 'dodgepoison')) applyPoison(b, o, f, fv(o, 'dodgepoison'));
+    if (has(o, 'dodgemana') && chance(0.6)) gainMana(o, fv(o, 'dodgemana'));
+  } else {
+    const isCrit = rand() * 100 < curCrit(f, t);
+    if (isCrit) f.st.crits++;
+    dealDamage(b, f, o, curAtk(f, t) * (isCrit ? f.s.critMult : 1), isCrit ? 'crit' : 'norm');
+    // 命中觸發
+    if (has(f, 'atkleech') && chance(0.3)) heal(b, f, fv(f, 'atkleech'), { noTrigger: true });
+    if (has(f, 'poisonblade') && chance(0.3)) applyPoison(b, f, o, fv(f, 'poisonblade'));
+    if (has(f, 'atkmana') && chance(0.35)) gainMana(f, fv(f, 'atkmana'));
+    if (f.charId === 'breaker') o.mana = Math.max(0, o.mana - 1);
+    if (isCrit){
+      if (has(f, 'critatk')) addTmp(f, t, 'atk', fv(f, 'critatk'), 1.5, 'critatk', fv(f, 'critatk', 'cap'));
+      if (has(f, 'critdmg') && chance(0.5)) dealDamage(b, f, o, fv(f, 'critdmg'), 'extra', { noTrigger: true });
+      if (has(f, 'critpct')) dealDamage(b, f, o, o.maxHp * fv(f, 'critpct') / 100, 'extra', { noTrigger: true });
+      if (has(f, 'critheal')) heal(b, f, fv(f, 'critheal'), { noTrigger: true });
+      if (has(f, 'critpoison')) applyPoison(b, f, o, fv(f, 'critpoison'));
+      if (has(f, 'critmana') && chance(0.6)) gainMana(f, fv(f, 'critmana'));
+    }
+  }
+  if (has(f, 'quickblade') && depth < 20 && chance(0.4)){ emit(b, { type: 'legend', target: f, name: '快刀亂麻' }); normalAttack(b, f, o, depth + 1); } // 快刀亂麻
+}
+// 主動技能：不會暴擊、不能被閃避；技能流等級與精靈增技提升傷害／回復／中毒層數
+function castSkill(b, f, o){
+  if (f.hp <= 0) return;
+  const m = 1 + (f.s.skillPct + (aliveSpirits(f) ? fv(f, 'spiritskill') : 0)) / 100;
+  const t = b.t;
+  emit(b, { type: 'cast', src: f, name: CHAR[f.charId].active.name });
+  const D = v => dealDamage(b, f, o, v * m, 'skill');
+  switch (f.charId){
+    case 'blade': D(120 + curAtk(f, t) * 4); break;
+    case 'mage': D((200 + f.s.level * 15) * (1 + Math.min(f.casts, 5) * 0.5)); break;
+    case 'strong': D(190 + (f.s.level + o.s.level) * 15); break;
+    case 'panda': heal(b, f, 200 * m); D(190); break;
+    case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
+    case 'hammer': D(170 + f.maxHp * 0.05); break;
+    case 'evil': D((curDodge(f, t) + curCrit(f, t)) * 4); break;
+    case 'tiger': D(190); f.buff.atk += 5; break;
+    case 'frank': heal(b, f, 150 * m); applyPoison(b, f, o, 100 * m); break;
+    case 'breaker': D(200 + Math.max(0, curDodge(f, t) - curDodge(o, t)) * 4); break;
+  }
+  if (f.charId === 'tiger') addTmp(f, t, 'asPct', 30, 3);           // 白虎騎士天生
+  if (has(f, 'skillheal')) heal(b, f, fv(f, 'skillheal'));
+  if (has(f, 'skillpoison')) applyPoison(b, f, o, fv(f, 'skillpoison'));
+  if (has(f, 'stun') && o.hp > 0){ const end = t + fv(f, 'stun'); f.st.ccTime += Math.max(0, end - Math.max(o.stunUntil, t)); f.st.cc++; o.stunUntil = Math.max(o.stunUntil, end); emit(b, { type: 'stun', target: o }); }
+  if (has(f, 'skillmana')) for (let i = 1; i <= 10; i++) later(b, 0.2 * i, () => gainMana(f, fv(f, 'skillmana')));
+  f.casts++; f.st.casts++;
+}
+// 戰鬥開始時的效果與持續型效果
+function setupFighter(b, f, actions){
+  const o = f.opp;
+  f.red = { atk: fv(o, 'taunt'), dodge: fv(o, 'bind'), crit: fv(o, 'critdown'), heal: fv(o, 'antiheal'), mana: fv(o, 'antimana'), spirit: fv(o, 'antispirit') };
+  const P = (start, every, fn) => f.periodic.push({ next: start, every, fn });
+  if (has(f, 'frenzy')) P(1.5, 1, () => { f.buff.asPct = Math.min(fv(f, 'frenzy', 'max'), f.buff.asPct + fv(f, 'frenzy', 'pct')); });
+  if (has(f, 'veteran')) P(1.5, 1, () => { if ((f.flags.vet || 0) < fv(f, 'veteran', 'max')){ const g = Math.min(fv(f, 'veteran'), fv(f, 'veteran', 'max') - (f.flags.vet || 0)); f.flags.vet = (f.flags.vet || 0) + g; f.buff.dodge += g; } });
+  if (has(f, 'warcry')) later(b, 0.5, () => addTmp(f, b.t, 'atk', fv(f, 'warcry'), 5));
+  if (has(f, 'oil')) later(b, 0.5, () => addTmp(f, b.t, 'dodge', fv(f, 'oil'), 5));
+  if (has(f, 'rage')) later(b, 0.5, () => addTmp(f, b.t, 'crit', fv(f, 'rage'), 5));
+  if (has(f, 'sneak')) P(0.5, 1, () => dealDamage(b, f, o, Math.max(fv(f, 'sneak', 'min'), (curAtk(f, b.t) - curAtk(o, b.t)) * fv(f, 'sneak', 'm')), 'extra'));
+  if (has(f, 'dodgecrit')) P(0.5, 1, () => dealDamage(b, f, o, Math.max(fv(f, 'dodgecrit', 'min'), (curDodge(f, b.t) + curCrit(f, b.t)) * fv(f, 'dodgecrit', 'm')), 'extra'));
+  if (has(f, 'regen')) P(0.5, 0.5, () => heal(b, f, fv(f, 'regen')));
+  if (has(f, 'pctregen')) P(0.5, 1, () => heal(b, f, f.maxHp * fv(f, 'pctregen') / 100));
+  if (has(f, 'spiritheal')) P(1, 1, () => { const n = aliveSpirits(f); if (n) heal(b, f, n * fv(f, 'spiritheal')); });
+  if (has(f, 'manaregen')) P(0.5, 0.5, () => gainMana(f, fv(f, 'manaregen')));
+  if (has(f, 'lifehit')) P(1.5, 1.5, () => dealDamage(b, f, o, f.maxHp * fv(f, 'lifehit') / 100, 'extra'));
+  if (has(f, 'lifepoison')) P(1.5, 1.5, () => applyPoison(b, f, o, Math.max(fv(f, 'lifepoison', 'min'), (f.maxHp - f.hp) * fv(f, 'lifepoison') / 100)));
+  if (has(f, 'dot')) P(0.5, 1, () => applyPoison(b, f, o, fv(f, 'dot')));
+  if (has(f, 'poisonspirit')) P(2, 2, () => { const n = aliveSpirits(f); if (n) applyPoison(b, f, o, n * fv(f, 'poisonspirit')); });
+  if (has(f, 'spirithit')) P(2, 2, () => { if (aliveSpirits(f)) dealDamage(b, f, o, fv(f, 'spirithit'), 'extra'); });
+  if (f.charId === 'evil') P(1.5, 1.5, () => { if (f.stacks < 8){ f.stacks++; f.buff.crit++; f.buff.dodge++; } });
+}
+function startEffects(b, actions){
+  const F = [b.A, b.B];
+  for (const f of F) setupFighter(b, f, actions);
+  // 生命偷取（以雙方原始最大血量計算）
+  const steals = F.map(f => has(f, 'hpsteal') ? Math.min(fv(f, 'hpsteal', 'cap'), Math.floor(f.opp.maxHp / 1000) * fv(f, 'hpsteal')) : 0);
+  F.forEach((f, i) => { const v = steals[i]; if (v){ f.opp.maxHp -= v; f.opp.hp = Math.min(f.opp.hp, f.opp.maxHp); f.maxHp += v; f.hp += v; } });
+  // 精靈
+  for (const f of F){
+    if (!hasSpiritCard(f.cards)) continue;
+    const t = 0;
+    const base = 50 + fv(f, 'spirittrain') + curAtk(f, t) * fv(f, 'atkspirit') + curDodge(f, t) * fv(f, 'dodgespirit')
+      + curCrit(f, t) * fv(f, 'critspirit') + Math.floor(f.maxHp / 100) * fv(f, 'lifespirit');
+    const first = summonSpirit(b, f, base);
+    if (has(f, 'twin')){ emit(b, { type: 'legend', target: f, name: '雙子精靈' }); summonSpirit(b, f, first.max * 0.4, true); }
+  }
+  for (const f of F){
+    if (has(f, 'crittrap')){ const x = f.opp.maxHp * 0.3; actions.push(() => { emit(b, { type: 'legend', target: f, name: '暴擊陷阱' }); f.opp.maxHp -= x; dealDamage(b, f, f.opp, x, 'extra', { trueDmg: true }); }); }
+    if (has(f, 'prepoison')) actions.push(() => applyPoison(b, f, f.opp, fv(f, 'prepoison')));
+    if (has(f, 'precast')) actions.push(() => { emit(b, { type: 'legend', target: f, name: '偷放技能' }); castSkill(b, f, f.opp); });
+  }
+}
+function stepBattle(b, dt){
+  if (b.done) return;
+  const actions = [];
+  if (!b.started){ b.started = true; startEffects(b, actions); }
+  b.t += dt;
+  const t = b.t;
+  for (const f of [b.A, b.B]){
+    const o = f.opp;
+    if (f.hp <= 0) continue;
+    gainMana(f, f.s.mregen * dt);
+    if (f.poison > 0){
+      f.poisonAcc += dt;
+      if (f.poisonAcc >= CONFIG.poisonTick){ f.poisonAcc -= CONFIG.poisonTick; actions.push(() => poisonTick(b, f)); }
+    }
+    for (const pe of f.periodic) while (t >= pe.next){ pe.next += pe.every; actions.push(pe.fn); }
+    if (!stunned(f, t)){
+      if (f.mana >= CONFIG.maxMana){ f.mana = 0; actions.push(() => castSkill(b, f, o)); }
+      f.prog += dt * curAs(f, t);
+      if (f.prog >= 1){ f.prog -= 1; actions.push(() => normalAttack(b, f, o)); }
+    }
+  }
+  if (b.delayed.length){
+    const due = b.delayed.filter(d => t >= d.at);
+    if (due.length){ b.delayed = b.delayed.filter(d => t < d.at); for (const d of due) actions.push(d.fn); }
+  }
+  // 同一時間點的動作全部執行完，才判定死亡（雙方同時死亡＝和局）
+  for (const a of actions) a();
+  for (const f of [b.A, b.B]){ // 想活下去：首次歸 0 時復活
+    if (f.hp <= 0 && has(f, 'revive') && !f.flags.revived){
+      f.flags.revived = true; f.hp = f.maxHp * 0.2; f.poison = 0; f.stunUntil = 0;
+      emit(b, { type: 'revive', target: f });
+    }
+  }
+  const aDead = b.A.hp <= 0, bDead = b.B.hp <= 0;
+  if (aDead || bDead){ b.done = true; b.result = aDead && bDead ? 'draw' : (aDead ? 'B' : 'A'); }
+  else if (b.t >= BATTLE_END - 1e-9){ b.done = true; b.result = 'draw'; }
+  if (b.done) emit(b, { type: 'end', result: b.result });
+}
+function simulateInstant(pa, pb){
+  const b = createBattle(pa, pb);
+  while (!b.done) stepBattle(b, SIM_DT);
+  return b.result;
+}
+
+/* =====================================================================
+   遊戲狀態
+   ===================================================================== */
+const SAVE_VERSION = 5;  // 存檔格式版本（流派系統改版後舊存檔無法沿用）
+let G = null;          // 目前遊戲狀態（會存檔）
+let RT = {};           // 執行中暫存（不存檔）
+let selectedChar = 'blade';
+
+function newPlayer(id, name, charId, human){
+  return { id, name, charId, isHuman: human, life: CONFIG.startLife, gold: CONFIG.startGold, dmgValue: CONFIG.dmgStart,
+    streak: 0, cards: {}, treasures: [], bonusAtk: 0, bonusDodge: 0, bonusHp: 0, maxLife: CONFIG.startLife, freeRefresh: 0, rs: {}, shop: null, shopSpecial: false, shopQueue: [], alive: true, rank: null, played: {}, elimRound: null };
+}
+function newGame(charId){
+  const names = shuffle(NPC_NAMES);
+  const players = [newPlayer(0, '你', charId, true)];
+  for (let i = 1; i < CONFIG.players; i++) players.push(newPlayer(i, names[i - 1], pick(CHARACTERS).id, false));
+  const pool = {}; for (const c of CARDS) pool[c.id] = RARITY[c.rarity].pool;
+  return { version: SAVE_VERSION, round: 1, players, pool, history: [] };
+}
+const me = () => G.players[0];
+
+/* =====================================================================
+   流程控制
+   ===================================================================== */
+function startRound(){
+  RT.paused = false; updatePauseBtns();
+  if (CONFIG.pickRounds[G.round] && me().treasures.length < CONFIG.maxTreasures && RT.pickedRound !== G.round) startPick();
+  else startPrep();
+}
+
+/* ---------- 選取寶物 ---------- */
+function startPick(){
+  AUDIO.bgm('pick', 'prep');
+  const tier = CONFIG.pickRounds[G.round];
+  const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled);
+  const first = shuffle(pool).slice(0, 3);
+  RT.phase = 'pick'; RT.timeLeft = CONFIG.pickTime;
+  RT.pick = { tier, pool, options: first.map(t => t.id), rerolled: [false, false, false], seen: new Set(first.map(t => t.id)) };
+  // NPC 也選寶物
+  for (const p of G.players) if (!p.isHuman && p.alive) acquireTreasure(p, pick(pool).id, tier);
+  $('pickTitle').textContent = `選取寶物（${['', '初階', '中階', '高階'][tier]}）`;
+  renderPick(); $('pickOverlay').classList.remove('hidden');
+  renderAll();
+}
+function renderPick(){
+  const P = RT.pick;
+  $('pickRow').innerHTML = P.options.map((id, i) => { const t = TREASURE[id]; return `
+    <div class="pick-card t${P.tier}">
+      ${iconImg('treasure/' + id, 'pick-ico')}<div class="nm">${esc(t.name)}</div><div class="ds">${esc(t.tiers[P.tier].desc)}</div>
+      <button class="primary" data-pick="${i}">選擇</button>
+      <button data-reroll="${i}" ${P.rerolled[i] ? 'disabled' : ''}>🔄 重新選擇${P.rerolled[i] ? '（已使用）' : ''}</button>
+    </div>`; }).join('');
+}
+$('pickRow').addEventListener('click', e => {
+  if (RT.phase !== 'pick') return;
+  const pb = e.target.closest('[data-pick]'), rb = e.target.closest('[data-reroll]');
+  if (pb) choosePick(+pb.dataset.pick);
+  else if (rb){
+    const i = +rb.dataset.reroll, P = RT.pick;
+    if (P.rerolled[i]) return;
+    const left = P.pool.filter(t => !P.seen.has(t.id)); // 同一次選取不會出現重複寶物
+    if (!left.length){ toast('沒有其他寶物可以選了'); return; }
+    const t = pick(left); P.options[i] = t.id; P.seen.add(t.id); P.rerolled[i] = true; renderPick(); AUDIO.sfx('reroll');
+  }
+});
+function choosePick(i){
+  AUDIO.sfx('pick_treasure');
+  acquireTreasure(me(), RT.pick.options[i], RT.pick.tier);
+  RT.pickedRound = G.round;
+  $('pickOverlay').classList.add('hidden');
+  toast(`獲得寶物：${TREASURE[RT.pick.options[i]].name}`);
+  startPrep();
+}
+
+/* ---------- 寶物效果 ---------- */
+function acquireTreasure(p, id, tier){
+  const t = { id, tier, uses: 0, earned: 0, round: G.round };
+  p.treasures.push(t);
+  const v = tInfo(t);
+  switch (id){
+    case 'potion': tAdd(t, 'heal', healLife(p, v.v)); break;
+    case 'deposit': addGold(p, v.v); tAdd(t, 'gold', v.v); break;
+    case 'chest': addGold(p, v.v); tAdd(t, 'gold', v.v); break;
+    case 'bloodgem': { addGold(p, v.v); tAdd(t, 'gold', v.v); const b = p.life; p.life = Math.max(1, p.life - v.life); tAdd(t, 'lost', b - p.life); break; } // 暫定：不會因此死亡，最低留 1
+    case 'coupon': p.freeRefresh = (p.freeRefresh || 0) + v.v; tAdd(t, 'refresh', v.v); break;
+    case 'reaper': addGold(p, v.v); tAdd(t, 'gold', v.v); p.life = 1; p.maxLife = 7; break;
+    case 'gift': for (let k = 0; k < v.v; k++){ const e = drawSlot(p); if (!e) break; gainCard(p, e.id); tAdd(t, 'cards', 1); } break;
+  }
+}
+function roundStartTreasures(p){
+  p.rs = { refresh: 0, buys: 0, healGem: 0, vipUsed: 0 };
+  for (const t of owned(p, 'deposit')) if (t.round !== G.round){ addGold(p, tInfo(t).v); tAdd(t, 'gold', tInfo(t).v); } // 選取當回合已經給過
+}
+function vipFreeLeft(p){ return owned(p, 'vip').reduce((s, t) => s + tInfo(t).v, 0) - (p.rs.vipUsed || 0); }
+function refreshPrice(p){ return vipFreeLeft(p) > 0 ? { cost: 0, by: 'vip' } : p.freeRefresh > 0 ? { cost: 0, by: 'coupon' } : { cost: CONFIG.refreshCost, by: null }; }
+function buyDiscount(p){ return (p.rs.buys || 0) === 2 ? owned(p, 'bundle').reduce((s, t) => s + tInfo(t).v, 0) : 0; }
+function shopSlots(p){ return 3 + owned(p, 'shelf').length; }
+// 獲得流派卡（購買、隨機、禮包、大盤子都走這裡），處理農夫、升級獎勵與升級商店
+function gainCard(p, id, temp){
+  const c = CARD[id];
+  const lvBefore = charLevel(p), isNew = !p.cards[id];
+  const fBefore = Object.fromEntries(c.flows.map(f => [f, flowLevel(p, f)]));
+  p.cards[id] = (p.cards[id] || 0) + 1;
+  if (!temp) G.pool[id]--;                       // 黑卡直達的臨時額度不扣公共卡池
+  if (isNew) for (const t of owned(p, 'farmer')){
+    const v = tInfo(t); let g = v.v;
+    if (v.cap) g = Math.max(0, Math.min(g, v.cap - t.earned));
+    t.earned += g; addGold(p, g); tAdd(t, 'gold', g);
+  }
+  const up = charLevel(p) - lvBefore;
+  if (up > 0){
+    for (const t of owned(p, 'regular')){ p.freeRefresh += tInfo(t).v * up; tAdd(t, 'refresh', tInfo(t).v * up); }
+    for (const t of owned(p, 'bonus')){ addGold(p, tInfo(t).v * up); tAdd(t, 'gold', tInfo(t).v * up); }
+  }
+  for (const f of c.flows){ const la = flowLevel(p, f); for (let L = fBefore[f] + 1; L <= la; L++) onFlowLevelUp(p, f, L); }
+}
+function afterRefresh(p){
+  p.rs.refresh = (p.rs.refresh || 0) + 1;
+  for (const t of owned(p, 'healgem')){
+    const v = tInfo(t);
+    if (p.rs.refresh % v.v === 0 && (t.healedRound !== G.round || t.healedCount < v.cap)){
+      if (t.healedRound !== G.round){ t.healedRound = G.round; t.healedCount = 0; }
+      if (t.healedCount < v.cap && healLife(p, 1) > 0){ t.healedCount++; tAdd(t, 'heal', 1); if (p.isHuman) toast('治癒寶石：回復 1 點生命'); }
+    }
+  }
+}
+function useTreasure(p, idx){
+  const t = p.treasures[idx]; if (!t) return false;
+  const v = tInfo(t);
+  if (t.id === 'amulet'){
+    if (t.uses >= v.max || p.gold < v.v || p.life >= p.maxLife) return false;
+    addGold(p, -v.v); tAdd(t, 'heal', healLife(p, v.heal)); t.uses++; return true;
+  }
+  if (t.id === 'plate'){
+    if (RT.phase !== 'prep' || t.uses >= v.max || p.gold < v.v || RT.timeLeft <= CONFIG.shopLockLast || RT.shopBusy > 0) return false;
+    addGold(p, -v.v); t.uses++;
+    for (const e of p.shop) if (entryBuyable(p, e)){ gainCard(p, e.id, e.temp); tAdd(t, 'cards', 1); }
+    RT.shopBusy = CONFIG.shopRefreshAnim; p.shop = makeShop(p); return true;
+  }
+  return false;
+}
+// 戰敗時的玩家傷害減免：先判定免死金牌，再判定鎖子甲
+function applyDefense(p, d){
+  for (const t of owned(p, 'shield')) if (t.uses < tInfo(t).v){ t.uses++; tAdd(t, 'blocked', d); return { d: 0, note: '免死金牌' }; }
+  let note = '';
+  for (const t of owned(p, 'chainmail')){ const v = tInfo(t); if (d >= v.min && d > 0){ const b = d; d = Math.max(0, d - v.v); tAdd(t, 'blocked', b - d); note = '鎖子甲'; } }
+  return { d, note };
+}
+
+/* ---------- 整備 ---------- */
+function startPrep(){
+  AUDIO.bgm('prep');
+  RT.phase = 'prep'; RT.timeLeft = CONFIG.prepTime; RT.shopBusy = 0;
+  for (const p of G.players) if (p.alive) roundStartTreasures(p);
+  for (const p of G.players) if (!p.isHuman && p.alive) npcShop(p); // NPC 先買，玩家商店才不會出現已被買光的卡
+  const P = me();
+  // 升級觸發的特殊商店會保留，直到玩家購買或手動刷新
+  if (!P.shopSpecial || !P.shop) P.shop = makeShop(P);
+  else P.shop = P.shop.filter(e => e && entryBuyable(P, e)); // 保留的商店中已被買光的卡移除
+  fillShop(P, P.shop);
+  RT.opponentId = null;
+  renderAll();
+}
+const cardAvail = (p, id) => G.pool[id] > 0 && canHold(p, id);
+function weightedCard(ids){
+  const total = ids.reduce((s, id) => s + Math.max(0, G.pool[id]), 0);
+  let r = rand() * total;
+  for (const id of ids){ r -= Math.max(0, G.pool[id]); if (r < 0) return id; }
+  return ids[ids.length - 1] || null;
+}
+// 商店一格：先抽流派（機率相同）→ 依該流派等級擲稀有度 → 依公共卡池剩餘張數抽卡
+function drawSlot(p, ex){
+  let flows = FLOWS.map(f => f.id);
+  while (flows.length){
+    const f = pick(flows);
+    const inFlow = CARDS.filter(c => c.flows.includes(f) && cardAvail(p, c.id) && !(ex && ex.has(c.id)));
+    if (!inFlow.length){ flows = flows.filter(x => x !== f); continue; }
+    const odds = RARITY_ODDS[flowLevel(p, f)], r = rand() * 100;
+    const rar = r < odds[0] ? 'common' : r < odds[0] + odds[1] ? 'rare' : 'legend';
+    const order = rar === 'legend' ? ['legend', 'rare', 'common'] : rar === 'rare' ? ['rare', 'common'] : ['common', 'rare'];
+    for (const rr of order){ const ids = inFlow.filter(c => c.rarity === rr).map(c => c.id); if (ids.length) return { id: weightedCard(ids) }; }
+    flows = flows.filter(x => x !== f);
+  }
+  return null;
+}
+// 同一個商店不會出現重複的卡
+function fillShop(p, shop){ const ex = new Set(shop.filter(Boolean).map(e => e.id)); while (shop.length < shopSlots(p)){ const e = drawSlot(p, ex); if (e) ex.add(e.id); shop.push(e); } return shop; }
+function drawShop(p){ return fillShop(p, []); }
+function commonOf(p, f, ex){ const ids = CARDS.filter(c => c.flows.includes(f) && c.rarity === 'common' && cardAvail(p, c.id) && !ex.has(c.id)).map(c => c.id); return ids.length ? { id: weightedCard(ids) } : drawSlot(p, ex); }
+// 產生下一個商店：有排隊中的特殊商店（升級稀有卡／傳說卡）就先顯示
+function makeShop(p){
+  p.shopQueue = p.shopQueue || [];
+  while (p.shopQueue.length){
+    const q = p.shopQueue.shift(), shop = [];
+    if (q.type === 'legend'){
+      const lg = CARDS.find(c => c.flows.includes(q.flow) && c.rarity === 'legend');
+      if (lg && canHold(p, lg.id) && (G.pool[lg.id] > 0 || q.temp)) shop.push({ id: lg.id, temp: G.pool[lg.id] <= 0, special: true });
+    } else if (q.type === 'rare'){
+      const ex = new Set(CARDS.filter(c => c.flows.includes(q.flow) && c.rarity === 'rare' && cardAvail(p, c.id)).map(c => c.id));
+      for (const c of CARDS.filter(c => c.flows.includes(q.flow) && c.rarity === 'rare')){
+        const e = cardAvail(p, c.id) ? { id: c.id, special: true } : commonOf(p, q.flow, ex);
+        if (e) ex.add(e.id); shop.push(e);
+      }
+    }
+    if (!shop.length) continue;
+    fillShop(p, shop);
+    p.shopSpecial = true;
+    if (p.isHuman && q.type === 'legend') AUDIO.sfx('legend_appear');
+    if (p.isHuman) toast(q.type === 'legend' ? `✨ ${FLOW[q.flow].name}：傳說卡出現了！` : `✨ ${FLOW[q.flow].name}升級：稀有卡商店`);
+    return shop;
+  }
+  p.shopSpecial = false;
+  return drawShop(p);
+}
+// 流派升級時排入特殊商店
+function onFlowLevelUp(p, f, L){
+  if (!p.isHuman) return;
+  AUDIO.sfx('flow_levelup');
+  p.shopQueue = p.shopQueue || [];
+  if (L === 3 && owned(p, 'blackcard').length && !hasLegend(p, f)){ p.shopQueue.push({ type: 'legend', flow: f, temp: true }); owned(p, 'blackcard').forEach(t => tAdd(t, 'trig', 1)); } // 黑卡直達
+  if (L === 2 || L === 3) p.shopQueue.push({ type: 'rare', flow: f });
+  if (L === 4 && !hasLegend(p, f)) p.shopQueue.push({ type: 'legend', flow: f });                                      // 40 點保底
+}
+function cardPrice(p, id){ return Math.max(0, RARITY[CARD[id].rarity].price - buyDiscount(p)); }
+function entryBuyable(p, e){ return e && canHold(p, e.id) && (G.pool[e.id] > 0 || e.temp); }
+
+function shopAction(kind, idx){
+  if (RT.phase !== 'prep' || RT.paused || RT.shopBusy > 0 || RT.timeLeft <= CONFIG.shopLockLast) return;
+  const p = me();
+  if (kind === 'buy'){
+    const e = p.shop[idx];
+    if (!entryBuyable(p, e)) return;
+    const cost = cardPrice(p, e.id);
+    if (p.gold < cost) return;
+    if (buyDiscount(p)) owned(p, 'bundle').forEach(t => tAdd(t, 'gold', Math.min(tInfo(t).v, RARITY[CARD[e.id].rarity].price)));
+    addGold(p, -cost); p.rs.buys++; gainCard(p, e.id, e.temp); AUDIO.sfx(CARD[e.id].rarity === 'common' ? 'buy_card' : 'buy_rare');
+    toast(`獲得：${CARD[e.id].name}（${RARITY[CARD[e.id].rarity].name}）`, 1500);
+  } else if (kind === 'random'){
+    const ids = CARDS.filter(c => c.rarity === 'common' && cardAvail(p, c.id)).map(c => c.id); // 只會抽到普通卡
+    const cost = Math.max(0, CONFIG.randomCost - buyDiscount(p));
+    if (p.gold < cost || !ids.length) return;
+    if (buyDiscount(p)) owned(p, 'bundle').forEach(t => tAdd(t, 'gold', Math.min(tInfo(t).v, CONFIG.randomCost)));
+    addGold(p, -cost); p.rs.buys++; const id = weightedCard(ids); gainCard(p, id); AUDIO.sfx('buy_card');
+    toast(`隨機獲得：${CARD[id].name}`, 1500);
+  } else if (kind === 'refresh'){
+    const pr = refreshPrice(p);
+    if (p.gold < pr.cost) return;
+    if (pr.by === 'vip') p.rs.vipUsed++; else if (pr.by === 'coupon') p.freeRefresh--; else addGold(p, -pr.cost);
+    afterRefresh(p); AUDIO.sfx('refresh');
+  } else if (kind === 'plate'){
+    if (!useTreasure(p, idx)) return;
+    renderAll(); return;
+  }
+  // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）
+  RT.shopBusy = CONFIG.shopRefreshAnim;
+  p.shop = makeShop(p);
+  renderAll();
+}
+function npcShop(p){
+  p.treasures.forEach((t, i) => { if (t.id === 'amulet') while (p.life <= p.maxLife - 3 && useTreasure(p, i)); });
+  const reserve = pick([0, 10, 20, 30]);
+  const prefs = FLOWS.filter(f => CHAR[p.charId].flow.includes(f.name)).map(f => f.id);
+  let guard = 30;
+  while (guard-- > 0){
+    const opts = [drawSlot(p), drawSlot(p), drawSlot(p)].filter(Boolean);
+    if (!opts.length) break;
+    const e = opts.find(o => CARD[o.id].flows.some(f => prefs.includes(f))) || opts[0];
+    const cost = RARITY[CARD[e.id].rarity].price;
+    if (p.gold - cost < reserve) break;
+    addGold(p, -cost); gainCard(p, e.id);
+  }
+}
+
+/* ---------- 配對 ---------- */
+function sortByLife(list){ return shuffle(list).sort((a, b) => b.life - a.life); }
+function makeGhost(src){
+  return { id: 'ghost', isGhost: true, sourceId: src.id, name: '幽靈·' + src.name, charId: src.charId, cards: clone(src.cards),
+    treasures: clone(src.treasures), bonusAtk: src.bonusAtk, bonusDodge: src.bonusDodge, bonusHp: src.bonusHp || 0, dmgValue: src.dmgValue, life: src.life };
+}
+function makePairs(){
+  const alive = G.players.filter(p => p.alive);
+  let ghost = null;
+  if (alive.length % 2 === 1) ghost = makeGhost(sortByLife(alive)[0]);
+  if (G.round <= 7){
+    // 前 7 回合：優先配對沒打過的對手；都打過時配對交手次數最少的
+    let best = null, bestScore = Infinity;
+    for (let k = 0; k < 400 && bestScore > 0; k++){
+      const perm = shuffle(alive), used = new Set(), pairs = []; let score = 0;
+      for (const a of perm){
+        if (used.has(a.id)) continue;
+        const cands = perm.filter(b => b !== a && !used.has(b.id));
+        if (!cands.length){ pairs.push([a, ghost]); used.add(a.id); if (ghost && a.id === ghost.sourceId) score += 100; break; }
+        const minPlayed = Math.min(...cands.map(b => a.played[b.id] || 0));
+        const b = pick(cands.filter(c => (a.played[c.id] || 0) === minPlayed));
+        score += minPlayed; used.add(a.id); used.add(b.id); pairs.push([a, b]);
+      }
+      if (score < bestScore){ bestScore = score; best = pairs; }
+    }
+    return best;
+  }
+  // 第 8 回合起：依生命排名，1 vs 最後、2 vs 倒數第 2…；奇數時幽靈排在第 2 位
+  const sorted = sortByLife(alive);
+  if (ghost) sorted.splice(1, 0, ghost);
+  const pairs = [];
+  for (let i = 0; i < sorted.length / 2; i++) pairs.push([sorted[i], sorted[sorted.length - 1 - i]]);
+  return pairs;
+}
+
+/* ---------- 戰鬥 ---------- */
+function startBattle(){
+  AUDIO.bgm('battle'); AUDIO.sfx('battle_start'); RT.otStarted = false;
+  RT.phase = 'battle'; RT.shopBusy = 0;
+  const pairs = makePairs();
+  RT.matches = pairs.map(([a, b]) => ({ a, b, result: null }));
+  let mine = null;
+  for (const m of RT.matches){
+    if (m.a.isHuman || m.b.isHuman){ if (m.b.isHuman) [m.a, m.b] = [m.b, m.a]; mine = m; }
+    else m.result = simulateInstant(m.a, m.b); // NPC 之間在背景計算
+  }
+  RT.myMatch = mine;
+  RT.opponentId = mine.b.id;
+  RT.battle = createBattle(mine.a, mine.b, onBattleEvent);
+  RT.simAcc = 0;
+  renderAll(); buildArena();
+}
+function onBattleEvent(e){
+  if (!RT.arenaEls) return;
+  const side = f => f === RT.battle.A ? 'L' : 'R';
+  if (e.type === 'attack'){ const el = RT.arenaEls[side(e.src)].avatar; el.classList.add('lunge'); setTimeout(() => el.classList.remove('lunge'), 110); setAnim(side(e.src), 'attack', 300); }
+  else if (e.type === 'dmg'){
+    floatText(side(e.target), (e.kind === 'crit' ? '暴擊 ' : '') + e.amount, e.kind);
+    if (e.kind !== 'poison'){ setAnim(side(e.target), 'hurt', 200); const av = RT.arenaEls[side(e.target)].avatar; av.classList.remove('hurtfx'); void av.offsetWidth; av.classList.add('hurtfx'); }
+    AUDIO.sfx(e.kind === 'crit' ? 'crit' : e.kind === 'norm' ? 'hit' : e.kind === 'poison' ? 'poison' : 'hit', e.kind === 'poison' ? 250 : 40);
+  }
+  else if (e.type === 'miss'){ floatText(side(e.target), '閃避', 'miss'); AUDIO.sfx('miss'); }
+  else if (e.type === 'heal'){ floatText(side(e.target), '+' + e.amount, 'heal'); AUDIO.sfx('heal', 300); }
+  else if (e.type === 'cast'){ floatText(side(e.src), e.name, 'skill'); setAnim(side(e.src), 'skill', 500); AUDIO.has('sfx_skill_' + e.src.charId) ? AUDIO.sfx('skill_' + e.src.charId) : AUDIO.sfx('skill_cast'); }
+  else if (e.type === 'poison') floatText(side(e.target), '中毒 +' + e.stacks, 'poison');
+  else if (e.type === 'stun'){ floatText(side(e.target), '暈眩', 'stun'); AUDIO.sfx('stun'); }
+  else if (e.type === 'spirit'){ floatText(side(e.target), '召喚精靈', 'spirit'); AUDIO.sfx('spirit_summon'); }
+  else if (e.type === 'spiritDie'){ floatText(side(e.target), '精靈陣亡', 'spirit'); AUDIO.sfx('spirit_death'); }
+  else if (e.type === 'revive'){ floatText(side(e.target), '★ 想活下去！復活', 'legend'); AUDIO.sfx('revive'); }
+  else if (e.type === 'legend'){ floatText(side(e.target), '★ ' + e.name, 'legend'); AUDIO.sfx('legend_trigger', 300); }
+  else if (e.type === 'end'){
+    if (e.result === 'draw'){ AUDIO.sfx('battle_draw'); }
+    else { const w = e.result === 'A' ? 'L' : 'R'; setAnim(w, 'victory'); setAnim(w === 'L' ? 'R' : 'L', 'death'); AUDIO.sfx(e.result === 'A' ? 'battle_win' : 'battle_lose'); }
+  }
+}
+function floatText(s, text, cls){
+  const box = RT.arenaEls[s].box;
+  const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text;
+  d.style.marginLeft = (randInt(60) - 30) + 'px';
+  box.appendChild(d); setTimeout(() => d.remove(), cls === 'legend' ? 1300 : 900);
+}
+function tickBattle(realDt){
+  const b = RT.battle;
+  const scale = b.t >= CONFIG.battleTime ? CONFIG.otScale : 1;
+  if (scale > 1 && !RT.otStarted){ RT.otStarted = true; AUDIO.bgm('overtime', 'battle'); AUDIO.sfx('overtime_start'); }
+  RT.simAcc += realDt * scale;
+  while (RT.simAcc >= SIM_DT && !b.done){ stepBattle(b, SIM_DT); RT.simAcc -= SIM_DT; }
+  updateArena();
+  if (b.done && !RT.battleEndAt){
+    RT.battleEndAt = performance.now();
+    RT.myMatch.result = b.result === 'A' ? 'A' : b.result === 'B' ? 'B' : 'draw';
+    setTimeout(() => { RT.battleEndAt = null; startSettle(); }, 1200);
+  }
+}
+
+/* ---------- 結算 ---------- */
+function startSettle(){
+  RT.phase = 'settle'; RT.timeLeft = CONFIG.settleTime;
+  const out = {}; // 每位真實玩家的結果
+  const lines = [];
+  for (const m of RT.matches){
+    const { a, b } = m;
+    let res = m.result; // 'A' | 'B' | 'draw'
+    const rec = (p, r, lost) => { if (!p.isGhost) out[p.id] = { res: r, lost }; };
+    if (res === 'draw'){
+      for (const p of [a, b]) if (!p.isGhost) p.life -= CONFIG.drawLifeLoss;
+      rec(a, 'draw', CONFIG.drawLifeLoss); rec(b, 'draw', CONFIG.drawLifeLoss);
+      lines.push({ a, b, text: '和局', dmg: CONFIG.drawLifeLoss });
+    } else {
+      const W = res === 'A' ? a : b, L = res === 'A' ? b : a;
+      let dmg = totalDmgValue(W), note = '';
+      if (L.isGhost) dmg = 0; else { const r = applyDefense(L, dmg); dmg = r.d; note = r.note; L.life -= dmg; }
+      rec(W, 'win', 0); rec(L, 'loss', dmg);
+      lines.push({ a, b, winner: W, text: W.name + ' 勝', dmg, note });
+    }
+    if (!a.isGhost && !b.isGhost){ a.played[b.id] = (a.played[b.id] || 0) + 1; b.played[a.id] = (b.played[a.id] || 0) + 1; }
+  }
+  // 金錢、傷害值、連勝、角色被動
+  let myGold = null;
+  for (const p of G.players){
+    const o = out[p.id]; if (!o) continue;
+    const interest = Math.min(Math.floor(p.gold / CONFIG.interestPer), CONFIG.interestCap); // 先算利息（拿收入前的餘額）
+    const base = G.round >= CONFIG.lateFromRound ? CONFIG.baseIncomeLate : CONFIG.baseIncomeEarly;
+    let result = 0;
+    if (o.res === 'win'){
+      p.streak++;
+      result = CONFIG.winGold + (p.streak >= 2 ? Math.min(2 * p.streak, 10) : 0);
+    } else {
+      p.streak = 0;
+      result = CONFIG.lossGold + o.lost * CONFIG.lossGoldPerLife;
+    }
+    let tGold = 0;
+    if (o.res === 'win'){
+      for (const t of owned(p, 'sword')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); }
+      for (const t of owned(p, 'bounty')){ const g = totalDmgValue(p); tGold += g; tAdd(t, 'gold', g); }
+    } else for (const t of owned(p, 'loser')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); } // 暫定：和局也算
+    addGold(p, base + interest + result + tGold);
+    p.dmgValue = o.res === 'win' ? Math.min(CONFIG.dmgCapBase, p.dmgValue + 1) : Math.max(1, p.dmgValue - 1);
+    if (p.charId === 'blade') p.bonusAtk += 2;
+    if (p.charId === 'ninja') p.bonusDodge += 1;
+    if (p.charId === 'hammer') p.bonusHp = (p.bonusHp || 0) + 20;
+    if (p.isHuman) myGold = { base, interest, result, tGold, res: o.res, lost: o.lost };
+  }
+  // 淘汰：同一回合淘汰的人名次相同
+  const newlyOut = G.players.filter(p => p.alive && p.life <= 0);
+  newlyOut.forEach(p => {
+    p.alive = false;
+    // 淘汰返還：普通與稀有卡返還一半（無條件進位）到公共卡池，傳說卡不返還
+    for (const id in p.cards) if (CARD[id].rarity !== 'legend') G.pool[id] += Math.ceil(p.cards[id] / 2);
+  });
+  const aliveCount = G.players.filter(p => p.alive).length;
+  newlyOut.forEach(p => { p.rank = aliveCount + 1; p.elimRound = G.round; });
+  RT.settleInfo = { lines, myGold, newlyOut };
+  AUDIO.sfx('gold'); if (myGold && myGold.lost) setTimeout(() => AUDIO.sfx('life_lost'), 250); if (newlyOut.length) setTimeout(() => AUDIO.sfx('eliminated'), 500);
+  renderSettle(); $('settleOverlay').classList.remove('hidden');
+  renderAll();
+}
+function battleStatsHtml(){
+  const b = RT.battle; if (!b) return '';
+  const rows = [['造成普通傷害', 'norm'], ['主動技能傷害', 'skill'], ['技能施放次數', 'casts'], ['回復魔力', 'mana'], ['暴擊次數', 'crits'], ['閃避次數', 'dodges'], ['血量回復量', 'heal'], ['中毒傷害', 'poison'], ['流派卡傷害', 'card'], ['控場次數（暈眩）', 'cc'], ['控場時間（秒）', 'ccTime']];
+  const tbl = rs => `<table class="settle-table compact"><tr><th></th><th>${esc(b.A.name)}</th><th>${esc(b.B.name)}</th></tr>
+    ${rs.map(([n, k]) => { const f = v => k === 'ccTime' ? v.toFixed(1) : Math.round(v); return `<tr><td>${n}</td><td>${f(b.A.st[k])}</td><td>${f(b.B.st[k])}</td></tr>`; }).join('')}</table>`;
+  const half = Math.ceil(rows.length / 2);
+  return `<h3 style="margin:10px 0 4px;font-size:14px" class="dim">戰鬥統計｜${esc(b.A.name)}（${esc(CHAR[b.A.charId].name)}） vs ${esc(b.B.name)}（${esc(CHAR[b.B.charId].name)}）</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${tbl(rows.slice(0, half))}${tbl(rows.slice(half))}</div>`;
+}
+function renderSettle(){
+  const { lines, myGold, newlyOut } = RT.settleInfo;
+  $('settleTitle').textContent = `第 ${G.round} 回合結算`;
+  const rowHtml = l => {
+    const isMe = l.a.isHuman || l.b.isHuman;
+    const cls = l.text === '和局' ? 'draw' : (isMe ? (l.winner.isHuman ? 'win' : 'loss') : '');
+    return `<tr class="${isMe ? 'me' : ''}"><td>${esc(l.a.name)}</td><td>vs</td><td>${esc(l.b.name)}</td>
+      <td class="${cls}">${esc(l.text)}</td><td>${l.text === '和局' ? '雙方 -' + l.dmg : (l.dmg ? '-' + l.dmg + ' 生命' : '—')}${l.note ? `（${l.note}）` : ''}</td></tr>`;
+  };
+  const resText = { win: '<span class="win">勝利</span>', loss: '<span class="loss">失敗</span>', draw: '<span class="draw">和局</span>' };
+  const g = myGold;
+  $('settleBody').innerHTML = `
+    <div style="font-size:16px;margin-bottom:8px">你的結果：${resText[g.res]}${g.lost ? `，失去 ${g.lost} 生命` : ''}</div>
+    ${battleStatsHtml()}
+    <table class="settle-table"><tr><th>本金</th><th>利息</th><th>${g.res === 'win' ? '勝利金' : '失敗金'}</th><th>寶物金</th><th>合計</th></tr>
+      <tr><td>${g.base}</td><td>${g.interest}</td><td>${g.result}</td><td>${fmtG(g.tGold)}</td><td class="gold"><b>+${fmtG(g.base + g.interest + g.result + g.tGold)}</b></td></tr></table>
+    <h3 style="margin:16px 0 4px;font-size:14px" class="dim">所有對戰</h3>
+    <table class="settle-table">${lines.map(rowHtml).join('')}</table>
+    ${newlyOut.length ? `<div class="loss" style="margin-top:10px">淘汰：${newlyOut.map(p => esc(p.name) + `（第 ${p.rank} 名）`).join('、')}</div>` : ''}`;
+}
+async function endSettle(){
+  if (RT.phase !== 'settle') return;
+  RT.phase = 'transition';
+  $('settleOverlay').classList.add('hidden');
+  if (!me().alive){ return finishGame(false); }
+  if (!G.players.some(p => !p.isHuman && p.alive)){ me().rank = 1; return finishGame(true); }
+  G.round++;
+  await autoSave();
+  startRound();
+}
+$('settleNext').onclick = endSettle;
+
+/* ---------- 遊戲結束 ---------- */
+async function finishGame(win){
+  AUDIO.bgm(win ? 'victory' : 'defeat');
+  RT.phase = 'over';
+  const p = me();
+  const c = CHAR[p.charId];
+  $('resultTitle').textContent = win ? '🏆 勝利！第 1 名' : `遊戲結束：第 ${p.rank} 名`;
+  $('resultBody').innerHTML = `
+    <div style="line-height:2">使用角色：${c.icon} ${esc(c.name)}（等級 ${charLevel(p)}）<br>
+    存活到第 ${G.round} 回合<br>
+    寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<br>
+    流派：${FLOWS.filter(f => flowPoints(p, f.id)).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
+  $('result').classList.remove('hidden');
+  G = null; await autoSave(); // 結束後清除進行中的存檔
+}
+$('resultBack').onclick = () => { $('result').classList.add('hidden'); showLobby(); };
+
+/* =====================================================================
+   主迴圈 / 計時（用真實時間差計算，切到背景會自動暫停）
+   ===================================================================== */
+let lastTs = performance.now();
+function loop(ts){
+  const dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  if (G && !RT.paused){
+    if (RT.phase === 'pick'){
+      RT.timeLeft -= dt;
+      if (RT.timeLeft <= 0) choosePick(0); // 時間到選最左邊
+    } else if (RT.phase === 'prep'){
+      RT.timeLeft -= dt;
+      if (RT.shopBusy > 0){ RT.shopBusy -= dt; if (RT.shopBusy <= 0) renderShop(); }
+      if (RT.timeLeft <= CONFIG.shopLockLast && !RT.shopLocked){ RT.shopLocked = true; renderShop(); }
+      if (RT.timeLeft <= 0){ RT.shopLocked = false; startBattle(); }
+    } else if (RT.phase === 'battle'){
+      tickBattle(dt);
+    } else if (RT.phase === 'settle'){
+      RT.timeLeft -= dt;
+      if (RT.timeLeft <= 0) endSettle();
+    }
+  }
+  if (G) updateTimers();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
+
+function togglePause(){ if (!G) return; RT.paused = !RT.paused; updatePauseBtns(); renderShop(); }
+function updatePauseBtns(){ const t = RT.paused ? '▶ 繼續倒數' : '⏸ 暫停'; $('btnPause').textContent = RT.paused ? '▶ 繼續' : '⏸ 暫停'; $('pickPause').textContent = t; $('settlePause').textContent = t; }
+$('settlePause').onclick = () => togglePause();
+$('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
+$('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
+$('btnExit').onclick = () => { if (!G) return; RT.pauseBeforeConfirm = RT.paused; RT.paused = true; updatePauseBtns(); $('confirmOverlay').classList.remove('hidden'); };
+$('confirmNo').onclick = () => { $('confirmOverlay').classList.add('hidden'); RT.paused = RT.pauseBeforeConfirm; updatePauseBtns(); };
+$('confirmYes').onclick = async () => {
+  $('confirmOverlay').classList.add('hidden'); ['pickOverlay', 'settleOverlay'].forEach(id => $(id).classList.add('hidden'));
+  G = null; RT = {}; await autoSave(); showLobby();
+};
+
+/* =====================================================================
+   畫面
+   ===================================================================== */
+function phaseName(){ return { pick: '選取寶物', prep: '整備', battle: '戰鬥', settle: '結算' }[RT.phase] || ''; }
+function updateTimers(){
+  const pl = $('phaseLabel'), tm = $('timer');
+  pl.textContent = phaseName() + (RT.paused ? '（暫停）' : '');
+  let t = '';
+  if (['pick', 'prep', 'settle'].includes(RT.phase)) t = Math.max(0, Math.ceil(RT.timeLeft));
+  else if (RT.phase === 'battle' && RT.battle){ const b = RT.battle; t = b.t < CONFIG.battleTime ? Math.ceil(CONFIG.battleTime - b.t) : Math.max(0, Math.ceil(CONFIG.otTime - (b.t - CONFIG.battleTime) / CONFIG.otScale)); }
+  tm.textContent = t; tm.classList.toggle('urgent', t !== '' && t <= 10);
+  if ((RT.phase === 'prep' || RT.phase === 'pick') && !RT.paused && t !== '' && t <= 10 && t > 0 && RT.lastTick !== t){ RT.lastTick = t; AUDIO.sfx('countdown'); }
+  if (RT.phase === 'pick') $('pickTimer').textContent = Math.max(0, Math.ceil(RT.timeLeft));
+  if (RT.phase === 'settle') $('settleTimer').textContent = RT.paused ? '已暫停' : `${Math.max(0, Math.ceil(RT.timeLeft))} 秒後自動繼續`;
+  $('btnFast').disabled = RT.phase !== 'prep';
+}
+function renderAll(){ if (!G) return; renderTop(); renderLeft(); renderMe(); renderShop(); renderOpps(); if (RT.phase !== 'battle') renderArenaIdle(); }
+function renderTop(){
+  const p = me();
+  $('tRound').textContent = G.round; $('tGold').textContent = fmtG(p.gold); $('tLife').textContent = p.life + (p.maxLife !== CONFIG.startLife ? '/' + p.maxLife : '');
+  const interest = Math.min(Math.floor(p.gold / CONFIG.interestPer), CONFIG.interestCap);
+  $('goldInfo').dataset.tip = `<b>每回合戰鬥結束後的結算金</b><br>
+    ① 本金：第 1～10 回合 ${CONFIG.baseIncomeEarly} 金，第 ${CONFIG.lateFromRound} 回合起 ${CONFIG.baseIncomeLate} 金<br>
+    ② 利息：結算前每持有 ${CONFIG.interestPer} 金給 1 金，最多 ${CONFIG.interestCap} 金<br>
+    ③ 勝利：${CONFIG.winGold} 金＋連勝獎金（2 連勝 4、3 連勝 6、4 連勝 8、5 連勝以上 10）<br>
+    ④ 失敗：${CONFIG.lossGold} 金＋失去的生命 × ${CONFIG.lossGoldPerLife}<br>
+    ⑤ 和局：與失敗相同（失去 ${CONFIG.drawLifeLoss} 生命）<br>
+    <hr style="border-color:#333">目前利息：${interest} 金（再存 ${interest >= CONFIG.interestCap ? 0 : fmtG(CONFIG.interestPer - p.gold % CONFIG.interestPer)} 金可多 1 金）<br>目前連勝：${p.streak} 場`;
+  $('tDmg').textContent = totalDmgValue(p); $('tStreak').textContent = p.streak >= 2 ? `🔥 ${p.streak} 連勝` : '';
+}
+function tipAttr(html){ return `data-tip="${esc(html)}"`; }
+function renderLeft(){
+  const p = me(), c = CHAR[p.charId];
+  $('skillSlots').innerHTML = [['天生', c.passive], ['主動', c.active]].map(([k, s]) =>
+    `<div class="slot" ${tipAttr(`<b>${esc(s.name)}</b>（${k}技能）<br>${esc(s.desc)}`)}>${k}<br>${esc(s.name)}</div>`).join('');
+  let ts = '';
+  for (let i = 0; i < CONFIG.maxTreasures; i++){
+    const t = p.treasures[i];
+    if (!t){ ts += `<div class="slot empty">空</div>`; continue; }
+    const v = tInfo(t), def = TREASURE[t.id];
+    let extra = '';
+    extra = `<hr style="border-color:#333"><b>目前累積</b>：${tAccText(p, t)}`;
+    const usable = def.active && t.uses < v.max;
+    ts += `<div class="slot t${t.tier} ${usable ? 'usable' : ''}" ${usable ? `data-use="${i}"` : ''} ${tipAttr(`<b>${esc(tName(t))}</b><br>${esc(v.desc)}${extra}`)}>${ASSETS.img('treasure/' + t.id) ? iconImg('treasure/' + t.id, 'slot-ico') : esc(def.name)}${def.active ? `<br><small>${v.max - t.uses}次</small>` : ''}</div>`;
+  }
+  $('treasureSlots').innerHTML = ts;
+  const list = FLOWS.filter(f => flowPoints(p, f.id) > 0);
+  $('flowSlots').innerHTML = list.length ? list.map(f => {
+    const pts = flowPoints(p, f.id), lv = flowLevel(p, f.id);
+    const next = LEVEL_PTS[lv], prev = lv ? LEVEL_PTS[lv - 1] : 0;
+    const lvDesc = FLOW_LEVEL_DESC[f.id];
+    const cardsHtml = CARDS.filter(c => c.flows.includes(f.id) && p.cards[c.id]).map(c =>
+      `<span class="r-${c.rarity}">【${RARITY[c.rarity].name}】${esc(c.name)}</span> ×${p.cards[c.id]}：${hlNum(c.desc[Math.min(p.cards[c.id], c.desc.length) - 1])}`).join('<br>');
+    const tip = `${flowTag(f.id)}　${lvTag(lv)}｜${pts} 點<br>`
+      + (lv ? `目前效果：${hlNum(lvDesc[lv - 1])}<br>` : '') + (next ? `下一級（${next} 點）：${hlNum(lvDesc[lv])}<br>` : '已達最高等級<br>')
+      + `<hr style="border-color:#333">${cardsHtml}`;
+    return `<div class="flow-row" style="border-left-color:${f.color}" ${tipAttr(tip)}>
+      <div style="display:flex;justify-content:space-between"><span>${iconImg('flow/' + f.id, 'ico-s')}${flowTag(f.id)}</span>${lvTag(lv)}</div>
+      <div class="dim">${pts} 點${next ? ` / 下一級 ${next}` : '（最高級）'}</div><div class="bar"><i style="width:${next ? (pts - prev) / (next - prev) * 100 : 100}%;background:${f.color}"></i></div></div>`;
+  }).join('') : '<div class="dim" style="font-size:12px">尚未擁有流派</div>';
+}
+function tAccText(p, t){
+  const a = t.acc || {}, v = tInfo(t), g = a.gold || 0;
+  const G_ = x => `<span class="num">${fmtG(x)}</span>`;
+  switch (t.id){
+    case 'potion': return `回復 ${G_(a.heal || 0)} 點生命`;
+    case 'vip': return `本回合免費刷新剩 ${G_(Math.max(0, vipFreeLeft(p)))} 次`;
+    case 'deposit': case 'chest': case 'reaper': case 'loser': case 'sword': case 'bonus': return `已獲得 ${G_(g)} 金幣`;
+    case 'bloodgem': return `已獲得 ${G_(g)} 金幣，失去 ${G_(a.lost || 0)} 點生命`;
+    case 'shelf': return `商店目前 ${G_(shopSlots(p))} 格`;
+    case 'bounty': return `傷害值 +1，已獲得 ${G_(g)} 金幣`;
+    case 'farmer': return `已獲得 ${G_(g)}${v.cap ? ' / ' + v.cap : ''} 金幣`;
+    case 'shield': return `已抵擋 ${G_(t.uses)} / ${v.v} 次（免除 ${G_(a.blocked || 0)} 點生命損失）`;
+    case 'blackcard': return `已觸發 ${G_(a.trig || 0)} 次`;
+    case 'gift': return `已獲得 ${G_(a.cards || 0)} 張流派卡`;
+    case 'chainmail': return `已減少 ${G_(a.blocked || 0)} 點玩家傷害`;
+    case 'coupon': return `共獲得 ${G_(a.refresh || 0)} 次，免費刷新剩 ${G_(p.freeRefresh)} 次（與其他寶物合計）`;
+    case 'amulet': return `已使用 ${G_(t.uses)} / ${v.max} 次，回復 ${G_(a.heal || 0)} 點生命`;
+    case 'healgem': return `已回復 ${G_(a.heal || 0)} 點生命`;
+    case 'bundle': return `已折抵 ${G_(g)} 金幣`;
+    case 'regular': return `已獲贈 ${G_(a.refresh || 0)} 次免費刷新`;
+    case 'plate': return `已使用 ${G_(t.uses)} / ${v.max} 次，獲得 ${G_(a.cards || 0)} 張流派卡`;
+  }
+  return '—';
+}
+function renderMe(){
+  const p = me(), c = CHAR[p.charId], s = computeStats(p), sp = spiritPreview(p);
+  $('mePanel').innerHTML = `<div class="avatar">${charPic(c.id, 'portrait')}</div><h2>${esc(c.name)}</h2>
+    <div class="me-stats">
+      <div><span>等級</span><b>${s.level}</b></div>
+      <div><span>血量</span><b>${fmt(s.maxHp)}</b></div>
+      <div ${tipAttr(`魔力回復：每秒 ${fmt(s.mregen, 1)}`)}><span>魔量</span><b>${CONFIG.maxMana}（+${fmt(s.mregen, 1)}/秒）</b></div>
+      <div><span>攻擊力</span><b>${fmt(s.atk)}</b></div>
+      <div><span>攻擊速度</span><b>${fmt(s.asFinal, 2)}/秒</b></div>
+      <div ${tipAttr(`暴擊傷害倍率 ×${fmt(s.critMult, 2)}`)}><span>暴擊率</span><b>${fmt(s.crit, 1)}%</b></div>
+      <div ${tipAttr('閃避率上限 75%')}><span>閃避率</span><b>${fmt(s.dodge, 1)}%</b></div>
+      <div ${tipAttr('擁有任何一張精靈流卡片時，戰鬥開始會召喚精靈，分擔 ' + s.share + '% 傷害')}><span>精靈血量</span><b>${sp ? sp.first + (sp.twin ? `（＋${sp.twin}）` : '') : '—'}</b></div>
+    </div>`;
+}
+function renderShop(){
+  if (!G) return;
+  const p = me(), body = $('shopBody'), closed = $('shopClosed');
+  const open = RT.phase === 'prep' && RT.timeLeft > CONFIG.shopLockLast;
+  body.classList.toggle('hidden', !open); closed.classList.toggle('hidden', open);
+  if (!open){ closed.innerHTML = RT.phase === 'prep' ? '即將進入戰鬥<br>選取區已關閉' : RT.phase === 'battle' ? '戰鬥中' : '整備階段才能購買'; return; }
+  body.classList.toggle('refreshing', RT.shopBusy > 0);
+  const lock = RT.paused;
+  const rCost = Math.max(0, CONFIG.randomCost - buyDiscount(p)), rp = refreshPrice(p);
+  const plateIdx = p.treasures.findIndex(t => t.id === 'plate' && t.uses < tInfo(t).max);
+  body.innerHTML = p.shop.map((e, i) => {
+    if (!e) return `<div class="shop-card disabled"><div class="nm">（沒有可出現的卡）</div></div>`;
+    const cd = CARD[e.id], n = cardCount(p, e.id), max = RARITY[cd.rarity].max;
+    const cost = cardPrice(p, e.id);
+    const can = !lock && p.gold >= cost && entryBuyable(p, e);
+    const nextDesc = cd.desc[Math.min(n, cd.desc.length - 1)];
+    const tip = `<b>${esc(cd.name)}</b>（${cd.flows.map(f => flowTag(f)).join('＋')}｜${RARITY[cd.rarity].name}｜每張 +${RARITY[cd.rarity].pts} 流派點數）<br>` + cd.desc.map((d, k) => `${k + 1 === n ? '▶ ' : ''}第 ${k + 1} 張：${hlNum(d)}`).join('<br>');
+    return `<div class="shop-card rc-${cd.rarity} ${can ? '' : 'disabled'}" data-buy="${i}" ${tipAttr(tip)}>
+      <div class="flow">${cd.flows.map(f => flowTag(f)).join(' ＋ ')}　<span class="r-${cd.rarity}">${RARITY[cd.rarity].name}</span>${e.special ? ' ✨' : ''}</div>
+      <div class="nm">${iconImg('card/' + e.id, 'card-ico') || iconImg('flow/' + cd.flows[0], 'card-ico')}${esc(cd.name)}${n ? ` <small class="dim">（已有 ${n}/${max}）</small>` : ''}</div><div class="ds">${n ? '下一張：' : ''}${hlNum(nextDesc)}</div>
+      <div class="own">💰 ${cost}</div></div>`;
+  }).join('') + `<div class="shop-btns">
+    <button data-act="random" ${!lock && p.gold >= rCost ? '' : 'disabled'}>🎲 隨機抽 1 張普通卡（💰 ${rCost}）</button>
+    <button data-act="refresh" ${!lock && p.gold >= rp.cost ? '' : 'disabled'}>🔄 刷新（${rp.cost === 0 ? `免費，剩 ${vipFreeLeft(p) + p.freeRefresh} 次` : '💰 ' + rp.cost}）</button>
+    ${plateIdx >= 0 ? `<button data-act="plate" data-idx="${plateIdx}" ${!lock && p.gold >= 40 ? '' : 'disabled'}>🍽️ 大盤子：買下全部（💰 40，剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次）</button>` : ''}
+  </div>
+  <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.6">${buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}` : ''}</div>${lock ? '<div class="dim" style="text-align:center;margin-top:6px">暫停中無法購買</div>' : ''}`;
+}
+$('treasureSlots').addEventListener('click', e => {
+  const u = e.target.closest('[data-use]'); if (!u || !G || RT.paused) return;
+  const i = +u.dataset.use, t = me().treasures[i];
+  if (t.id === 'plate') return shopAction('plate', i);
+  if (t.id === 'amulet' && RT.phase !== 'prep' && RT.phase !== 'pick'){ toast('只能在整備階段使用'); return; }
+  if (useTreasure(me(), i)){ toast(`使用 ${TREASURE[t.id].name}`); renderAll(); } else toast('目前無法使用（金幣不足、次數用完或生命已滿）');
+});
+$('shopBody').addEventListener('click', e => {
+  const c = e.target.closest('[data-buy]'), a = e.target.closest('[data-act]');
+  if (c && !c.classList.contains('disabled')) shopAction('buy', +c.dataset.buy);
+  else if (a && !a.disabled) shopAction(a.dataset.act, a.dataset.idx !== undefined ? +a.dataset.idx : undefined);
+});
+function renderOpps(){
+  const list = G.players.filter(p => !p.isHuman).sort((a, b) => (b.alive - a.alive) || (b.life - a.life));
+  $('oppList').innerHTML = list.map(p => {
+    const c = CHAR[p.charId];
+    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${FLOWS.filter(f => flowPoints(p, f.id) > 0).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
+      <div class="top"><span>${charPic(p.charId, 'avatar', 'mini')} ${esc(p.name)}</span><span>${p.alive ? '⚔️ ' + totalDmgValue(p) + '　❤️ ' + p.life : '第 ' + p.rank + ' 名'}</span></div>
+      <div class="dim">等級 ${charLevel(p)}${RT.opponentId === p.id ? '｜<span class="loss">本回合對手</span>' : ''}</div>
+      <div class="lifebar"><i style="width:${Math.max(0, p.life) / CONFIG.startLife * 100}%"></i></div></div>`;
+  }).join('') + (RT.opponentId === 'ghost' ? `<div class="opp cur"><div class="top"><span>👻 ${esc(RT.myMatch.b.name)}</span></div><div class="dim">本回合對手（幽靈）</div></div>` : '');
+}
+function renderArenaIdle(){
+  RT.arenaEls = null;
+  const msg = RT.phase === 'pick' ? '選擇寶物中…' : RT.phase === 'prep' ? '整備中<br><span style="font-size:14px">倒數結束後進入戰鬥</span>' : RT.phase === 'settle' ? '結算中…' : '';
+  $('arena').innerHTML = `<div id="arenaMsg">${msg}</div>`;
+}
+function buildArena(){
+  const b = RT.battle;
+  const fh = (f, side) => `<div class="fighter ${side}" id="f${side}"><div class="spirits"></div>
+      <div class="name">${esc(f.name)}${f.p.isGhost ? ' 👻' : ''}</div>
+      <div class="dim" style="font-size:12px">${esc(CHAR[f.charId].name)}｜Lv ${f.s.level}</div>
+      <div class="avatar">${charFrames(f.charId, 'idle').length ? `<img class="spr" src="${charFrames(f.charId, 'idle')[0]}" alt="">` : `<span class="emo">${CHAR[f.charId].icon}</span>`}</div>
+      <div class="bar2 hp"><i></i><span></span></div><div class="bar2 mp"><i></i></div><div class="fstats"></div><div class="fstatus"></div></div>`;
+  const bgB = ASSETS.img('bg/battle_01');
+  $('arena').style.backgroundImage = bgB ? `linear-gradient(rgba(10,12,18,.35),rgba(10,12,18,.35)), url("${bgB}")` : '';
+  RT.anim = { L: { state: 'idle', since: performance.now(), until: 0 }, R: { state: 'idle', since: performance.now(), until: 0 } };
+  $('arena').innerHTML = `<div id="battleClock">25</div><div class="fighters">${fh(b.A, 'left')}${fh(b.B, 'right')}</div>`;
+  const get = side => { const el = $('f' + side); return { box: el, avatar: el.querySelector('.avatar'), spr: el.querySelector('.spr'), hp: el.querySelector('.hp i'), hpt: el.querySelector('.hp span'), mp: el.querySelector('.mp i'), st: el.querySelector('.fstatus'), sp: el.querySelector('.spirits'), fs: el.querySelector('.fstats') }; };
+  RT.arenaEls = { L: get('left'), R: get('right') };
+  updateArena();
+}
+// 角色動作：idle / attack / hurt / skill / victory / death
+function setAnim(s, state, ms){ if (!RT.anim) return; const a = RT.anim[s]; if (a.state === 'death' || a.state === 'victory') return; a.state = state; a.since = performance.now(); a.until = ms ? a.since + ms : 0; }
+function updateSprites(){
+  const b = RT.battle, E = RT.arenaEls, now = performance.now();
+  for (const [f, s] of [[b.A, 'L'], [b.B, 'R']]){
+    const el = E[s].spr, a = RT.anim[s]; if (!el) continue;
+    if (a.until && now > a.until){ a.state = 'idle'; a.since = now; a.until = 0; }
+    const fr = charFrames(f.charId, a.state); if (!fr.length) continue;
+    let i = Math.floor((now - a.since) / 83);
+    i = (a.state === 'idle') ? i % fr.length : Math.min(i, fr.length - 1);
+    if (el.getAttribute('src') !== fr[i]) el.setAttribute('src', fr[i]);
+  }
+}
+function updateArena(){
+  const b = RT.battle, E = RT.arenaEls; if (!E) return;
+  updateSprites();
+  for (const [f, el, side] of [[b.A, E.L, 'left'], [b.B, E.R, 'right']]){
+    el.hp.style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
+    el.hpt.textContent = `${Math.max(0, Math.ceil(f.hp))} / ${fmt(f.maxHp)}`;
+    const sp = f.spirits.filter(x => x.hp > 0);
+    el.sp.innerHTML = sp.map(x => `<div class="sp">🧚 精靈<div class="bar2"><i style="width:${x.hp / x.max * 100}%"></i><span>${Math.ceil(x.hp)} / ${x.max}</span></div></div>`).join('');
+    el.fs.innerHTML = `攻擊 <b>${Math.round(curAtk(f, b.t))}</b>　攻速 <b>${curAs(f, b.t).toFixed(2)}</b><br>暴擊 <b>${Math.round(curCrit(f, b.t))}%</b>　閃避 <b>${Math.round(curDodge(f, b.t))}%</b>`;
+    el.st.textContent = [f.poison > 0 ? `☠️ ${f.poison} 層` : '', stunned(f, b.t) ? '💫 暈眩' : ''].filter(Boolean).join('　');
+    el.mp.style.width = (f.mana / CONFIG.maxMana * 100) + '%';
+    el.box.classList.toggle('dead', f.hp <= 0);
+  }
+  const clock = $('battleClock');
+  if (b.done){ clock.textContent = b.result === 'draw' ? '和局' : (b.result === 'A' ? '勝利！' : '失敗'); clock.className = ''; return; }
+  const ot = b.t >= CONFIG.battleTime;
+  clock.className = ot ? 'ot' : '';
+  clock.textContent = ot ? `⚡ 加速回合 ${Math.max(0, Math.ceil(CONFIG.otTime - (b.t - CONFIG.battleTime) / CONFIG.otScale))}` : Math.ceil(CONFIG.battleTime - b.t);
+}
+
+/* tooltip */
+const tipEl = $('tooltip');
+document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (t){ tipEl.innerHTML = t.dataset.tip; tipEl.classList.remove('hidden'); } else tipEl.classList.add('hidden'); });
+document.addEventListener('mousemove', e => {
+  if (tipEl.classList.contains('hidden')) return;
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px';
+  tipEl.style.top = Math.min(e.clientY + 14, innerHeight - h - 8) + 'px';
+});
+
+/* =====================================================================
+   大廳
+   ===================================================================== */
+function renderLobby(){
+  $('charGrid').innerHTML = CHARACTERS.map(c => `
+    <div class="char-card ${c.id === selectedChar ? 'sel' : ''}" data-char="${c.id}">
+      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">建議：${esc(c.flow)}</div>
+      <div class="stat-list dim">
+        <span>血量 <b>${c.hp}</b></span><span>攻擊 <b>${c.atk}</b></span>
+        <span>攻速 <b>${c.as}</b></span><span>魔回 <b>${c.mregen}/秒</b></span>
+        <span>暴擊 <b>${c.crit}%</b></span><span>閃避 <b>${c.dodge}%</b></span></div>
+      <div class="skill-mini"><b>${esc(c.passive.name)}</b>：${esc(c.passive.desc)}</div>
+      <div class="skill-mini"><b>${esc(c.active.name)}</b>：${esc(c.active.desc)}</div>
+    </div>`).join('');
+  const saved = SAVE.data && SAVE.data.game;
+  $('btnContinue').classList.toggle('hidden', !saved);
+  if (saved) $('btnContinue').textContent = `繼續遊戲（第 ${saved.round} 回合，${CHAR[saved.players[0].charId].name}）`;
+  updateSaveStatus();
+}
+$('charGrid').addEventListener('click', e => { const c = e.target.closest('[data-char]'); if (c){ selectedChar = c.dataset.char; renderLobby(); } });
+function showLobby(){ AUDIO.bgm('lobby'); G = null; RT = {}; $('game').classList.add('hidden'); $('lobby').classList.remove('hidden'); renderLobby(); }
+function enterGame(state){
+  for (const p of state.players){
+    p.treasures = (p.treasures || []).filter(t => t && typeof t === 'object' && TREASURE[t.id]); // 舊版測試寶物移除
+    if (p.maxLife == null) p.maxLife = CONFIG.startLife;
+    if (p.freeRefresh == null) p.freeRefresh = 0;
+    if (!p.rs) p.rs = {};
+  }
+  G = state; RT = { phase: null, paused: false };
+  $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
+  startRound();
+}
+$('btnStart').onclick = async () => {
+  if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
+  enterGame(newGame(selectedChar));
+};
+$('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
+
+/* =====================================================================
+   存檔（網頁版：存在這個瀏覽器的儲存空間，可匯出／匯入存檔檔案）
+   ===================================================================== */
+const SAVE_KEY = 'autoBattle.save';
+const SAVE = { data: null };
+try { SAVE.data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { SAVE.data = null; }
+if (SAVE.data && SAVE.data.game && SAVE.data.game.version !== SAVE_VERSION) SAVE.data.game = null; // 舊版存檔不相容
+if (!SAVE.data) SAVE.data = { version: 1, game: null };
+
+async function autoSave(){
+  SAVE.data = { version: 1, game: G ? clone(G) : null, savedAt: new Date().toISOString() };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE.data)); }
+  catch (e) { toast('存檔失敗：瀏覽器儲存空間不足或被停用，請使用「匯出存檔」'); }
+}
+function updateSaveStatus(){
+  const g = SAVE.data.game;
+  $('saveStatus').innerHTML = (g ? `目前進度：第 ${g.round} 回合（${esc(CHAR[g.players[0].charId].name)}）。` : '目前沒有進行中的遊戲。')
+    + '<br>進度會在每回合結算後自動存在這個瀏覽器。換電腦、換瀏覽器或清除瀏覽資料前，請先「匯出存檔」。';
+}
+$('btnImport').onclick = () => $('importInput').click();
+$('importInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let data = null;
+  try { data = JSON.parse(await f.text()); } catch (err) { data = null; }
+  if (!data || !data.game){ toast('這個檔案不是有效的存檔'); return; }
+  if (data.game.version !== SAVE_VERSION){ toast('這是舊版的存檔，無法沿用'); return; }
+  SAVE.data = data; try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (err) {}
+  toast('已匯入存檔（第 ' + data.game.round + ' 回合）'); renderLobby();
+};
+$('btnExport').onclick = () => {
+  if (!SAVE.data.game){ toast('目前沒有進行中的遊戲可以匯出'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(SAVE.data)], { type: 'application/json' }));
+  a.download = `存檔_第${SAVE.data.game.round}回合.json`; a.click();
+};
+// 音量設定
+function initAudioUI(){
+  const S = AUDIO.settings;
+  $('volBgm').value = S.bgm; $('volSfx').value = S.sfx; $('muteChk').checked = S.muted;
+  $('volBgm').oninput = e => AUDIO.set('bgm', +e.target.value);
+  $('volSfx').oninput = e => AUDIO.set('sfx', +e.target.value);
+  $('muteChk').onchange = e => { AUDIO.set('muted', e.target.checked); updateMuteBtn(); };
+  $('btnMute').onclick = () => { AUDIO.set('muted', !AUDIO.settings.muted); $('muteChk').checked = AUDIO.settings.muted; updateMuteBtn(); };
+  updateMuteBtn();
+}
+function updateMuteBtn(){ $('btnMute').textContent = AUDIO.settings.muted ? '🔇' : '🔊'; }
+
+window.addEventListener('beforeunload', e => { if (G && RT.phase !== 'over'){ e.preventDefault(); e.returnValue = ''; } });
+
+applyBackgrounds();
+initAudioUI();
+renderLobby();
+AUDIO.bgm('lobby');

@@ -1,0 +1,76 @@
+/* =====================================================================
+   素材與音效管理
+   - 素材清單在 js/data/manifest.js（由 tools/build_manifest.py 自動產生）
+   - 有素材就顯示圖片／播放聲音；沒有就沿用原本的樣式（emoji、文字、無聲）
+   - 檔名不用寫副檔名：png、webp、jpg、gif 都可以；mp3、ogg、wav 都可以
+   ===================================================================== */
+const ASSETS = (() => {
+  const files = (window.ASSET_MANIFEST || []);
+  const map = {};               // 'img/char/blade/portrait' -> 'assets/img/char/blade/portrait.png'
+  for (const f of files){ const base = f.replace(/\.[a-z0-9]+$/i, ''); if (!map[base]) map[base] = 'assets/' + f; }
+  const img = base => map['img/' + base] || null;
+  const audio = base => map['audio/' + base] || null;
+  // 連續畫格：base_01, base_02, ...
+  const frames = base => { const out = []; for (let i = 1; i <= 60; i++){ const u = img(`${base}_${String(i).padStart(2, '0')}`); if (!u) break; out.push(u); } return out; };
+  return { img, audio, frames, count: files.length };
+})();
+
+// 角色某個狀態的畫格（沒有連續畫格就用單張；沒有該狀態就退回待機，再退回立繪）
+function charFrames(charId, state){
+  for (const s of [state, 'idle']){
+    const fr = ASSETS.frames(`char/${charId}/${s}`); if (fr.length) return fr;
+    const one = ASSETS.img(`char/${charId}/${s}`); if (one) return [one];
+  }
+  const p = ASSETS.img(`char/${charId}/portrait`);
+  return p ? [p] : [];
+}
+// 頭像／立繪的 HTML：有圖用圖，沒有就用 emoji
+function charPic(charId, kind = 'portrait', cls = ''){
+  const url = ASSETS.img(`char/${charId}/${kind}`) || ASSETS.img(`char/${charId}/portrait`) || (kind === 'avatar' ? ASSETS.img(`char/${charId}/idle`) : null);
+  return url ? `<img class="pic ${cls}" src="${url}" alt="">` : `<span class="emo ${cls}">${CHAR[charId].icon}</span>`;
+}
+function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<img class="${cls}" src="${u}" alt="">` : ''; }
+function applyBackgrounds(){
+  const set = (el, base) => { const u = ASSETS.img(base); if (el && u) el.style.backgroundImage = `linear-gradient(rgba(10,12,18,.55),rgba(10,12,18,.55)), url("${u}")`; };
+  set(document.getElementById('lobby'), 'bg/lobby');
+  set(document.getElementById('game'), 'bg/prep');
+  const logo = ASSETS.img('ui/logo');
+  if (logo){ const h = document.querySelector('#lobby h1'); if (h) h.innerHTML = `<img src="${logo}" alt="自走卡牌對戰" style="max-height:140px">`; }
+}
+
+/* ---------- 音效 ---------- */
+const AUDIO = (() => {
+  const KEY = 'autoBattle.audio';
+  let st = { bgm: 0.5, sfx: 0.7, muted: false };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  let cur = null, curName = null, wanted = null, unlocked = false;
+  const last = {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  function startBgm(name){
+    const url = ASSETS.audio('bgm_' + name);
+    if (cur){ cur.pause(); cur = null; }
+    curName = name;
+    if (!url || !unlocked) return;
+    cur = new Audio(url); cur.loop = !['victory', 'defeat'].includes(name); cur.volume = st.muted ? 0 : st.bgm;
+    cur.play().catch(() => {});
+  }
+  return {
+    get settings(){ return st; },
+    // 背景音樂：找不到時用備用名稱（例如 pick 找不到就用 prep）
+    bgm(name, fallback){
+      const n = ASSETS.audio('bgm_' + name) ? name : (fallback && ASSETS.audio('bgm_' + fallback) ? fallback : name);
+      wanted = n; if (curName === n && cur) return; startBgm(n);
+    },
+    sfx(name, gapMs = 40){
+      const url = ASSETS.audio('sfx_' + name); if (!url || st.muted || !unlocked) return;
+      const now = performance.now(); if (last[name] && now - last[name] < gapMs) return; last[name] = now;
+      const a = new Audio(url); a.volume = st.sfx; a.play().catch(() => {});
+    },
+    has: name => !!ASSETS.audio(name),
+    set(k, v){ st[k] = v; save(); if (cur) cur.volume = st.muted ? 0 : st.bgm; },
+    unlock(){ if (unlocked) return; unlocked = true; if (wanted) startBgm(wanted); },
+  };
+})();
+// 瀏覽器規定要先點擊一次才能播放聲音
+document.addEventListener('pointerdown', () => AUDIO.unlock(), { once: true });
+document.addEventListener('click', e => { if (e.target.closest('button')) AUDIO.sfx('ui_click'); });

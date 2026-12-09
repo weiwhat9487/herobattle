@@ -1,0 +1,39 @@
+/* =====================================================================
+   角色資料
+   ===================================================================== */
+const CHARACTERS = [
+  { id:'blade', name:'男刀', icon:'🗡️', flow:'普攻流', hp:1200, atk:26, as:1.7, crit:16, dodge:16, mregen:10,
+    passive:{name:'越戰越勇', desc:'每進行完一次戰鬥，增加自身 2 點攻擊力。'},
+    active:{name:'對你耍劍', desc:'對敵人造成 120 + 自身攻擊力 × 4 的傷害。耗魔 100。'} },
+  { id:'mage', name:'小法師', icon:'🔮', flow:'技能流', hp:1100, atk:19, as:2.0, crit:13, dodge:15, mregen:14,
+    passive:{name:'基少成痛', desc:'每場戰鬥中，每施放一次主動技能，下次主動技能傷害提升 50%，最多提升 250%。'},
+    active:{name:'炸你老家', desc:'對敵人造成 200 + 角色等級 × 15 的傷害。耗魔 100。'} },
+  { id:'strong', name:'猛男大壯', icon:'💪', flow:'生命流', hp:1200, atk:22, as:1.8, crit:16, dodge:12, mregen:9,
+    passive:{name:'我是健人', desc:'每擁有一種不同的流派卡片，增加 15 點最大血量。'},
+    active:{name:'壯漢互懟', desc:'對敵人造成 190 + 雙方等級和 × 15 的傷害。耗魔 100。'} },
+  { id:'panda', name:'富胖達', icon:'🐼', flow:'回復流', hp:1250, atk:20, as:2.0, crit:18, dodge:15, mregen:10,
+    passive:{name:'你打我回', desc:'每次受到傷害時，35% 機率回復（角色等級 + 5）血量。'},
+    active:{name:'壯漢互懟', desc:'立刻回復 200 血量，並對敵人造成 190 的傷害。耗魔 100。'} },
+  { id:'ninja', name:'甲賀捲菸', icon:'🥷', flow:'閃避流', hp:1000, atk:18, as:2.4, crit:16, dodge:16, mregen:10,
+    passive:{name:'一閃一閃', desc:'每次戰鬥結束，閃避率 +1。'},
+    active:{name:'忍術快斬', desc:'對敵人瞬間造成 2 次各 110 的傷害，同時獲得臨時閃避率 +5，持續 3 秒。耗魔 100。'} },
+  { id:'hammer', name:'北歐大槌', icon:'🔨', flow:'生命流', hp:1300, atk:19, as:1.8, crit:15, dodge:14, mregen:10,
+    passive:{name:'百戰大勝利', desc:'每次戰鬥結束，增加自身 20 點最大血量。'},
+    active:{name:'垂你老母', desc:'對敵人造成 170 + 自身最大血量 × 5% 的傷害。耗魔 100。'} },
+  { id:'evil', name:'飛天邪魔', icon:'🦇', flow:'閃避流、暴擊流', hp:1000, atk:19, as:2.3, crit:17, dodge:17, mregen:9,
+    passive:{name:'亦邪亦正', desc:'戰鬥開始後每過 1.5 秒，臨時暴擊率 +1、臨時閃避率 +1，持續到本場戰鬥結束，每場最多 8 點。'},
+    active:{name:'颳起陣風', desc:'對敵人造成（自身閃避率 + 暴擊率）× 4 的傷害。耗魔 100。'} },
+  { id:'tiger', name:'白虎騎士', icon:'🐯', flow:'普攻流', hp:1000, atk:17, as:2.5, crit:16, dodge:17, mregen:10,
+    passive:{name:'天助我也', desc:'施放主動技能時，攻擊速度提升 30%，持續 3 秒。'},
+    active:{name:'快打旋風', desc:'對敵人造成 190 的傷害，同時自身攻擊力 +5（可疊加），持續到本場戰鬥結束。耗魔 100。'} },
+  { id:'frank', name:'科學怪人', icon:'🧪', flow:'回復流、中毒流', hp:1100, atk:18, as:2.0, crit:15, dodge:15, mregen:11,
+    passive:{name:'八嘎NONO', desc:'敵人受到中毒傷害時，自身回復該傷害 15% 的血量，至少回復 2 點。'},
+    active:{name:'疫情散布', desc:'立刻回復自身 150 血量，並對敵人施加 100 層中毒。耗魔 100。'} },
+  { id:'breaker', name:'魔法破壞者', icon:'💥', flow:'普攻流、閃避流', hp:1050, atk:18, as:2.3, crit:14, dodge:22, mregen:9,
+    passive:{name:'消消達人', desc:'每次普通攻擊命中時，減少對方 1 點魔力。'},
+    active:{name:'能量轟擊', desc:'對敵人造成 200 +（自身閃避率 − 敵人閃避率）× 4 的傷害。耗魔 100。'} },
+];
+// 所有角色共通：閃避率上限 75%、攻擊速度上限 5.0
+CHARACTERS.find(c => c.id === 'ninja').passive.desc += '（閃避率上限 75%）';
+const CHAR = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+
