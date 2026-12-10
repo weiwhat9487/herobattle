@@ -373,12 +373,16 @@ function newPlayer(id, name, charId, human){
   return { id, name, charId, isHuman: human, life: CONFIG.startLife, gold: CONFIG.startGold, dmgValue: CONFIG.dmgStart,
     streak: 0, cards: {}, treasures: [], bonusAtk: 0, bonusDodge: 0, bonusHp: 0, maxLife: CONFIG.startLife, freeRefresh: 0, rs: {}, shop: null, shopSpecial: false, shopQueue: [], alive: true, rank: null, played: {}, elimRound: null };
 }
-function newGame(charId){
+// difficulty：easy / normal / hard / custom；custom＝[{charId:'random'|id, tier}] × 7
+function newGame(charId, difficulty = 'normal', custom = null){
   const names = shuffle(NPC_NAMES);
   const players = [newPlayer(0, '你', charId, true)];
-  for (let i = 1; i < CONFIG.players; i++) players.push(newPlayer(i, names[i - 1], pick(CHARACTERS).id, false));
+  let slots;
+  if (difficulty === 'custom' && custom) slots = custom.map(c => ({ charId: c.charId === 'random' ? pick(CHARACTERS).id : c.charId, tier: c.tier }));
+  else { const chars = assignNpcCharacters(charId), tiers = shuffle(DIFFICULTIES[difficulty].tiers); slots = chars.map((c, i) => ({ charId: c, tier: tiers[i] })); }
+  slots.forEach((sl, i) => { const p = newPlayer(i + 1, names[i], sl.charId, false); p.ai = newAI(sl.tier); players.push(p); });
   const pool = {}; for (const c of CARDS) pool[c.id] = RARITY[c.rarity].pool;
-  return { version: SAVE_VERSION, round: 1, players, pool, history: [] };
+  return { version: SAVE_VERSION, round: 1, players, pool, history: [], difficulty };
 }
 const me = () => G.players[0];
 
@@ -400,7 +404,7 @@ function startPick(){
   RT.phase = 'pick'; RT.timeLeft = CONFIG.pickTime;
   RT.pick = { tier, pool, options: first.map(t => t.id), rerolled: [false, false, false], seen: new Set(first.map(t => t.id)) };
   // NPC 也選寶物
-  for (const p of G.players) if (!p.isHuman && p.alive) acquireTreasure(p, pick(pool).id, tier);
+  for (const p of G.players) if (!p.isHuman && p.alive) acquireTreasure(p, npcPickTreasure(p, pool, tier), tier);
   $('pickTitle').textContent = `選取寶物（${['', '初階', '中階', '高階'][tier]}）`;
   renderPick(); $('pickOverlay').classList.remove('hidden');
   renderAll();
@@ -515,12 +519,16 @@ function startPrep(){
   AUDIO.bgm('prep');
   RT.phase = 'prep'; RT.timeLeft = CONFIG.prepTime; RT.shopBusy = 0;
   for (const p of G.players) if (p.alive) roundStartTreasures(p);
-  for (const p of G.players) if (!p.isHuman && p.alive) npcShop(p); // NPC 先買，玩家商店才不會出現已被買光的卡
+  for (const p of G.players) if (!p.isHuman && p.alive) npcTurn(p); // NPC 先買，玩家商店才不會出現已被買光的卡
   const P = me();
-  // 升級觸發的特殊商店會保留，直到玩家購買或手動刷新
-  if (!P.shopSpecial || !P.shop) P.shop = makeShop(P);
-  else P.shop = P.shop.filter(e => e && entryBuyable(P, e)); // 保留的商店中已被買光的卡移除
-  fillShop(P, P.shop);
+  if (P.shopLocked && P.shop){
+    P.shop = P.shop.map(e => e && entryBuyable(P, e) ? e : null);   // 鎖定：保留原本的卡（已被買光的變空格）
+  } else {
+    // 升級觸發的特殊商店會保留，直到玩家購買或手動刷新
+    if (!P.shopSpecial || !P.shop) P.shop = makeShop(P);
+    else P.shop = P.shop.filter(e => e && entryBuyable(P, e)); // 保留的商店中已被買光的卡移除
+    fillShop(P, P.shop);
+  }
   RT.opponentId = null;
   renderAll();
 }
@@ -577,8 +585,7 @@ function makeShop(p){
 }
 // 流派升級時排入特殊商店
 function onFlowLevelUp(p, f, L){
-  if (!p.isHuman) return;
-  AUDIO.sfx('flow_levelup');
+  if (p.isHuman) AUDIO.sfx('flow_levelup');
   p.shopQueue = p.shopQueue || [];
   if (L === 3 && owned(p, 'blackcard').length && !hasLegend(p, f)){ p.shopQueue.push({ type: 'legend', flow: f, temp: true }); owned(p, 'blackcard').forEach(t => tAdd(t, 'trig', 1)); } // 黑卡直達
   if (L === 2 || L === 3) p.shopQueue.push({ type: 'rare', flow: f });
@@ -614,25 +621,13 @@ function shopAction(kind, idx){
     if (!useTreasure(p, idx)) return;
     renderAll(); return;
   }
-  // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）
+  // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）；鎖定中購買不刷新，買走的格子變空
   RT.shopBusy = CONFIG.shopRefreshAnim;
-  p.shop = makeShop(p);
+  if (p.shopLocked && kind === 'buy') p.shop[idx] = null;
+  else p.shop = makeShop(p);
   renderAll();
 }
-function npcShop(p){
-  p.treasures.forEach((t, i) => { if (t.id === 'amulet') while (p.life <= p.maxLife - 3 && useTreasure(p, i)); });
-  const reserve = pick([0, 10, 20, 30]);
-  const prefs = FLOWS.filter(f => CHAR[p.charId].flow.includes(f.name)).map(f => f.id);
-  let guard = 30;
-  while (guard-- > 0){
-    const opts = [drawSlot(p), drawSlot(p), drawSlot(p)].filter(Boolean);
-    if (!opts.length) break;
-    const e = opts.find(o => CARD[o.id].flows.some(f => prefs.includes(f))) || opts[0];
-    const cost = RARITY[CARD[e.id].rarity].price;
-    if (p.gold - cost < reserve) break;
-    addGold(p, -cost); gainCard(p, e.id);
-  }
-}
+function toggleShopLock(){ const p = me(); p.shopLocked = !p.shopLocked; toast(p.shopLocked ? '🔒 商店已鎖定：下回合不會自動刷新' : '🔓 已解除鎖定', 1500); renderShop(); }
 
 /* ---------- 配對 ---------- */
 function sortByLife(list){ return shuffle(list).sort((a, b) => b.life - a.life); }
@@ -840,7 +835,7 @@ async function finishGame(win){
   const c = CHAR[p.charId];
   $('resultTitle').textContent = win ? '🏆 勝利！第 1 名' : `遊戲結束：第 ${p.rank} 名`;
   $('resultBody').innerHTML = `
-    <div style="line-height:2">使用角色：${c.icon} ${esc(c.name)}（等級 ${charLevel(p)}）<br>
+    <div style="line-height:2">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}<br>使用角色：${c.icon} ${esc(c.name)}（等級 ${charLevel(p)}）<br>
     存活到第 ${G.round} 回合<br>
     寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<br>
     流派：${FLOWS.filter(f => flowPoints(p, f.id)).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
@@ -999,7 +994,7 @@ function renderShop(){
   const rCost = Math.max(0, CONFIG.randomCost - buyDiscount(p)), rp = refreshPrice(p);
   const plateIdx = p.treasures.findIndex(t => t.id === 'plate' && t.uses < tInfo(t).max);
   body.innerHTML = p.shop.map((e, i) => {
-    if (!e) return `<div class="shop-card disabled"><div class="nm">（沒有可出現的卡）</div></div>`;
+    if (!e) return `<div class="shop-card disabled"><div class="nm">${p.shopLocked ? '（已購買）' : '（沒有可出現的卡）'}</div></div>`;
     const cd = CARD[e.id], n = cardCount(p, e.id), max = RARITY[cd.rarity].max;
     const cost = cardPrice(p, e.id);
     const can = !lock && p.gold >= cost && entryBuyable(p, e);
@@ -1011,6 +1006,7 @@ function renderShop(){
       <div class="own">💰 ${cost}</div></div>`;
   }).join('') + `<div class="shop-btns">
     <button data-act="random" ${!lock && p.gold >= rCost ? '' : 'disabled'}>🎲 隨機抽 1 張普通卡（💰 ${rCost}）</button>
+    <button data-act="lock" class="${p.shopLocked ? 'locked' : ''}">${p.shopLocked ? '🔒 已鎖定（點擊解除）' : '🔓 鎖定商店'}</button>
     <button data-act="refresh" ${!lock && p.gold >= rp.cost ? '' : 'disabled'}>🔄 刷新（${rp.cost === 0 ? `免費，剩 ${vipFreeLeft(p) + p.freeRefresh} 次` : '💰 ' + rp.cost}）</button>
     ${plateIdx >= 0 ? `<button data-act="plate" data-idx="${plateIdx}" ${!lock && p.gold >= 40 ? '' : 'disabled'}>🍽️ 大盤子：買下全部（💰 40，剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次）</button>` : ''}
   </div>
@@ -1026,6 +1022,7 @@ $('treasureSlots').addEventListener('click', e => {
 $('shopBody').addEventListener('click', e => {
   const c = e.target.closest('[data-buy]'), a = e.target.closest('[data-act]');
   if (c && !c.classList.contains('disabled')) shopAction('buy', +c.dataset.buy);
+  else if (a && a.dataset.act === 'lock') toggleShopLock();
   else if (a && !a.disabled) shopAction(a.dataset.act, a.dataset.idx !== undefined ? +a.dataset.idx : undefined);
 });
 function renderOpps(){
@@ -1115,11 +1112,25 @@ function renderLobby(){
       <div class="skill-mini"><b>${esc(c.passive.name)}</b>：${esc(c.passive.desc)}</div>
       <div class="skill-mini"><b>${esc(c.active.name)}</b>：${esc(c.active.desc)}</div>
     </div>`).join('');
+  renderDifficulty();
   const saved = SAVE.data && SAVE.data.game;
   $('btnContinue').classList.toggle('hidden', !saved);
-  if (saved) $('btnContinue').textContent = `繼續遊戲（第 ${saved.round} 回合，${CHAR[saved.players[0].charId].name}）`;
+  if (saved) $('btnContinue').textContent = `繼續遊戲（第 ${saved.round} 回合，${CHAR[saved.players[0].charId].name}，${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}）`;
   updateSaveStatus();
 }
+let selectedDiff = 'normal';
+let customNpcs = Array.from({ length: 7 }, () => ({ charId: 'random', tier: 'mid' }));
+function renderDifficulty(){
+  $('diffBtns').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => `<button data-diff="${k}" class="${k === selectedDiff ? 'primary' : ''}">${d.name}</button>`).join('');
+  const desc = { easy: 'NPC：1 位中階＋6 位初階', normal: 'NPC：4 位中階＋2 位初階＋1 位高階', hard: 'NPC：3 位高階＋4 位中階', custom: '自由選擇 7 位 NPC 的角色與等級' };
+  $('diffDesc').textContent = desc[selectedDiff];
+  $('customPanel').classList.toggle('hidden', selectedDiff !== 'custom');
+  if (selectedDiff === 'custom') $('customPanel').innerHTML = customNpcs.map((c, i) => `<div class="custom-row">NPC ${i + 1}
+      <select data-ci="${i}" data-k="charId"><option value="random">隨機角色</option>${CHARACTERS.map(ch => `<option value="${ch.id}" ${c.charId === ch.id ? 'selected' : ''}>${esc(ch.name)}</option>`).join('')}</select>
+      <select data-ci="${i}" data-k="tier">${Object.entries(NPC_TIER_NAME).map(([t, n]) => `<option value="${t}" ${c.tier === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('');
+}
+$('diffBtns').addEventListener('click', e => { const b = e.target.closest('[data-diff]'); if (b){ selectedDiff = b.dataset.diff; renderDifficulty(); } });
+$('customPanel').addEventListener('change', e => { const el = e.target.closest('[data-ci]'); if (el) customNpcs[+el.dataset.ci][el.dataset.k] = el.value; });
 $('charGrid').addEventListener('click', e => { const c = e.target.closest('[data-char]'); if (c){ selectedChar = c.dataset.char; renderLobby(); } });
 function showLobby(){ AUDIO.bgm('lobby'); G = null; RT = {}; $('game').classList.add('hidden'); $('lobby').classList.remove('hidden'); renderLobby(); }
 function enterGame(state){
@@ -1128,14 +1139,16 @@ function enterGame(state){
     if (p.maxLife == null) p.maxLife = CONFIG.startLife;
     if (p.freeRefresh == null) p.freeRefresh = 0;
     if (!p.rs) p.rs = {};
+    if (!p.isHuman && !p.ai) p.ai = newAI('mid');
   }
+  if (!state.difficulty) state.difficulty = 'normal';
   G = state; RT = { phase: null, paused: false };
   $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
   startRound();
 }
 $('btnStart').onclick = async () => {
   if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
-  enterGame(newGame(selectedChar));
+  enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
 };
 $('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
 

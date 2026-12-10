@@ -15,6 +15,12 @@
   <h1>自走卡牌對戰</h1>
   <div class="dim" id="verLabel">網頁版 v10</div>
   <div class="char-grid" id="charGrid"></div>
+  <div class="diff-box">
+    <b>選擇難度</b>
+    <div class="diff-btns" id="diffBtns"></div>
+    <div class="dim" id="diffDesc"></div>
+    <div id="customPanel" class="hidden"></div>
+  </div>
   <div class="lobby-actions">
     <button class="primary" id="btnStart">開始遊戲</button>
     <button id="btnContinue" class="hidden">繼續遊戲</button>
@@ -110,6 +116,7 @@
 <!-- 素材清單（由 tools/build_manifest.py 自動產生） -->
 <script src="js/data/manifest.js"></script>
 <script src="js/assets.js"></script>
+<script src="js/npc.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

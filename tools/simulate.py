@@ -1,46 +1,81 @@
-"""平衡測試：每個角色自動跑 N 場完整遊戲（8 個座位都用 NPC 邏輯），輸出名次統計。
-用法：python3 tools/simulate.py 100（需要 playwright 與 Chrome）"""
-import asyncio, json, time, sys, os
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+"""平衡與 NPC 等級測試（需要 playwright 與 Chrome）。
+用法：
+  python3 tools/simulate.py chars 100     每個角色跑 100 場（座位 0 用指定等級 AI，預設中階）
+  python3 tools/simulate.py tiers 300     4 位高階＋4 位初階混戰，以及 3 種等級混戰，比較名次
+  python3 tools/simulate.py diff 200      各難度下，座位 0 由中階 AI 代打的平均名次
+"""
+import asyncio, json, sys, os, statistics as st
 from playwright.async_api import async_playwright
-N=int(sys.argv[1]) if len(sys.argv)>1 else 100
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'tiers'
+N = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 HARNESS = r'''
 renderSettle = () => {}; renderAll = () => {}; toast = () => {};
-window.simGame = function(charId){
-  G = newGame(charId); G.players[0].isHuman = false; RT = { phase: null };
+// tiers: 8 個座位的 AI 等級；chars: 8 個角色（null＝依規則分配）
+window.simGame = function(tiers, chars, difficulty){
+  if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); }
+  else {
+    const c0 = (chars && chars[0]) || pick(CHARACTERS).id;
+    G = newGame(c0, 'normal');
+    G.players.forEach((p, i) => { p.ai = newAI(tiers[i]); if (chars && chars[i]) p.charId = chars[i]; });
+  }
+  G.players[0].isHuman = false; RT = { phase: null };
   while (true){
     const tier = CONFIG.pickRounds[G.round];
-    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) acquireTreasure(p, pick(pool).id, tier); }
+    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); }
     for (const p of G.players) if (p.alive) roundStartTreasures(p);
-    for (const p of G.players) if (p.alive) npcShop(p);
+    for (const p of G.players) if (p.alive) npcTurn(p);
     RT.matches = makePairs().map(([a, b]) => ({ a, b, result: simulateInstant(a, b) }));
     startSettle();
     const alive = G.players.filter(p => p.alive);
     if (alive.length <= 1){ alive.forEach(p => { p.rank = 1; p.elimRound = G.round; }); break; }
     G.round++; if (G.round > 300) break;
   }
-  const P = G.players[0];
-  return { rank: P.rank, survived: P.elimRound, gameLen: G.round, level: charLevel(P) };
+  return G.players.map(p => ({ tier: p.ai.tier, persona: p.ai.persona, char: CHAR[p.charId].name, rank: p.rank, survived: p.elimRound, level: charLevel(p), len: G.round }));
 };
 0;
 '''
+async def run(pg, expr, n):
+    out = []
+    while len(out) < n:
+        k = min(10, n - len(out))
+        out += await pg.evaluate(f'Array.from({{length:{k}}},()=>{expr})')
+    return out
+def summary(rows, key):
+    groups = {}
+    for r in rows: groups.setdefault(r[key], []).append(r)
+    print(f"{'':<10}{'場次':>6}{'平均名次':>8}{'第1名%':>8}{'前3名%':>8}{'第7-8名%':>9}{'平均存活回合':>11}{'最終等級':>8}")
+    for g, rs in sorted(groups.items(), key=lambda x: st.mean(r['rank'] for r in x[1])):
+        n = len(rs)
+        print(f"{str(g):<10}{n:>6}{st.mean(r['rank'] for r in rs):>8.2f}{sum(r['rank']==1 for r in rs)/n*100:>8.1f}{sum(r['rank']<=3 for r in rs)/n*100:>8.1f}{sum(r['rank']>=7 for r in rs)/n*100:>9.1f}{st.mean(r['survived'] for r in rs):>11.1f}{st.mean(r['level'] for r in rs):>8.1f}")
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        pg = await b.new_page(); errs=[]
+        pg = await b.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('file://' + os.path.join(ROOT, 'index.html'))
         await pg.evaluate(HARNESS)
-        chars = await pg.evaluate('CHARACTERS.map(c=>[c.id,c.name])')
-        out={}
-        t0=time.time()
-        for cid,name in chars:
-            res=[]
-            while len(res)<N:
-                k=min(10,N-len(res))
-                res += await pg.evaluate(f'Array.from({{length:{k}}},()=>simGame("{cid}"))')
-            out[name]=res
-            print(name, 'done', round(time.time()-t0), 's', flush=True)
-        json.dump(out, open(os.path.join(ROOT, 'tools', 'sim_results.json'),'w'), ensure_ascii=False)
+        if MODE == 'tiers':
+            rows = [r for g in await run(pg, 'simGame(["high","high","high","high","novice","novice","novice","novice"])', N) for r in g]
+            print('【4 位高階＋4 位初階】'); summary(rows, 'tier')
+            rows = [r for g in await run(pg, 'simGame(["high","high","high","mid","mid","novice","novice","novice"])', N) for r in g]
+            print('\n【3 高階＋2 中階＋3 初階】'); summary(rows, 'tier')
+            print('\n（中階、高階的個性）'); summary([r for r in rows if r['persona']], 'persona')
+            rows = [r for g in await run(pg, 'simGame(["mid","mid","mid","mid","novice","novice","novice","novice"])', N) for r in g]
+            print('\n【4 位中階＋4 位初階】'); summary(rows, 'tier')
+            rows = [r for g in await run(pg, 'simGame(["high","high","high","high","mid","mid","mid","mid"])', N) for r in g]
+            print('\n【4 位高階＋4 位中階】'); summary(rows, 'tier')
+        elif MODE == 'diff':
+            for d, name in [('easy', '簡單'), ('normal', '中等'), ('hard', '困難')]:
+                rows = [g[0] for g in await run(pg, f'simGame(["mid"],null,"{d}")', N)]
+                rows = [dict(r, d=name) for r in rows]
+                summary(rows, 'd')
+        elif MODE == 'chars':
+            tier = sys.argv[3] if len(sys.argv) > 3 else 'mid'
+            chars = await pg.evaluate('CHARACTERS.map(c=>c.id)')
+            rows = []
+            for c in chars:
+                rows += [g[0] for g in await run(pg, f'simGame(["{tier}","mid","mid","mid","mid","mid","mid","mid"],["{c}"])', N)]
+            summary(rows, 'char')
         print('ERR', errs[:3]); await b.close()
 asyncio.run(main())
