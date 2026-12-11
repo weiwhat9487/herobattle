@@ -13,7 +13,7 @@
 <!-- ================= 大廳 ================= -->
 <div id="lobby" class="screen">
   <h1>自走卡牌對戰</h1>
-  <div class="dim" id="verLabel">網頁版 v16</div>
+  <div class="dim" id="verLabel">網頁版 v17</div>
   <div class="char-grid" id="charGrid"></div>
   <div class="diff-box">
     <b>選擇難度</b>
@@ -49,7 +49,7 @@
     <div class="info dim" id="tStreak"></div>
     <div class="spacer"></div>
     <div class="ctrl">
-      <button id="btnPause">⏸ 暫停</button>
+      <button id="btnPause" data-sfx="own">⏸ 暫停</button>
       <button id="btnFast">⏩ 快進</button>
       <button id="btnSettings">⚙️ 設定</button>
     </div>
@@ -75,7 +75,7 @@
 <div id="pickOverlay" class="overlay hidden"><div class="modal">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:20px">
     <h2 id="pickTitle">選取寶物</h2>
-    <div style="display:flex;gap:10px;align-items:center"><span id="pickTimer" style="font-size:22px;font-weight:800">30</span><button id="pickPause">⏸ 暫停</button></div>
+    <div style="display:flex;gap:10px;align-items:center"><span id="pickTimer" style="font-size:22px;font-weight:800">30</span><button id="pickPause" data-sfx="own">⏸ 暫停</button></div>
   </div>
   <div class="dim">選擇 1 個寶物。每個位置可以重新選擇 1 次。時間到會自動選最左邊的寶物。</div>
   <div class="pick-row" id="pickRow"></div>
@@ -84,7 +84,7 @@
 <div id="settleOverlay" class="overlay hidden"><div class="modal" style="min-width:720px">
   <h2 id="settleTitle">結算</h2>
   <div id="settleBody"></div>
-  <div class="btns"><span class="dim" id="settleTimer" style="align-self:center"></span><button id="settlePause">⏸ 暫停</button><button class="primary" id="settleNext">繼續</button></div>
+  <div class="btns"><span class="dim" id="settleTimer" style="align-self:center"></span><button id="settlePause" data-sfx="own">⏸ 暫停</button><button class="primary" id="settleNext">繼續</button></div>
 </div></div>
 
 <div id="settingsOverlay" class="overlay hidden"><div class="modal settings">

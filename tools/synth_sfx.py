@@ -208,6 +208,29 @@ def countdown():
            tone(note('A6'), 0.07, 'triangle', vol=0.3, decay=0.02, release=0.01)
 
 
+def pause():
+    # 暫停：兩聲往下的「嘟－嗯」，像把東西按停
+    a = tone(note('E6'), 0.06, 'pulse', 0.5, 0.8, release=0.008)
+    b = tone(note('A5'), 0.14, 'pulse', 0.5, 0.8, decay=0.06, release=0.02)
+    return mix(0.21, (0, a), (0.065, b))
+
+
+def resume():
+    # 繼續：跟暫停相反，兩聲往上
+    a = tone(note('A5'), 0.06, 'pulse', 0.5, 0.8, release=0.008)
+    b = tone(note('E6'), 0.14, 'pulse', 0.5, 0.8, decay=0.06, release=0.02)
+    return mix(0.21, (0, a), (0.065, b))
+
+
+def eliminated():
+    # 有人被淘汰：往下墜落的滑音（帶顫音）→ 低音爆炸 → 下行小調收尾
+    fall = tone(note('C6'), 0.45, 'pulse', 0.25, 0.7, slide=note('C4'), vib=0.03, vib_rate=14, decay=0.5, release=0.02)
+    boom = noise(0.45, 0.9, rate=1800, slide=250, decay=0.14) + tone(110, 0.45, 'triangle', vol=1.0, slide=35, decay=0.15)
+    tail, t = seq(['Eb4', 'C4', 'A3'], 0.14, 'pulse', 0.5, vol=0.45, gap=0.02, decay=0.1, release=0.02)
+    last = tone(note('F#3'), 0.4, 'pulse', 0.5, 0.45, slide=note('F#3') * 0.95, decay=0.2)
+    return mix(1.55, (0, fall), (0.42, boom), (0.6, tail), (0.6 + t, last))
+
+
 # 名稱 → (合成函式, 目標響度 dBFS RMS)；點擊和倒數這種常常響的放小聲一點
 SOUNDS = {
     'ui_click': (ui_click, -17), 'buy_card': (buy_card, -15), 'refresh': (refresh, -16),
@@ -215,6 +238,7 @@ SOUNDS = {
     'battle_win': (battle_win, -14), 'battle_lose': (battle_lose, -15),
     'pick_treasure': (pick_treasure, -15), 'legend_appear': (legend_appear, -14),
     'flow_levelup': (flow_levelup, -15), 'countdown': (countdown, -19),
+    'pause': (pause, -17), 'resume': (resume, -17), 'eliminated': (eliminated, -14),
 }
 
 

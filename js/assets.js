@@ -75,4 +75,5 @@ const AUDIO = (() => {
 })();
 // 瀏覽器規定要先點擊一次才能播放聲音
 document.addEventListener('pointerdown', () => AUDIO.unlock(), { once: true });
-document.addEventListener('click', e => { if (e.target.closest('button')) AUDIO.sfx('ui_click'); });
+// 一般按鈕播點擊聲；有自己音效的按鈕（例如暫停）加 data-sfx="own" 就不重複播
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.sfx !== 'own') AUDIO.sfx('ui_click'); });

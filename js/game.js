@@ -878,7 +878,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
 
-function togglePause(){ if (!G) return; RT.paused = !RT.paused; updatePauseBtns(); renderShop(); }
+function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.paused ? 'pause' : 'resume'); updatePauseBtns(); renderShop(); }
 function updatePauseBtns(){ const t = RT.paused ? '▶ 繼續倒數' : '⏸ 暫停'; $('btnPause').textContent = RT.paused ? '▶ 繼續' : '⏸ 暫停'; $('pickPause').textContent = t; $('settlePause').textContent = t; }
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
