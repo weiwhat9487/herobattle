@@ -20,5 +20,15 @@ window.ASSET_MANIFEST = [
  "img/char/ninja/skill.png",
  "img/char/ninja/skill_active.png",
  "img/char/ninja/skill_passive.png",
- "img/char/ninja/victory.png"
+ "img/char/ninja/victory.png",
+ "img/char/tiger/attack.png",
+ "img/char/tiger/avatar.png",
+ "img/char/tiger/death.png",
+ "img/char/tiger/hurt.png",
+ "img/char/tiger/idle.png",
+ "img/char/tiger/portrait.png",
+ "img/char/tiger/skill.png",
+ "img/char/tiger/skill_active.png",
+ "img/char/tiger/skill_passive.png",
+ "img/char/tiger/victory.png"
 ];

@@ -96,14 +96,35 @@ def clean_components(alpha, icon=False):
 
 # ---------------------------------------------------------------- 像素化
 def quantize(rgb, alpha, colors):
-    """整張圖先統一成 colors 色的調色盤，回傳索引圖（透明 = -1）與調色盤"""
-    pts = rgb[alpha]
-    tmp = Image.fromarray(pts.reshape(-1, 1, 3))
-    q = tmp.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3)
+    """整張圖統一成 colors 色的調色盤，回傳索引圖（透明 = -1）與調色盤。
+    先把顏色分成小格，每格的份量用「像素數的平方根」，再做 k-means：
+    大面積的顏色（例如白貓的毛）不會把調色盤佔滿，小面積但鮮豔的顏色（紅槌、黃柄）也能分到顏色。"""
+    pts = rgb[alpha].astype(np.int32)
+    key = (pts[:, 0] >> 3) * 1024 + (pts[:, 1] >> 3) * 32 + (pts[:, 2] >> 3)      # 每色 32 階
+    uk, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    centers = np.zeros((len(uk), 3))
+    np.add.at(centers, inv, pts)
+    centers /= cnt[:, None]
+    w = np.sqrt(cnt)
+    k = min(colors, len(uk))
+    rng = np.random.default_rng(0)
+    pal = [centers[np.argmax(cnt)]]                       # k-means++ 初始化
+    d2 = ((centers - pal[0]) ** 2).sum(1)
+    for _ in range(k - 1):
+        prob = w * d2
+        pal.append(centers[rng.choice(len(centers), p=prob / prob.sum())])
+        d2 = np.minimum(d2, ((centers - pal[-1]) ** 2).sum(1))
+    pal = np.array(pal)
+    for _ in range(25):
+        lab = ((centers[:, None, :] - pal[None]) ** 2).sum(-1).argmin(1)
+        for j in range(k):
+            m = lab == j
+            if m.any():
+                pal[j] = (centers[m] * w[m, None]).sum(0) / w[m].sum()
+    lab = ((centers[:, None, :] - pal[None]) ** 2).sum(-1).argmin(1)
     idx = np.full(alpha.shape, -1, np.int32)
-    idx[alpha] = np.array(q).reshape(-1)
-    return idx, pal
+    idx[alpha] = lab[inv]
+    return idx, np.clip(pal.round(), 0, 255).astype(np.uint8)
 
 
 def downsample(idx, pal, out_w, out_h):
