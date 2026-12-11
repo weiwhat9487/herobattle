@@ -728,6 +728,7 @@ function tickBattle(realDt){
 
 /* ---------- 結算 ---------- */
 function startSettle(){
+  if (AUDIO.has('bgm_settle')) AUDIO.bgm('settle'); // 有結算音樂才切換，沒有就延續戰鬥音樂
   RT.phase = 'settle'; RT.timeLeft = CONFIG.settleTime;
   const out = {}; // 每位真實玩家的結果
   const lines = [];
