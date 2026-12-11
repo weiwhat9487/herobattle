@@ -26,7 +26,8 @@ function charFrames(charId, state){
 }
 // 頭像／立繪的 HTML：有圖用圖，沒有就用 emoji
 function charPic(charId, kind = 'portrait', cls = ''){
-  const url = ASSETS.img(`char/${charId}/${kind}`) || ASSETS.img(`char/${charId}/portrait`) || (kind === 'avatar' ? ASSETS.img(`char/${charId}/idle`) : null);
+  // 還沒有立繪時先用待機圖
+  const url = ASSETS.img(`char/${charId}/${kind}`) || ASSETS.img(`char/${charId}/portrait`) || ASSETS.img(`char/${charId}/idle`);
   return url ? `<img class="pic ${cls}" src="${url}" alt="">` : `<span class="emo ${cls}">${CHAR[charId].icon}</span>`;
 }
 function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<img class="${cls}" src="${u}" alt="">` : ''; }

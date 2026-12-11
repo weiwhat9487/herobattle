@@ -1,0 +1,11 @@
+{
+  "body_height": 66,
+  "files": {
+    "idle":    {"crop": [0.37, 0, 0.64, 1], "height": 1397, "scale": 1.12},
+    "attack":  {"height": 1501},
+    "hurt":    {"height": 1609},
+    "skill":   {"height": 1463},
+    "victory": {"height": 1317, "scale": 0.93},
+    "death":   {"height": 1587}
+  }
+}

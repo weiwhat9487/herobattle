@@ -1,2 +1,9 @@
 // 自動產生，請勿手動修改：python3 tools/build_manifest.py
-window.ASSET_MANIFEST = [];
+window.ASSET_MANIFEST = [
+ "img/char/blade/attack.png",
+ "img/char/blade/death.png",
+ "img/char/blade/hurt.png",
+ "img/char/blade/idle.png",
+ "img/char/blade/skill.png",
+ "img/char/blade/victory.png"
+];

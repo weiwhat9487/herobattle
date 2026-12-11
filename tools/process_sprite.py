@@ -110,10 +110,19 @@ def to_rgba(idx, pal):
 
 # ---------------------------------------------------------------- 單張處理
 def process(path, kind, cfg):
-    rgb = np.array(Image.open(path).convert('RGB'))
-    alpha = remove_background(rgb)
-    alpha, body = clean_components(alpha)
     fcfg = cfg.get('files', {}).get(kind, {})
+    im = Image.open(path)
+    if 'crop' in fcfg:                                    # 只取原圖的一部分（例如設定圖中間的側面）
+        W0, H0 = im.size
+        c = fcfg['crop']
+        im = im.crop((int(c[0] * W0), int(c[1] * H0), int(c[2] * W0), int(c[3] * H0)))
+    rgba = np.array(im.convert('RGBA'))
+    rgb = rgba[..., :3]
+    if rgba[..., 3].min() < 128:                          # 原圖已經去背 → 直接用透明度
+        alpha = rgba[..., 3] >= 128
+    else:
+        alpha = remove_background(rgb)
+    alpha, body = clean_components(alpha)
 
     ys, xs = np.where(alpha)
     by, bx = np.where(body)
@@ -129,10 +138,13 @@ def process(path, kind, cfg):
         else:
             canvas, foot_y, target = 96, 88, cfg.get('body_height', 64)
         # 身體大小量「最大的那一塊」（不含分離的刀光特效）；倒地圖量橫向長度
-        measure = (np.ptp(bx) + 1) * 0.92 if kind == 'death' else np.ptp(by) + 1
+        if 'height' in fcfg:                              # 直接指定：這張圖裡「站直時的身高」是原圖幾像素
+            measure = fcfg['height']
+        else:
+            measure = (np.ptp(bx) + 1) * 0.92 if kind == 'death' else np.ptp(by) + 1
         scale = target / measure * fcfg.get('scale', 1)
         cx = (bx.min() + bx.max()) / 2
-        foot = by.max()
+        foot = ys.max() if kind == 'death' else by.max()     # 倒地圖：連掉在地上的刀一起算
 
     # 從原圖裁出「會落在畫布裡」的範圍，再縮小
     src = canvas / scale
@@ -203,6 +215,8 @@ def main():
     outputs = []
     for name in sorted(os.listdir(raw)):
         kind, ext = os.path.splitext(name)
+        if kind.startswith(cid + '_'):
+            kind = kind[len(cid) + 1:]
         if ext.lower() not in ('.png', '.jpg', '.jpeg', '.webp') or kind in SKIP or kind.startswith('_'):
             continue
         if only and kind not in only:
