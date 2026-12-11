@@ -686,7 +686,7 @@ function startBattle(){
 function onBattleEvent(e){
   if (!RT.arenaEls) return;
   const side = f => f === RT.battle.A ? 'L' : 'R';
-  if (e.type === 'attack'){ const el = RT.arenaEls[side(e.src)].avatar; el.classList.add('lunge'); setTimeout(() => el.classList.remove('lunge'), 110); setAnim(side(e.src), 'attack', 300); }
+  if (e.type === 'attack'){ fx(RT.arenaEls[side(e.src)].avatar, 'atkfx', 300); setAnim(side(e.src), 'attack', 300); }
   else if (e.type === 'dmg'){
     floatText(side(e.target), (e.kind === 'crit' ? '暴擊 ' : '') + e.amount, e.kind);
     if (e.kind !== 'poison'){ setAnim(side(e.target), 'hurt', 200); const av = RT.arenaEls[side(e.target)].avatar; av.classList.remove('hurtfx'); void av.offsetWidth; av.classList.add('hurtfx'); }
@@ -694,7 +694,7 @@ function onBattleEvent(e){
   }
   else if (e.type === 'miss'){ floatText(side(e.target), '閃避', 'miss'); AUDIO.sfx('miss'); }
   else if (e.type === 'heal'){ floatText(side(e.target), '+' + e.amount, 'heal'); AUDIO.sfx('heal', 300); }
-  else if (e.type === 'cast'){ floatText(side(e.src), e.name, 'skill'); setAnim(side(e.src), 'skill', 500); AUDIO.has('sfx_skill_' + e.src.charId) ? AUDIO.sfx('skill_' + e.src.charId) : AUDIO.sfx('skill_cast'); }
+  else if (e.type === 'cast'){ floatText(side(e.src), e.name, 'skill'); setAnim(side(e.src), 'skill', 500); fx(RT.arenaEls[side(e.src)].avatar, 'skillfx', 650); AUDIO.has('sfx_skill_' + e.src.charId) ? AUDIO.sfx('skill_' + e.src.charId) : AUDIO.sfx('skill_cast'); }
   else if (e.type === 'poison') floatText(side(e.target), '中毒 +' + e.stacks, 'poison');
   else if (e.type === 'stun'){ floatText(side(e.target), '暈眩', 'stun'); AUDIO.sfx('stun'); }
   else if (e.type === 'spirit'){ floatText(side(e.target), '召喚精靈', 'spirit'); AUDIO.sfx('spirit_summon'); }
@@ -1046,7 +1046,7 @@ function renderArenaIdle(){
 }
 function buildArena(){
   const b = RT.battle;
-  const fh = (f, side) => `<div class="fighter ${side}" id="f${side}"><div class="spirits"></div>
+  const fh = (f, side) => `<div class="fighter ${side}${charFrames(f.charId, 'death').length ? '' : ' fall'}" id="f${side}"><div class="spirits"></div>
       <div class="name">${esc(f.name)}${f.p.isGhost ? ' 👻' : ''}</div>
       <div class="dim" style="font-size:12px">${esc(CHAR[f.charId].name)}｜Lv ${f.s.level}</div>
       <div class="avatar">${charFrames(f.charId, 'idle').length ? `<img class="spr" src="${charFrames(f.charId, 'idle')[0]}" alt="">` : `<span class="emo">${CHAR[f.charId].icon}</span>`}</div>
@@ -1060,6 +1060,8 @@ function buildArena(){
   updateArena();
 }
 // 角色動作：idle / attack / hurt / skill / victory / death
+// 程式動作效果（衝刺、技能發光）：重新加上 class 讓動畫從頭播放，播完移除
+function fx(el, cls, ms){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_t' + cls]); el['_t' + cls] = setTimeout(() => el.classList.remove(cls), ms); }
 function setAnim(s, state, ms){ if (!RT.anim) return; const a = RT.anim[s]; if (a.state === 'death' || a.state === 'victory') return; a.state = state; a.since = performance.now(); a.until = ms ? a.since + ms : 0; }
 function updateSprites(){
   const b = RT.battle, E = RT.arenaEls, now = performance.now();

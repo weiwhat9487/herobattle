@@ -43,8 +43,35 @@ def remove_background(rgb):
     return alpha
 
 
-def clean_components(alpha):
-    """去掉雜點、Gemini 右下角浮水印；回傳 (alpha, 最大區塊的 mask)"""
+def remove_frames(alpha):
+    """Gemini 有時會在圖示外面畫一圈方框：範圍很大、但裡面幾乎是空的區塊 → 去掉"""
+    h, w = alpha.shape
+    lab, n = ndimage.label(alpha, structure=np.ones((3, 3)))
+    for i, sl in enumerate(ndimage.find_objects(lab), 1):
+        bh, bw = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if bh > h * 0.6 and bw > w * 0.6:
+            fill = (lab[sl] == i).sum() / (bh * bw)
+            if fill < 0.12:
+                alpha = alpha & (lab != i)
+    # 方框和圖案連在一起時：把橫跨半張圖以上的直線段去掉（圖案本身不會有這麼長的直線）
+    alpha = alpha.copy()
+    for arr, L in ((alpha, w), (alpha.T, h)):
+        n_rows = arr.shape[0]
+        for r in list(range(int(n_rows * 0.2))) + list(range(int(n_rows * 0.8), n_rows)):   # 方框只會在外圍
+            row = arr[r]
+            if row.sum() < L * 0.5:
+                continue
+            d = np.diff(np.concatenate([[0], row.astype(np.int8), [0]]))
+            for a, b in zip(np.where(d == 1)[0], np.where(d == -1)[0]):
+                if b - a > L * 0.5:
+                    row[a:b] = False
+    return ndimage.binary_opening(alpha, structure=np.ones((3, 3))) | (alpha & ndimage.binary_dilation(ndimage.binary_opening(alpha, structure=np.ones((3, 3)))))
+
+
+def clean_components(alpha, icon=False):
+    """去掉雜點、Gemini 右下角浮水印（圖示另外去外框）；回傳 (alpha, 最大區塊的 mask)"""
+    if icon:
+        alpha = remove_frames(alpha)
     h, w = alpha.shape
     # 先把距離很近的碎片（斜線、刀光的一格一格）併成同一塊再判斷
     grow = max(2, int(min(h, w) * 0.006))
@@ -122,7 +149,7 @@ def process(path, kind, cfg):
         alpha = rgba[..., 3] >= 128
     else:
         alpha = remove_background(rgb)
-    alpha, body = clean_components(alpha)
+    alpha, body = clean_components(alpha, icon=kind.startswith('skill_'))
 
     ys, xs = np.where(alpha)
     by, bx = np.where(body)

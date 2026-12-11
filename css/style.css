@@ -69,9 +69,6 @@ h1,h2,h3{margin:0}
 .fighters{display:flex;justify-content:space-around;align-items:flex-end;width:100%}
 .fighter{width:45%;max-width:200px;text-align:center;position:relative}
 .fighter .avatar{font-size:80px;transition:transform .12s}
-.fighter.left .avatar.lunge{transform:translateX(30px)}
-.fighter.right .avatar.lunge{transform:translateX(-30px)}
-.fighter.dead .avatar{opacity:.25;filter:grayscale(1)}
 .fighter .name{font-weight:700;margin:4px 0}
 .bar2{height:14px;background:#11131a;border-radius:7px;overflow:hidden;position:relative;margin-top:4px}
 .bar2 i{display:block;height:100%;transition:width .08s}
@@ -165,6 +162,53 @@ img.pic.mini { width: 22px; height: 22px; display: inline-block; vertical-align:
 .fighter .avatar.hurtfx { animation: hurt .22s; }
 @keyframes hurt { 0% { filter: brightness(2) sepia(1) hue-rotate(-50deg) saturate(5); transform: translateX(-4px); } 50% { transform: translateX(4px); } 100% { filter: none; transform: none; } }
 .fighter.dead .avatar img.spr { animation: none; }
+
+/* ---------- 程式動作效果 ---------- */
+.fighter { --dir: 1; }  .fighter.right { --dir: -1; }
+.fighter .avatar { position: relative; isolation: isolate; }
+/* 攻擊：往前衝再退回（移動量取 2px 倍數，維持像素感） */
+.fighter .avatar.atkfx { animation: dash .3s steps(1); }
+.fighter .avatar.atkfx.hurtfx { animation: dash .3s steps(1), hurt .22s; }
+@keyframes dash {
+  0%   { translate: 0 0; }
+  15%  { translate: calc(var(--dir) * 16px) 0; }
+  30%  { translate: calc(var(--dir) * 36px) 0; }
+  60%  { translate: calc(var(--dir) * 36px) 0; }
+  75%  { translate: calc(var(--dir) * 18px) 0; }
+  90%  { translate: calc(var(--dir) * 6px) 0; }
+  100% { translate: 0 0; }
+}
+/* 技能：角色發光＋身後擴散光環 */
+.fighter .avatar.skillfx > * { animation: glow .65s ease-out; }
+.fighter .avatar.skillfx img.spr { animation: breathe 1.6s steps(1) infinite, glow .65s ease-out; }
+.fighter.right .avatar.skillfx img.spr { animation: breatheFlip 1.6s steps(1) infinite, glow .65s ease-out; }
+@keyframes glow {
+  0%   { filter: brightness(1); }
+  20%  { filter: brightness(1.9) drop-shadow(0 0 6px #fff6c0) drop-shadow(0 0 14px #ffc93c); }
+  60%  { filter: brightness(1.3) drop-shadow(0 0 4px #fff6c0) drop-shadow(0 0 10px #ffc93c); }
+  100% { filter: brightness(1); }
+}
+.fighter .avatar.skillfx::before { content: ''; position: absolute; left: 50%; bottom: 30%; width: 40px; height: 40px; margin-left: -20px;
+  border-radius: 50%; border: 4px solid #ffe27a; box-shadow: 0 0 12px #ffc93c, inset 0 0 12px #ffc93c; pointer-events: none; z-index: -1;
+  animation: ring .65s ease-out forwards; }
+@keyframes ring { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(4.5); opacity: 0; } }
+/* 死亡：閃爍三下後淡出變灰 */
+.fighter.dead .avatar { animation: deathfx 1.3s steps(1) forwards; }
+@keyframes deathfx {
+  0%   { opacity: 1;   filter: none; }
+  10%  { opacity: .15; }
+  20%  { opacity: 1; }
+  30%  { opacity: .15; }
+  40%  { opacity: 1; }
+  50%  { opacity: .15; }
+  60%  { opacity: 1;   filter: grayscale(.4); }
+  75%  { opacity: .7;  filter: grayscale(.7); }
+  90%  { opacity: .45; filter: grayscale(1); }
+  100% { opacity: .3;  filter: grayscale(1); }
+}
+/* 沒有倒地圖的角色：整個往後倒下 */
+.fighter.fall.dead .avatar > * { transform-origin: 50% 100%; animation: fallover .45s steps(5) forwards; }
+@keyframes fallover { to { rotate: calc(var(--dir) * -90deg); translate: 0 10px; } }
 img.ico-s { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
 img.slot-ico { width: 40px; height: 40px; object-fit: contain; }
 img.pick-ico { width: 96px; height: 96px; object-fit: contain; align-self: center; }
