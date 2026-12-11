@@ -50,5 +50,6 @@ for sec in sections:
 
 idx = ['# 角色提示詞索引', '', '由 `tools/build_prompts.py` 產生。上傳原圖到 `art_raw/角色ID/`，檔名用 `角色ID_動作`（例如 `mage_idle.png`）。', '']
 idx += [f'- [{f[:-3]}]({f})' for f in made]
+idx += ['- [音樂音效_P1（P1 必要的背景音樂與音效）](音樂音效_P1.md)']
 open(os.path.join(OUT, 'README.md'), 'w', encoding='utf-8').write('\n'.join(idx) + '\n')
 print('產生：', '、'.join(made))
