@@ -11,7 +11,7 @@ const CHARACTERS = [
   { id:'strong', name:'猛男大壯', icon:'💪', flow:'生命流', hp:1200, atk:22, as:1.8, crit:16, dodge:12, mregen:9,
     passive:{name:'我是健人', desc:'每擁有一種不同的流派卡片，增加 15 點最大血量。'},
     active:{name:'壯漢互懟', desc:'對敵人造成 190 + 雙方等級和 × 15 的傷害。耗魔 100。'} },
-  { id:'panda', name:'富胖達', icon:'🐼', flow:'回復流', hp:1250, atk:20, as:2.0, crit:18, dodge:15, mregen:10,
+  { id:'panda', name:'馬來貘貘', icon:'🐾', flow:'回復流', hp:1250, atk:20, as:2.0, crit:18, dodge:15, mregen:10,
     passive:{name:'你打我回', desc:'每次受到傷害時，35% 機率回復（角色等級 + 5）血量。'},
     active:{name:'壯漢互懟', desc:'立刻回復 200 血量，並對敵人造成 190 的傷害。耗魔 100。'} },
   { id:'ninja', name:'甲賀捲菸', icon:'🥷', flow:'閃避流', hp:1000, atk:18, as:2.4, crit:16, dodge:16, mregen:10,

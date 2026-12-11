@@ -5,7 +5,7 @@
 - [男刀_blade](男刀_blade.md)
 - [甲賀捲菸_ninja](甲賀捲菸_ninja.md)
 - [白虎騎士_tiger](白虎騎士_tiger.md)
-- [富胖達_panda](富胖達_panda.md)
+- [馬來貘貘_panda](馬來貘貘_panda.md)
 - [小法師_mage](小法師_mage.md)
 - [猛男大壯_strong](猛男大壯_strong.md)
 - [北歐大槌_hammer](北歐大槌_hammer.md)
