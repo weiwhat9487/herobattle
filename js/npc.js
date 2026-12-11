@@ -21,6 +21,8 @@ const CHAR_SYNERGY = {
 // 高階選寶物用：模擬實測的寶物價值（4.5 − 持有者平均名次，越高越好；鍵＝寶物id＋階段）
 // 重新測量：python3 tools/simulate.py treasures
 const TREASURE_VALUE = {"amulet2": 1.11, "amulet3": 1.04, "potion3": 0.96, "gift1": 0.95, "bloodgem1": 0.93, "gift3": 0.9, "chainmail3": 0.86, "bloodgem2": 0.85, "gift2": 0.85, "deposit1": 0.81, "loser2": 0.77, "loser1": 0.71, "bundle2": 0.68, "shield3": 0.66, "farmer3": 0.61, "chest2": 0.6, "bloodgem3": 0.58, "deposit3": 0.55, "deposit2": 0.51, "chest1": 0.48, "chainmail2": 0.42, "bundle1": 0.4, "bounty1": 0.39, "bundle3": 0.38, "potion2": 0.38, "bonus3": 0.38, "sword1": 0.36, "shield2": 0.31, "sword2": 0.31, "farmer1": 0.23, "chest3": 0.22, "sword3": 0.21, "bonus2": 0.11, "farmer2": 0.09, "bounty3": 0.08, "bounty2": 0.02, "regular1": -0.06, "plate3": -0.1, "regular3": -0.14, "chainmail1": -0.15, "healgem2": -0.18, "coupon3": -0.18, "shelf3": -0.2, "vip3": -0.26, "coupon2": -0.26, "healgem3": -0.35, "coupon1": -0.38, "shelf1": -0.47, "vip1": -0.48, "shelf2": -0.49, "vip2": -0.52, "regular2": -0.58, "plate2": -0.65, "reaper1": -1.17};
+// 中階不選的寶物（模擬中持有者平均名次明顯偏差）
+const MID_AVOID_T = ['reaper', 'plate', 'regular', 'vip', 'shelf', 'coupon', 'healgem'];
 const ECON_T = ['deposit', 'chest', 'vip', 'coupon', 'gift', 'farmer', 'sword', 'bundle', 'regular', 'bonus', 'loser', 'bounty'];
 const DEF_T = ['potion', 'shield', 'chainmail', 'amulet', 'healgem'];
 
@@ -39,6 +41,9 @@ function assignNpcCharacters(playerChar){
 function npcPickTreasure(p, pool, tier){
   const ai = p.ai || newAI('mid');
   let opts = pool.filter(t => t.id !== 'blackcard');            // NPC 不選黑卡直達
+  if (ai.tier === 'mid'){                                        // 中階避開實測偏弱的寶物
+    const f = opts.filter(t => !MID_AVOID_T.includes(t.id)); if (f.length) opts = f;
+  }
   if (ai.tier === 'novice'){
     const safe = opts.filter(t => !['reaper', 'bloodgem'].includes(t.id) && !t.active);
     return pick(safe.length ? safe : opts).id;
