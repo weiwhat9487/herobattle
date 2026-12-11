@@ -57,9 +57,10 @@ const AUDIO = (() => {
   }
   return {
     get settings(){ return st; },
-    // 背景音樂：找不到時用備用名稱（例如 pick 找不到就用 prep）
+    // 背景音樂：找不到時依序改用備用名稱（例如 pick → prep → lobby）
     bgm(name, fallback){
-      const n = ASSETS.audio('bgm_' + name) ? name : (fallback && ASSETS.audio('bgm_' + fallback) ? fallback : name);
+      const list = [name].concat(fallback || []);
+      const n = list.find(x => ASSETS.audio('bgm_' + x)) || name;
       wanted = n; if (curName === n && cur) return; startBgm(n);
     },
     sfx(name, gapMs = 40){

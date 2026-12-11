@@ -399,7 +399,7 @@ function startRound(){
 
 /* ---------- 選取寶物 ---------- */
 function startPick(){
-  AUDIO.bgm('pick', 'prep');
+  AUDIO.bgm('pick', ['prep', 'lobby']);
   const tier = CONFIG.pickRounds[G.round];
   const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled);
   const first = shuffle(pool).slice(0, 3);
@@ -518,7 +518,7 @@ function applyDefense(p, d){
 
 /* ---------- 整備 ---------- */
 function startPrep(){
-  AUDIO.bgm('prep');
+  AUDIO.bgm('prep', ['lobby']);
   RT.phase = 'prep'; RT.timeLeft = CONFIG.prepTime; RT.shopBusy = 0;
   for (const p of G.players) if (p.alive) roundStartTreasures(p);
   for (const p of G.players) if (!p.isHuman && p.alive) npcTurn(p); // NPC 先買，玩家商店才不會出現已被買光的卡
@@ -835,7 +835,7 @@ $('settleNext').onclick = endSettle;
 
 /* ---------- 遊戲結束 ---------- */
 async function finishGame(win){
-  AUDIO.bgm(win ? 'victory' : 'defeat');
+  AUDIO.bgm(win ? 'victory' : 'defeat', ['lobby']);
   RT.phase = 'over';
   const p = me();
   const c = CHAR[p.charId];

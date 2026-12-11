@@ -1,6 +1,9 @@
 // 自動產生，請勿手動修改：python3 tools/build_manifest.py
 window.ASSET_MANIFEST = [
+ "audio/bgm_battle.mp3",
  "audio/bgm_lobby.mp3",
+ "audio/bgm_overtime.mp3",
+ "audio/bgm_settle.mp3",
  "img/char/blade/attack.png",
  "img/char/blade/avatar.png",
  "img/char/blade/death.png",
