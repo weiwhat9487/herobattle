@@ -524,7 +524,8 @@ function startPrep(){
   for (const p of G.players) if (!p.isHuman && p.alive) npcTurn(p); // NPC 先買，玩家商店才不會出現已被買光的卡
   const P = me();
   if (P.shopLocked && P.shop){
-    P.shop = P.shop.map(e => e && entryBuyable(P, e) ? e : null);   // 鎖定：保留原本的卡（已被買光的變空格）
+    P.shop = P.shop.map(e => e && entryBuyable(P, e) ? e : null);   // 鎖定：保留上回合的卡（已被買光的變空格）
+    P.shopLocked = false;                                           // 鎖定只維持到這回合開始，之後自動解除
   } else {
     // 升級觸發的特殊商店會保留，直到玩家購買或手動刷新
     if (!P.shopSpecial || !P.shop) P.shop = makeShop(P);
@@ -623,13 +624,15 @@ function shopAction(kind, idx){
     if (!useTreasure(p, idx)) return;
     renderAll(); return;
   }
-  // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）；鎖定中購買不刷新，買走的格子變空
+  // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）
+  // 鎖定中：購買商店卡片或手動刷新 → 自動解除鎖定並刷新；隨機抽卡不影響商店，維持鎖定
   RT.shopBusy = CONFIG.shopRefreshAnim;
-  if (p.shopLocked && kind === 'buy') p.shop[idx] = null;
-  else p.shop = makeShop(p);
+  if (p.shopLocked && kind === 'random'){ renderAll(); return; }
+  if (p.shopLocked){ p.shopLocked = false; toast('🔓 已解除鎖定', 1200); }
+  p.shop = makeShop(p);
   renderAll();
 }
-function toggleShopLock(){ const p = me(); p.shopLocked = !p.shopLocked; toast(p.shopLocked ? '🔒 商店已鎖定：下回合不會自動刷新' : '🔓 已解除鎖定', 1500); renderShop(); }
+function toggleShopLock(){ const p = me(); p.shopLocked = !p.shopLocked; toast(p.shopLocked ? '🔒 商店已鎖定：下回合開始時保留這些卡（購買或刷新會解除鎖定）' : '🔓 已解除鎖定', 1800); renderShop(); }
 
 /* ---------- 配對 ---------- */
 function sortByLife(list){ return shuffle(list).sort((a, b) => b.life - a.life); }
@@ -880,7 +883,15 @@ function updatePauseBtns(){ const t = RT.paused ? '▶ 繼續倒數' : '⏸ 暫�
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
 $('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
-$('btnExit').onclick = () => { if (!G) return; RT.pauseBeforeConfirm = RT.paused; RT.paused = true; updatePauseBtns(); $('confirmOverlay').classList.remove('hidden'); };
+// 設定視窗：音量、文字大小、退出遊戲（遊戲中開啟會自動暫停）
+function openSettings(){
+  if (G){ RT.pauseBeforeSettings = RT.paused; RT.paused = true; updatePauseBtns(); }
+  $('btnExitGame').classList.toggle('hidden', !G);
+  $('settingsOverlay').classList.remove('hidden');
+}
+function closeSettings(){ $('settingsOverlay').classList.add('hidden'); if (G){ RT.paused = RT.pauseBeforeSettings; updatePauseBtns(); } }
+$('btnSettings').onclick = openSettings; $('btnSettingsLobby').onclick = openSettings; $('settingsClose').onclick = closeSettings;
+$('btnExitGame').onclick = () => { if (!G) return; $('settingsOverlay').classList.add('hidden'); RT.pauseBeforeConfirm = RT.pauseBeforeSettings; RT.paused = true; updatePauseBtns(); $('confirmOverlay').classList.remove('hidden'); };
 $('confirmNo').onclick = () => { $('confirmOverlay').classList.add('hidden'); RT.paused = RT.pauseBeforeConfirm; updatePauseBtns(); };
 $('confirmYes').onclick = async () => {
   $('confirmOverlay').classList.add('hidden'); ['pickOverlay', 'settleOverlay'].forEach(id => $(id).classList.add('hidden'));
@@ -998,7 +1009,7 @@ function renderShop(){
   const rCost = Math.max(0, CONFIG.randomCost - buyDiscount(p)), rp = refreshPrice(p);
   const plateIdx = p.treasures.findIndex(t => t.id === 'plate' && t.uses < tInfo(t).max);
   body.innerHTML = p.shop.map((e, i) => {
-    if (!e) return `<div class="shop-card disabled"><div class="nm">${p.shopLocked ? '（已購買）' : '（沒有可出現的卡）'}</div></div>`;
+    if (!e) return `<div class="shop-card disabled"><div class="nm">（沒有可出現的卡）</div></div>`;
     const cd = CARD[e.id], n = cardCount(p, e.id), max = RARITY[cd.rarity].max;
     const cost = cardPrice(p, e.id);
     const can = !lock && p.gold >= cost && entryBuyable(p, e);
@@ -1100,8 +1111,9 @@ document.addEventListener('mouseover', e => { const t = e.target.closest('[data-
 document.addEventListener('mousemove', e => {
   if (tipEl.classList.contains('hidden')) return;
   const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-  tipEl.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px';
-  tipEl.style.top = Math.min(e.clientY + 14, innerHeight - h - 8) + 'px';
+  const z = UI_SET.scale || 1;
+  tipEl.style.left = Math.min(e.clientX / z + 14, innerWidth / z - w - 8) + 'px';
+  tipEl.style.top = Math.min(e.clientY / z + 14, innerHeight / z - h - 8) + 'px';
 });
 
 /* =====================================================================
@@ -1200,10 +1212,18 @@ function initAudioUI(){
   $('volBgm').oninput = e => AUDIO.set('bgm', +e.target.value);
   $('volSfx').oninput = e => AUDIO.set('sfx', +e.target.value);
   $('muteChk').onchange = e => { AUDIO.set('muted', e.target.checked); updateMuteBtn(); };
-  $('btnMute').onclick = () => { AUDIO.set('muted', !AUDIO.settings.muted); $('muteChk').checked = AUDIO.settings.muted; updateMuteBtn(); };
-  updateMuteBtn();
 }
-function updateMuteBtn(){ $('btnMute').textContent = AUDIO.settings.muted ? '🔇' : '🔊'; }
+function updateMuteBtn(){}
+// 文字大小（整體縮放），存在瀏覽器
+const UI_KEY = 'autoBattle.ui';
+let UI_SET = { scale: 1 };
+try { Object.assign(UI_SET, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); } catch (e) {}
+function applyScale(){
+  document.body.style.zoom = UI_SET.scale;
+  document.querySelectorAll('#scaleBtns [data-scale]').forEach(b => b.classList.toggle('primary', +b.dataset.scale === UI_SET.scale));
+}
+$('scaleBtns').addEventListener('click', e => { const b = e.target.closest('[data-scale]'); if (!b) return; UI_SET.scale = +b.dataset.scale; try { localStorage.setItem(UI_KEY, JSON.stringify(UI_SET)); } catch (err) {} applyScale(); });
+applyScale();
 
 window.addEventListener('beforeunload', e => { if (G && RT.phase !== 'over'){ e.preventDefault(); e.returnValue = ''; } });
 

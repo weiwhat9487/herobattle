@@ -226,3 +226,15 @@ img.card-ico { width: 28px; height: 28px; object-fit: cover; border-radius: 6px;
 .shop-btns button.locked{background:#5a4a1e;border-color:#8a6d2a}
 /* 像素風：放大時保持銳利 */
 img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-rendering: pixelated; }
+
+/* 設定視窗 */
+.modal.settings{min-width:440px}
+.set-row{display:flex;align-items:center;gap:16px;margin:12px 0}
+.set-row > span{width:72px;color:var(--dim)}
+.set-row input[type=range]{flex:1}
+.scale-btns{display:flex;gap:6px}
+.scale-btns button{padding:6px 12px}
+/* 浮層：內容超出畫面時可以捲動（手機），滑動不會帶動背景 */
+.overlay{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px}
+.modal{max-width:min(900px, calc(100vw - 24px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+@media (max-height: 600px){ .overlay{align-items:flex-start} .modal{max-height:none} }
