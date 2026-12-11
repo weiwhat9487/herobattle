@@ -3,6 +3,8 @@ window.ASSET_MANIFEST = [
  "audio/bgm_battle.mp3",
  "audio/bgm_lobby.mp3",
  "audio/bgm_overtime.mp3",
+ "audio/bgm_pick.wav",
+ "audio/bgm_prep.wav",
  "audio/bgm_settle.mp3",
  "audio/sfx_battle_lose.wav",
  "audio/sfx_battle_start.wav",
