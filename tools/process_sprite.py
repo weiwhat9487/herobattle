@@ -1,0 +1,227 @@
+"""角色圖後製：Gemini 原圖（洋紅背景）→ 去背 → 真正的像素格 → 統一畫布與腳底 → assets/img/char/角色ID/
+
+用法（在專案根目錄）：
+    python3 tools/process_sprite.py blade            # 處理 art_raw/blade/ 裡所有圖
+    python3 tools/process_sprite.py blade idle attack # 只處理指定的圖
+處理完會順便產生預覽圖 art_raw/角色ID/_preview.png，並更新 js/data/manifest.js。
+
+微調（選用）：art_raw/角色ID/config.json，例如
+    {
+      "body_height": 64,              # 戰鬥圖身體高度（像素格），預設 64
+      "portrait_height": 112,         # 立繪身體高度，預設 112
+      "colors": 24,                   # 調色盤顏色數，預設 24
+      "files": { "attack": {"scale": 1.05, "dx": -4, "dy": 0} }   # 個別圖的縮放倍率與位移
+    }
+"""
+import json, os, sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 圖片種類 → (畫布大小, 腳底 y, 怎麼量身體大小)
+BATTLE = ['idle', 'attack', 'hurt', 'skill', 'victory', 'death']
+SKIP = {'sheet'}                       # 設定圖只當參考
+
+
+# ---------------------------------------------------------------- 去背
+def remove_background(rgb):
+    """回傳 alpha（bool）。洋紅色系＋接近邊框背景色的像素視為背景。"""
+    a = rgb.astype(np.int32)
+    R, G, B = a[..., 0], a[..., 1], a[..., 2]
+    border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    bg = np.median(border, axis=0)
+    dist = np.sqrt(((a - bg) ** 2).sum(-1))
+    magenta = (np.minimum(R, B) - G)               # 洋紅程度：紅藍高、綠低
+    transparent = (dist < 90) | (magenta > 70)
+    # 邊緣反光（偏粉紅的半透明邊）：貼著背景、又有點洋紅的像素也去掉
+    near_bg = ndimage.binary_dilation(transparent, iterations=2)
+    transparent |= near_bg & (magenta > 35)
+    alpha = ~transparent
+    alpha = ndimage.binary_opening(alpha, iterations=1) | (alpha & ~ndimage.binary_erosion(alpha))  # 去雜點但保留細線
+    return alpha
+
+
+def clean_components(alpha):
+    """去掉雜點、Gemini 右下角浮水印；回傳 (alpha, 最大區塊的 mask)"""
+    h, w = alpha.shape
+    # 先把距離很近的碎片（斜線、刀光的一格一格）併成同一塊再判斷
+    grow = max(2, int(min(h, w) * 0.006))
+    lab, n = ndimage.label(ndimage.binary_dilation(alpha, iterations=grow), structure=np.ones((3, 3)))
+    lab = lab * alpha
+    if n == 0:
+        raise ValueError('去背後是空的，背景可能不是洋紅色')
+    sizes = ndimage.sum(alpha, lab, range(1, n + 1))
+    keep = np.zeros(n + 1, bool)
+    for i, s in enumerate(sizes, 1):
+        if s < sizes.max() * 0.002:
+            continue
+        ys, xs = np.where(lab == i)
+        if s < sizes.max() * 0.05 and ys.min() > h * 0.86 and xs.min() > w * 0.86:
+            continue                                      # 右下角小東西 = 浮水印
+        keep[i] = True
+    # 身體 = 不合併時最大的一塊（量身高用，不含刀光特效）
+    raw, m = ndimage.label(alpha, structure=np.ones((3, 3)))
+    rs = ndimage.sum(alpha, raw, range(1, m + 1))
+    return keep[lab], raw == int(np.argmax(rs)) + 1
+
+
+# ---------------------------------------------------------------- 像素化
+def quantize(rgb, alpha, colors):
+    """整張圖先統一成 colors 色的調色盤，回傳索引圖（透明 = -1）與調色盤"""
+    pts = rgb[alpha]
+    tmp = Image.fromarray(pts.reshape(-1, 1, 3))
+    q = tmp.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3)
+    idx = np.full(alpha.shape, -1, np.int32)
+    idx[alpha] = np.array(q).reshape(-1)
+    return idx, pal
+
+
+def downsample(idx, pal, out_w, out_h):
+    """每個目標像素取原圖對應區塊中最多的顏色（不混色，像素才乾淨）。深色（外框）加權，避免外框斷掉。"""
+    h, w = idx.shape
+    ys = np.linspace(0, h, out_h + 1).round().astype(int)
+    xs = np.linspace(0, w, out_w + 1).round().astype(int)
+    lum = pal @ np.array([0.299, 0.587, 0.114])
+    weight = np.where(lum < 60, 1.6, 1.0)                 # 外框加權
+    out = np.full((out_h, out_w), -1, np.int32)
+    k = len(pal)
+    for j in range(out_h):
+        for i in range(out_w):
+            blk = idx[ys[j]:max(ys[j + 1], ys[j] + 1), xs[i]:max(xs[i + 1], xs[i] + 1)].ravel()
+            opaque = blk[blk >= 0]
+            if len(opaque) * 2 < len(blk):                # 一半以上透明 → 透明
+                continue
+            cnt = np.bincount(opaque, minlength=k) * weight
+            out[j, i] = int(np.argmax(cnt))
+    return out
+
+
+def to_rgba(idx, pal):
+    h, w = idx.shape
+    img = np.zeros((h, w, 4), np.uint8)
+    m = idx >= 0
+    img[m, :3] = pal[idx[m]]
+    img[m, 3] = 255
+    return img
+
+
+# ---------------------------------------------------------------- 單張處理
+def process(path, kind, cfg):
+    rgb = np.array(Image.open(path).convert('RGB'))
+    alpha = remove_background(rgb)
+    alpha, body = clean_components(alpha)
+    fcfg = cfg.get('files', {}).get(kind, {})
+
+    ys, xs = np.where(alpha)
+    by, bx = np.where(body)
+    if kind.startswith('skill_'):                         # 技能圖示 32×32：整個圖示塞滿
+        canvas = 32
+        size = max(np.ptp(ys), np.ptp(xs)) + 1
+        scale = (canvas - 2) / size * fcfg.get('scale', 1)
+        cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+        foot = None
+    else:
+        if kind == 'portrait':
+            canvas, foot_y, target = 128, 124, cfg.get('portrait_height', 112)
+        else:
+            canvas, foot_y, target = 96, 88, cfg.get('body_height', 64)
+        # 身體大小量「最大的那一塊」（不含分離的刀光特效）；倒地圖量橫向長度
+        measure = (np.ptp(bx) + 1) * 0.92 if kind == 'death' else np.ptp(by) + 1
+        scale = target / measure * fcfg.get('scale', 1)
+        cx = (bx.min() + bx.max()) / 2
+        foot = by.max()
+
+    # 從原圖裁出「會落在畫布裡」的範圍，再縮小
+    src = canvas / scale
+    if foot is None:
+        x0, y0 = cx - src / 2, cy - src / 2
+    else:
+        x0 = cx - src / 2
+        y0 = foot - foot_y / scale
+    x0 -= fcfg.get('dx', 0) / scale
+    y0 -= fcfg.get('dy', 0) / scale
+
+    idx, pal = quantize(rgb, alpha, cfg.get('colors', 24))
+    H, W = idx.shape
+    pad = int(src) + 4
+    big = np.full((H + 2 * pad, W + 2 * pad), -1, np.int32)
+    big[pad:pad + H, pad:pad + W] = idx
+    X0, Y0 = int(round(x0)) + pad, int(round(y0)) + pad
+    S = int(round(src))
+    crop = big[Y0:Y0 + S, X0:X0 + S]
+    out = downsample(crop, pal, canvas, canvas)
+
+    # 有沒有東西被切掉
+    lost = ((xs < x0) | (xs >= x0 + src) | (ys < y0) | (ys >= y0 + src)).mean()
+    return to_rgba(out, pal), lost
+
+
+def make_avatar(portrait_rgba):
+    """從 128 立繪裁 48×48 頭像（頭頂往下 2 格、以頭部為中心）"""
+    a = portrait_rgba[..., 3] > 0
+    ys = np.where(a.any(1))[0]
+    top = ys.min()
+    head_rows = a[top:top + 30]
+    cols = np.where(head_rows.any(0))[0]
+    cx = int(round(cols.mean())) if len(cols) else 64
+    y0 = max(0, top - 2)
+    x0 = min(max(0, cx - 24), 128 - 48)
+    return portrait_rgba[y0:y0 + 48, x0:x0 + 48]
+
+
+def preview(outputs, path):
+    """把處理結果放大 3 倍排成一張（棋盤格背景）方便檢查"""
+    S = 3
+    cells = [(k, im) for k, im in outputs]
+    cw = 128 * S + 16
+    sheet = Image.new('RGBA', (cw * min(len(cells), 5), (128 * S + 16) * ((len(cells) + 4) // 5)), (40, 40, 48, 255))
+    for n, (k, im) in enumerate(cells):
+        img = Image.fromarray(im).resize((im.shape[1] * S, im.shape[0] * S), Image.NEAREST)
+        bg = Image.new('RGBA', img.size)
+        chk = (np.indices((img.size[1], img.size[0])) // (4 * S)).sum(0) % 2
+        bg = Image.fromarray(np.where(chk[..., None], [90, 90, 100, 255], [70, 70, 80, 255]).astype(np.uint8))
+        bg.alpha_composite(img)
+        sheet.paste(bg, ((n % 5) * cw + 8, (n // 5) * (128 * S + 16) + 8))
+    sheet.save(path)
+
+
+# ---------------------------------------------------------------- 主程式
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__); sys.exit(1)
+    cid = sys.argv[1]
+    only = set(sys.argv[2:])
+    raw = os.path.join(ROOT, 'art_raw', cid)
+    out_dir = os.path.join(ROOT, 'assets', 'img', 'char', cid)
+    os.makedirs(out_dir, exist_ok=True)
+    cfg_path = os.path.join(raw, 'config.json')
+    cfg = json.load(open(cfg_path, encoding='utf-8')) if os.path.exists(cfg_path) else {}
+
+    outputs = []
+    for name in sorted(os.listdir(raw)):
+        kind, ext = os.path.splitext(name)
+        if ext.lower() not in ('.png', '.jpg', '.jpeg', '.webp') or kind in SKIP or kind.startswith('_'):
+            continue
+        if only and kind not in only:
+            continue
+        im, lost = process(os.path.join(raw, name), kind, cfg)
+        Image.fromarray(im).save(os.path.join(out_dir, kind + '.png'))
+        warn = f'  ⚠ {lost:.1%} 的內容超出畫布被切掉' if lost > 0.005 else ''
+        print(f'{name} → assets/img/char/{cid}/{kind}.png ({im.shape[1]}×{im.shape[0]}, {len(np.unique(im[im[...,3]>0][:, :3], axis=0))} 色){warn}')
+        outputs.append((kind, im))
+        if kind == 'portrait':
+            av = make_avatar(im)
+            Image.fromarray(av).save(os.path.join(out_dir, 'avatar.png'))
+            print(f'  └ 頭像 → assets/img/char/{cid}/avatar.png (48×48)')
+            outputs.append(('avatar', av))
+    if outputs:
+        preview(outputs, os.path.join(raw, '_preview.png'))
+        print(f'預覽：art_raw/{cid}/_preview.png')
+    os.system(f'cd "{ROOT}" && python3 tools/build_manifest.py')
+
+
+if __name__ == '__main__':
+    main()
