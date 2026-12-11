@@ -22,7 +22,7 @@ window.simGame = function(tiers, chars, difficulty){
   G.players[0].isHuman = false; RT = { phase: null };
   while (true){
     const tier = CONFIG.pickRounds[G.round];
-    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); }
+    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
     for (const p of G.players) if (p.alive) roundStartTreasures(p);
     for (const p of G.players) if (p.alive) npcTurn(p);
     RT.matches = makePairs().map(([a, b]) => ({ a, b, result: simulateInstant(a, b) }));

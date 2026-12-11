@@ -73,10 +73,12 @@ function spiritPreview(p){
   return { first, twin: cardCount(p, 'twin') ? Math.round(first * 0.4) : 0 };
 }
 // 結算時扣對手生命用的傷害值（含寶物，上限 8）
+// 中後期加速：依回合給勝方額外傷害值
+function lateDmgBonus(){ let b = 0; for (const [r, v] of CONFIG.lateDmgBonus) if (G && G.round >= r) b = v; return b; }
 function totalDmgValue(p){
-  if (p.isGhost) return p.dmgValue; // 幽靈不加寶物
+  if (p.isGhost) return p.dmgValue + lateDmgBonus(); // 幽靈不加寶物
   const t = owned(p, 'bounty').length; // 賞金槍：傷害值 +1
-  return Math.min(CONFIG.dmgCapTotal, p.dmgValue + t);
+  return Math.min(CONFIG.dmgCapTotal, p.dmgValue + t) + lateDmgBonus();
 }
 
 /* =====================================================================
@@ -404,7 +406,7 @@ function startPick(){
   RT.phase = 'pick'; RT.timeLeft = CONFIG.pickTime;
   RT.pick = { tier, pool, options: first.map(t => t.id), rerolled: [false, false, false], seen: new Set(first.map(t => t.id)) };
   // NPC 也選寶物
-  for (const p of G.players) if (!p.isHuman && p.alive) acquireTreasure(p, npcPickTreasure(p, pool, tier), tier);
+  for (const p of G.players) if (!p.isHuman && p.alive) { acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); }
   $('pickTitle').textContent = `選取寶物（${['', '初階', '中階', '高階'][tier]}）`;
   renderPick(); $('pickOverlay').classList.remove('hidden');
   renderAll();
@@ -912,7 +914,8 @@ function renderTop(){
     ④ 失敗：${CONFIG.lossGold} 金＋失去的生命 × ${CONFIG.lossGoldPerLife}<br>
     ⑤ 和局：與失敗相同（失去 ${CONFIG.drawLifeLoss} 生命）<br>
     <hr style="border-color:#333">目前利息：${interest} 金（再存 ${interest >= CONFIG.interestCap ? 0 : fmtG(CONFIG.interestPer - p.gold % CONFIG.interestPer)} 金可多 1 金）<br>目前連勝：${p.streak} 場`;
-  $('tDmg').textContent = totalDmgValue(p); $('tStreak').textContent = p.streak >= 2 ? `🔥 ${p.streak} 連勝` : '';
+  $('tDmg').textContent = totalDmgValue(p);
+  $('tDmg').parentElement.dataset.tip = `<b>傷害值</b>：戰鬥勝利時扣對手的生命<br>起始 1，勝利 +1（上限 6）、失敗或和局 −1（最低 1），寶物加成後上限 8<br>中後期加速：第 11 回合起 +1、第 16 回合起 +2、第 20 回合起 +3（不受上限限制）${lateDmgBonus() ? `<br>目前加速加成：+${lateDmgBonus()}` : ''}`; $('tStreak').textContent = p.streak >= 2 ? `🔥 ${p.streak} 連勝` : '';
 }
 function tipAttr(html){ return `data-tip="${esc(html)}"`; }
 function renderLeft(){

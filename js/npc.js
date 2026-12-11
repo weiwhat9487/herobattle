@@ -73,6 +73,14 @@ function npcPickTreasure(p, pool, tier){
   return best.id;
 }
 
+// 高階加成：每次選寶物，額外獲得 1 張角色建議流派的普通卡（從公共卡池）
+function npcPickBonus(p){
+  if (!p.ai || p.ai.tier !== 'high') return;
+  const fl = charFlows(p);
+  const ids = CARDS.filter(c => c.rarity === 'common' && c.flows.some(f => fl.includes(f)) && cardAvail(p, c.id)).map(c => c.id);
+  if (ids.length) gainCard(p, weightedCard(ids));
+}
+
 /* ---------- 商店操作（與玩家相同的規則） ---------- */
 function npcBuy(p, i){
   const e = p.shop[i]; if (!entryBuyable(p, e)) return false;

@@ -21,6 +21,7 @@ const CONFIG = {
   interestPer: 10, interestCap: 5,
   winGold: 2, lossGold: 2, lossGoldPerLife: 5,
   dmgStart: 1, dmgCapBase: 6, dmgCapTotal: 8,
+  lateDmgBonus: [[11, 1], [16, 2], [20, 3]], // 中後期加速：第 N 回合起，勝方傷害值額外 +X（不受總上限 8 限制）
   drawLifeLoss: 1,
   critMult: 1.5,
   asCap: 5.0,

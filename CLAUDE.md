@@ -2,6 +2,7 @@
 
 - 這是使用者的網頁遊戲「自走卡牌對戰」（PVE 回合戰術＋自動對戰＋類 Rogue 卡牌）。和使用者溝通一律用繁體中文。
 - 開始任何工作前，先讀 `docs/設計文件.md`：所有已確定的遊戲規則都在裡面。規則有變動時，同步更新這份文件。
+- 美術與音樂：照 `docs/美術風格指南.md`（日式像素風）。使用者用 Gemini 產生原圖、上傳到 `art_raw/角色ID/`；Claude 負責去背（洋紅背景 #FF00FF）、轉成真正的像素格、統一畫布與腳底、輸出到 `assets/img/`、更新 manifest。
 - 文字資料：`js/data/`（config、characters、cards、treasures）；設計來源 Excel 在 `design/`。
 - 新增或更換 `assets/` 裡的圖片、聲音後，執行 `python3 tools/build_manifest.py` 更新 `js/data/manifest.js`，否則遊戲讀不到。
 - 存檔格式有不相容的改動時，遞增 `js/game.js` 的 `SAVE_VERSION`。
