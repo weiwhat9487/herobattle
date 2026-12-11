@@ -1,0 +1,9 @@
+{
+  "body_height": 66,
+  "files": {
+    "idle":    {"scale": 0.93},
+    "attack":  {"scale": 0.84},
+    "skill":   {"height": 1700, "scale": 1.2, "dx": -10, "colors": 32},
+    "death":   {"scale": 0.92}
+  }
+}

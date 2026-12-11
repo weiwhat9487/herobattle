@@ -183,7 +183,7 @@ def process(path, kind, cfg):
     x0 -= fcfg.get('dx', 0) / scale
     y0 -= fcfg.get('dy', 0) / scale
 
-    idx, pal = quantize(rgb, alpha, cfg.get('colors', 24))
+    idx, pal = quantize(rgb, alpha, fcfg.get('colors', cfg.get('colors', 24)))
     H, W = idx.shape
     pad = int(src) + 4
     big = np.full((H + 2 * pad, W + 2 * pad), -1, np.int32)
