@@ -1,0 +1,14 @@
+# 角色提示詞索引
+
+由 `tools/build_prompts.py` 產生。上傳原圖到 `art_raw/角色ID/`，檔名用 `角色ID_動作`（例如 `mage_idle.png`）。
+
+- [男刀_blade](男刀_blade.md)
+- [甲賀捲菸_ninja](甲賀捲菸_ninja.md)
+- [白虎騎士_tiger](白虎騎士_tiger.md)
+- [富胖達_panda](富胖達_panda.md)
+- [小法師_mage](小法師_mage.md)
+- [猛男大壯_strong](猛男大壯_strong.md)
+- [北歐大槌_hammer](北歐大槌_hammer.md)
+- [飛天邪魔_evil](飛天邪魔_evil.md)
+- [科學怪人_frank](科學怪人_frank.md)
+- [魔法破壞者_breaker](魔法破壞者_breaker.md)
