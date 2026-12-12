@@ -4,7 +4,7 @@
    NPC 使用和玩家相同的規則：同樣的商店（含升級稀有卡商店、40 點保底）、共享卡池、價格
    ===================================================================== */
 // 可調整的 NPC 參數
-const NPC_PARAMS = { midReserve: 30, midAllInLife: 13, highReserve: 50, highAllInLife: 15, highAllInRound: 15, highRefresh: 1, highRefreshLv2: 1, highRefreshAllIn: 2 };
+const NPC_PARAMS = { midReserve: 30, midAllInLife: 13, highReserve: 50, highAllInLife: 15, highAllInRound: 15, highRefresh: 1, highRefreshLv2: 1, highRefreshAllIn: 2, highStartGold: 12 };
 const NPC_TIER_NAME = { novice: '初階', mid: '中階', high: '高階' };
 const PERSONA_NAME = { eco: '經濟型', rush: '速攻型', steady: '穩健型' };
 const DIFFICULTIES = {

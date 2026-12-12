@@ -16,7 +16,7 @@ const CONFIG = {
   settleTime: 15,
   pickRounds: {1: 1, 6: 2, 11: 3}, // 回合開始前選寶物：回合 → 寶物階級
   maxTreasures: 3,
-  buyCost: 10, randomCost: 9, refreshCost: 1,
+  buyCost: 10, randomCost: 9, refreshCost: 1.5,
   baseIncomeEarly: 20, baseIncomeLate: 30, lateFromRound: 11,
   interestPer: 10, interestCap: 5,
   winGold: 2, lossGold: 2, lossGoldPerLife: 5,

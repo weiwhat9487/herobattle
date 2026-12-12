@@ -13,11 +13,11 @@ HARNESS = r'''
 renderSettle = () => {}; renderAll = () => {}; toast = () => {};
 // tiers: 8 個座位的 AI 等級；chars: 8 個角色（null＝依規則分配）
 window.simGame = function(tiers, chars, difficulty){
-  if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); }
+  if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); G.players[0].gold = CONFIG.startGold; }
   else {
     const c0 = (chars && chars[0]) || pick(CHARACTERS).id;
     G = newGame(c0, 'normal');
-    G.players.forEach((p, i) => { p.ai = newAI(tiers[i]); if (chars && chars[i]) p.charId = chars[i]; });
+    G.players.forEach((p, i) => { p.ai = newAI(tiers[i]); p.gold = CONFIG.startGold + (tiers[i] === 'high' ? NPC_PARAMS.highStartGold : 0); if (chars && chars[i]) p.charId = chars[i]; });
   }
   G.players[0].isHuman = false; RT = { phase: null };
   while (true){

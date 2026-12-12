@@ -6,7 +6,13 @@ const owned = (p, id) => p.treasures.filter(t => t.id === id);
 const tAdd = (t, k, v) => { t.acc = t.acc || {}; t.acc[k] = Math.round(((t.acc[k] || 0) + v) * 10) / 10; };
 const tName = t => TREASURE[t.id].name + ['', ' Ⅰ', ' Ⅱ', ' Ⅲ'][t.tier];
 
-const NPC_NAMES = ['阿土','小黑','鐵蛋','花捲','大餅','阿呆','胖虎','小葵','老王','布丁','麻糬','阿福'];
+const NPC_NAMES = ['再一場就睡','毒菇求敗','山建武哲','蕉個朋友','給給','調皮炎小明','怕今生是朕','善解人衣','油脂身上依','皮炎布丁狗',
+  '陽明山下智久','哈根大師','菊部癱瘓','敬酒不吃吃六九','凌晨4點牛肉麵','美鳳爽約','扭東容易紐西蘭','Lisa小','開封優格保七天','你行Nissan',
+  '大佑池久','梅川內酷','山石宮分','癢哥','GodTone','早餐店帥哥','不想上班','離功殺小','木村倒頭哉','賣女孩的小火柴','查無此人'];
+// 攻速超過上限時，每溢出 0.1 → 臨時攻擊力 +1（攻速下降就跟著減少）
+const asOverAtk = raw => Math.max(0, Math.floor((raw - CONFIG.asCap) * 10 + 1e-6));
+// 依流派點數多到少排列（同分照原本順序）
+const sortedFlows = p => FLOWS.filter(f => flowPoints(p, f.id) > 0).sort((a, b) => flowPoints(p, b.id) - flowPoints(p, a.id));
 
 /* =====================================================================
    工具
@@ -60,7 +66,10 @@ function computeStats(p){
     mregen: c.mregen, critMult: CONFIG.critMult + lvv(p, 'crit', 'critMult'),
     normRed: lvv(p, 'dodge', 'normRed'), healPct: lvv(p, 'heal', 'healPct'), skillPct: lvv(p, 'skill', 'skillPct'),
     poisonPct: lvv(p, 'poison', 'poisonPct'), spiritHpPct: lvv(p, 'spirit', 'spiritHp'), share: 30 + lvv(p, 'spirit', 'share') };
-  s.asFinal = Math.min(CONFIG.asCap, s.as * (1 + s.asPct / 100));
+  const asRaw = s.as * (1 + s.asPct / 100);
+  s.asFinal = Math.min(CONFIG.asCap, asRaw);
+  s.asOverAtk = asOverAtk(asRaw);
+  s.atkShow = s.atk + s.asOverAtk;   // 顯示用：含攻速溢出的臨時攻擊力
   s.dodge = Math.min(s.dodge, CONFIG.dodgeCap); s.crit = Math.min(s.crit, 100);
   return s;
 }
@@ -113,10 +122,11 @@ function addTmp(f, t, stat, v, dur, tag, cap){
 }
 const stunned = (f, t) => t < f.stunUntil;
 const minRed = (base, red) => red ? Math.max(Math.min(base, 1), base - red) : base; // 被減少的數值最低為 1
-const curAtk = (f, t) => minRed(f.s.atk + f.buff.atk + tmpSum(f, 'atk', t), f.red.atk);
+const asRawOf = (f, t) => f.s.as * (1 + (f.s.asPct + f.buff.asPct + tmpSum(f, 'asPct', t)) / 100);
+const curAtk = (f, t) => minRed(f.s.atk + f.buff.atk + tmpSum(f, 'atk', t) + asOverAtk(asRawOf(f, t)), f.red.atk);
 const curCrit = (f, t) => Math.min(100, minRed(f.s.crit + f.buff.crit + tmpSum(f, 'crit', t), f.red.crit));
 function curDodge(f, t){ if (stunned(f, t)) return 0; return Math.min(CONFIG.dodgeCap, minRed(f.s.dodge + f.buff.dodge + tmpSum(f, 'dodge', t), f.red.dodge)); }
-const curAs = (f, t) => Math.min(CONFIG.asCap, f.s.as * (1 + (f.s.asPct + f.buff.asPct + tmpSum(f, 'asPct', t)) / 100));
+const curAs = (f, t) => Math.min(CONFIG.asCap, asRawOf(f, t));
 const aliveSpirits = f => f.spirits.filter(x => x.hp > 0).length;
 const chance = p => rand() < p;
 
@@ -382,7 +392,7 @@ function newGame(charId, difficulty = 'normal', custom = null){
   let slots;
   if (difficulty === 'custom' && custom) slots = custom.map(c => ({ charId: c.charId === 'random' ? pick(CHARACTERS).id : c.charId, tier: c.tier }));
   else { const chars = assignNpcCharacters(charId), tiers = shuffle(DIFFICULTIES[difficulty].tiers); slots = chars.map((c, i) => ({ charId: c, tier: tiers[i] })); }
-  slots.forEach((sl, i) => { const p = newPlayer(i + 1, names[i], sl.charId, false); p.ai = newAI(sl.tier); players.push(p); });
+  slots.forEach((sl, i) => { const p = newPlayer(i + 1, names[i], sl.charId, false); p.ai = newAI(sl.tier); if (sl.tier === 'high') p.gold += NPC_PARAMS.highStartGold; players.push(p); });
   const pool = {}; for (const c of CARDS) pool[c.id] = RARITY[c.rarity].pool;
   return { version: SAVE_VERSION, round: 1, players, pool, history: [], difficulty };
 }
@@ -860,7 +870,7 @@ async function finishGame(win){
     <div style="line-height:2">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}<br>
     存活到第 ${G.round} 回合<br>
     寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<br>
-    流派：${FLOWS.filter(f => flowPoints(p, f.id)).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
+    流派：${sortedFlows(p).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
   $('result').classList.remove('hidden');
   G = null; await autoSave(); // 結束後清除進行中的存檔
 }
@@ -966,7 +976,7 @@ function renderLeft(){
     ts += `<div class="slot t${t.tier} ${usable ? 'usable' : ''}" ${usable ? `data-use="${i}"` : ''} ${tipAttr(`<b>${esc(tName(t))}</b><br>${esc(v.desc)}${extra}`)}>${ASSETS.img('treasure/' + t.id) ? iconImg('treasure/' + t.id, 'slot-ico') : esc(def.name)}${def.active ? `<br><small>${v.max - t.uses}次</small>` : ''}</div>`;
   }
   $('treasureSlots').innerHTML = ts;
-  const list = FLOWS.filter(f => flowPoints(p, f.id) > 0);
+  const list = sortedFlows(p);
   $('flowSlots').innerHTML = list.length ? list.map(f => {
     const pts = flowPoints(p, f.id), lv = flowLevel(p, f.id);
     const next = LEVEL_PTS[lv], prev = lv ? LEVEL_PTS[lv - 1] : 0;
@@ -1012,7 +1022,7 @@ function renderMe(){
       <div><span>等級</span><b>${s.level}</b></div>
       <div><span>血量</span><b>${fmt(s.maxHp)}</b></div>
       <div ${tipAttr(`魔力回復：每秒 ${fmt(s.mregen, 1)}`)}><span>魔量</span><b>${CONFIG.maxMana}（+${fmt(s.mregen, 1)}/秒）</b></div>
-      <div><span>攻擊力</span><b>${fmt(s.atk)}</b></div>
+      <div><span>攻擊力</span><b>${fmt(s.atkShow)}</b></div>
       <div><span>攻擊速度</span><b>${fmt(s.asFinal, 2)}/秒</b></div>
       <div ${tipAttr(`暴擊傷害倍率 ×${fmt(s.critMult, 2)}`)}><span>暴擊率</span><b>${fmt(s.crit, 1)}%</b></div>
       <div ${tipAttr('閃避率上限 75%')}><span>閃避率</span><b>${fmt(s.dodge, 1)}%</b></div>
@@ -1077,14 +1087,14 @@ function renderShopCards(){
   const p = me(), open = RT.timeLeft > CONFIG.shopLockLast;
   const fr = charFrames(p.charId, 'idle');
   const st = computeStats(p), sp = spiritPreview(p);
-  const detail = `<b>${esc(CHAR[p.charId].name)}</b>　等級 ${st.level}<br>血量 ${fmt(st.maxHp)}｜魔量 ${CONFIG.maxMana}（每秒 +${fmt(st.mregen, 1)}）<br>攻擊力 ${fmt(st.atk)}｜攻擊速度 ${fmt(st.asFinal, 2)}/秒<br>暴擊率 ${fmt(st.crit, 1)}%（暴擊傷害 ×${fmt(st.critMult, 2)}）<br>閃避率 ${fmt(st.dodge, 1)}%（上限 75%）<br>精靈血量 ${sp ? sp.first + (sp.twin ? `（＋${sp.twin}）` : '') : '—'}`;
+  const detail = `<b>${esc(CHAR[p.charId].name)}</b>　等級 ${st.level}<br>血量 ${fmt(st.maxHp)}｜魔量 ${CONFIG.maxMana}（每秒 +${fmt(st.mregen, 1)}）<br>攻擊力 ${fmt(st.atkShow)}｜攻擊速度 ${fmt(st.asFinal, 2)}/秒${st.asOverAtk ? `（溢出轉攻擊力 +${st.asOverAtk}）` : ''}<br>暴擊率 ${fmt(st.crit, 1)}%（暴擊傷害 ×${fmt(st.critMult, 2)}）<br>閃避率 ${fmt(st.dodge, 1)}%（上限 75%）<br>精靈血量 ${sp ? sp.first + (sp.twin ? `（＋${sp.twin}）` : '') : '—'}`;
   const framed = k => ASSETS.img('ui/bar_' + k) ? ' framed' : '';
   const fighter = (side, hide) => `<div class="fighter ${side}" ${hide ? 'style="visibility:hidden"' : ''}><div class="spirits"></div>
       <div class="name">${esc(p.name || '你')}</div><div class="cname">${esc(CHAR[p.charId].name)}<span class="lv">Lv<b>${charLevel(p)}</b></span></div>
       <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div>
       <div class="bar2 hp${framed('hp')}" style="--seg:${500 / st.maxHp * 100}%;--sub:${50 / st.maxHp * 100}%"><i style="width:100%"></i><b class="grid"></b><span>${fmt(st.maxHp)} / ${fmt(st.maxHp)}</span></div>
       <div class="bar2 mp${framed('mp')}"><i style="width:0%"></i><b class="grid"></b></div>
-      <div class="fstats" ${tipAttr(detail)}>${statsHtml(fmt(st.atk), fmt(st.asFinal, 2), fmt(st.crit) + '%', fmt(st.dodge) + '%')}</div><div class="fstatus"></div></div>`;
+      <div class="fstats" ${tipAttr(detail)}>${statsHtml(fmt(st.atkShow), fmt(st.asFinal, 2), fmt(st.crit) + '%', fmt(st.dodge) + '%')}</div><div class="fstatus"></div></div>`;
   const shop = open
     ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
        <div class="shop-tools">${RT.shopToolsHtml || ''}</div>
@@ -1127,7 +1137,7 @@ function renderOpps(){
   const list = G.players.filter(p => !p.isHuman).sort((a, b) => (b.alive - a.alive) || (b.life - a.life));
   $('oppList').innerHTML = list.map(p => {
     const c = CHAR[p.charId];
-    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${FLOWS.filter(f => flowPoints(p, f.id) > 0).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
+    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${sortedFlows(p).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
       <div class="opp-row">${charPic(p.charId, 'avatar', 'opp-ava')}
         <div class="opp-mid"><div class="opp-name">${esc(p.name)}</div><div class="opp-sub">${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</div>${RT.opponentId === p.id ? '<div class="loss opp-cur">本回合對手</div>' : ''}</div>
         <div class="opp-lv">Lv<b>${charLevel(p)}</b></div></div>
