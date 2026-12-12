@@ -476,3 +476,22 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; }
 #arena .prep-shop #shopCards { flex-wrap: nowrap; }
 #arena .prep-shop.many { left: 30%; }
 #arena .fighters.prep.many .fighter.left { transform: translateX(-30%); }
+
+/* ---------- 像素中文字型（tools/build_pixel_cjk.py）：戰鬥中的名字、角色名稱、等級 ---------- */
+@font-face { font-family: 'HBPix'; src: url('../assets/font/hbpix.ttf') format('truetype'); font-display: block; }
+/* 字級用 16 的倍數，每一格剛好是整數像素；外框用錯位陰影做出像素描邊 */
+#arena .fighter .name, #arena .fighter .cname {
+  font-family: 'HBPix', sans-serif; font-weight: 400; -webkit-font-smoothing: none; letter-spacing: 0; color: #fff;
+  text-shadow: 2px 0 0 #0b0d12, -2px 0 0 #0b0d12, 0 2px 0 #0b0d12, 0 -2px 0 #0b0d12, 2px 2px 0 #0b0d12, -2px 2px 0 #0b0d12, 2px -2px 0 #0b0d12, -2px -2px 0 #0b0d12, 0 4px 0 rgba(0,0,0,.4); }
+#arena .fighter .name { font-size: 16px; margin: 2px 0; color: #d6dde6;
+  text-shadow: 1px 0 0 #0b0d12, -1px 0 0 #0b0d12, 0 1px 0 #0b0d12, 0 -1px 0 #0b0d12, 1px 1px 0 #0b0d12, -1px 1px 0 #0b0d12, 1px -1px 0 #0b0d12, -1px -1px 0 #0b0d12; }
+#arena .fighter .cname { font-size: 32px; line-height: 1.15; white-space: nowrap; }
+#arena .fighter .cname .lv { margin-left: 14px; color: #ffd76a; }
+
+/* ---------- 精靈血條：加高一倍，數字看得清楚 ---------- */
+#arena .fighter .sp .bar2 { height: 20px; border-width: 2px; background: #1b2236; }
+#arena .fighter .sp .bar2 i { background: linear-gradient(#cfe8ff, #7fb8f5); }
+#arena .fighter .sp .bar2 span { font-family: 'HBNum', sans-serif; font-size: 10px; line-height: 16px; color: #fff; font-weight: 400; -webkit-font-smoothing: none;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
+.sp { width: 160px; }
+#arena .fighter .cname .lv b { font-weight: 400; margin-left: 12px; }

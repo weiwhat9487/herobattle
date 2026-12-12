@@ -1061,9 +1061,9 @@ function renderShopCards(){
   const p = me(), open = RT.timeLeft > CONFIG.shopLockLast;
   const fr = charFrames(p.charId, 'idle');
   const fighter = (side, hide) => `<div class="fighter ${side}" ${hide ? 'style="visibility:hidden"' : ''}><div class="spirits"></div>
-      <div class="name">${esc(p.name || '你')}</div><div class="dim" style="font-size:12px">${esc(CHAR[p.charId].name)}｜Lv ${charLevel(p)}</div>
+      <div class="name">${esc(p.name || '你')}</div><div class="cname">${esc(CHAR[p.charId].name)}<span class="lv">Lv<b>${charLevel(p)}</b></span></div>
       <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div>
-      <div class="bar2 hp" style="visibility:hidden"><i></i><span></span></div><div class="bar2 mp" style="visibility:hidden"><i></i></div>
+      <div class="bar2 hp${ASSETS.img('ui/bar_hp') ? ' framed' : ''}" style="visibility:hidden"><i></i><span></span></div><div class="bar2 mp${ASSETS.img('ui/bar_mp') ? ' framed' : ''}" style="visibility:hidden"><i></i></div>
       <div class="fstats" style="visibility:hidden">${statsHtml(0, 0, 0, 0)}</div><div class="fstatus"></div></div>`;
   const shop = open
     ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
@@ -1123,9 +1123,9 @@ function buildArena(){
   const b = RT.battle;
   const fh = (f, side) => `<div class="fighter ${side}${charFrames(f.charId, 'death').length ? '' : ' fall'}" id="f${side}"><div class="spirits"></div>
       <div class="name">${esc(f.name)}${f.p.isGhost ? ' 👻' : ''}</div>
-      <div class="dim" style="font-size:12px">${esc(CHAR[f.charId].name)}｜Lv ${f.s.level}</div>
+      <div class="cname">${esc(CHAR[f.charId].name)}<span class="lv">Lv<b>${f.s.level}</b></span></div>
       <div class="avatar">${charFrames(f.charId, 'idle').length ? `<img class="spr" src="${charFrames(f.charId, 'idle')[0]}" alt="">` : `<span class="emo">${CHAR[f.charId].icon}</span>`}</div>
-      <div class="bar2 hp"><i></i><b class="grid"></b><span></span></div><div class="bar2 mp"><i></i><b class="grid"></b></div><div class="fstats"></div><div class="fstatus"></div></div>`;
+      <div class="bar2 hp${ASSETS.img('ui/bar_hp') ? ' framed' : ''}"><i></i><b class="grid"></b><span></span></div><div class="bar2 mp${ASSETS.img('ui/bar_mp') ? ' framed' : ''}"><i></i><b class="grid"></b></div><div class="fstats"></div><div class="fstatus"></div></div>`;
   applyArenaBg(G.arenaBg);   // 戰鬥與整備共用同一張場地背景
   RT.anim = { L: { state: 'idle', since: performance.now(), until: 0 }, R: { state: 'idle', since: performance.now(), until: 0 } };
   $('arena').innerHTML = `<div id="battleClock">25</div><div class="fighters">${fh(b.A, 'left')}${fh(b.B, 'right')}</div>`;

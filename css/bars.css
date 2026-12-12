@@ -1,0 +1,13 @@
+/* 自動產生：python3 tools/process_bars.py（血條、魔力條外框，九宮格） */
+#arena .fighter .bar2.hp.framed { border-style: solid; border-width: 8px 10px 8px 14px;
+  border-image: url('../assets/img/ui/bar_hp.png') 4 5 4 7 fill / 8px 10px 8px 14px stretch;
+  height: 30px; border-radius: 0; box-shadow: none; background-clip: content-box; image-rendering: pixelated; overflow: visible; }
+#arena .fighter .bar2.hp.framed i, #arena .fighter .bar2.hp.framed .grid { position: absolute; left: 0; top: 0; bottom: 0; }
+#arena .fighter .bar2.hp.framed .grid { right: 0; }
+#arena .fighter .bar2.hp.framed span { line-height: 14px; }
+#arena .fighter .bar2.mp.framed { border-style: solid; border-width: 4px 6px 4px 10px;
+  border-image: url('../assets/img/ui/bar_mp.png') 2 3 2 5 fill / 4px 6px 4px 10px stretch;
+  height: 22px; border-radius: 0; box-shadow: none; background-clip: content-box; image-rendering: pixelated; overflow: visible; }
+#arena .fighter .bar2.mp.framed i, #arena .fighter .bar2.mp.framed .grid { position: absolute; left: 0; top: 0; bottom: 0; }
+#arena .fighter .bar2.mp.framed .grid { right: 0; }
+#arena .fighter .bar2.mp.framed span { line-height: 14px; }

@@ -231,6 +231,8 @@ window.ASSET_MANIFEST = [
  "img/treasure/shield.png",
  "img/treasure/sword.png",
  "img/treasure/vip.png",
+ "img/ui/bar_hp.png",
+ "img/ui/bar_mp.png",
  "img/ui/btn_lock.png",
  "img/ui/btn_random.png",
  "img/ui/btn_refresh.png",
@@ -241,5 +243,9 @@ window.ASSET_MANIFEST = [
  "img/ui/life.png",
  "img/ui/pause.png",
  "img/ui/resume.png",
- "img/ui/settings.png"
+ "img/ui/settings.png",
+ "img/ui/stat_as.png",
+ "img/ui/stat_atk.png",
+ "img/ui/stat_crit.png",
+ "img/ui/stat_dodge.png"
 ];
