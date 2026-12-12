@@ -1,0 +1,9 @@
+{
+  "body_height": 56,
+  "colors": 28,
+  "files": {
+    "attack":  {"scale": 0.88},
+    "skill":   {"scale": 0.88, "dx": -8},
+    "victory": {"scale": 1.12}
+  }
+}

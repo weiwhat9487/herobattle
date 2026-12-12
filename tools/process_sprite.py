@@ -68,6 +68,30 @@ def remove_frames(alpha):
     return ndimage.binary_opening(alpha, structure=np.ones((3, 3))) | (alpha & ndimage.binary_dilation(ndimage.binary_opening(alpha, structure=np.ones((3, 3)))))
 
 
+def remove_backdrop(rgb, alpha):
+    """圖示後面如果有一整塊單色方形底（四個角顏色一樣、而且佔很大面積）→ 從邊緣把這個顏色挖掉"""
+    ys, xs = np.where(alpha)
+    if len(ys) == 0:
+        return alpha
+    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    k = max(3, int(min(y1 - y0, x1 - x0) * 0.04))           # 從角落往內一點取樣（避開圓角）
+    pts = [(y0 + k, x0 + k), (y0 + k, x1 - k), (y1 - k, x0 + k), (y1 - k, x1 - k)]
+    cols = np.array([rgb[y, x] for y, x in pts], float)
+    if not all(alpha[y, x] for y, x in pts) or cols.std(0).max() > 18:
+        return alpha
+    c = cols.mean(0)
+    near = (np.sqrt(((rgb.astype(float) - c) ** 2).sum(-1)) < 42) & alpha
+    if near[y0:y1 + 1, x0:x1 + 1].mean() < 0.25:
+        return alpha
+    lab, _ = ndimage.label(near)
+    edge = set(np.unique(np.concatenate([lab[y0 + k], lab[y1 - k], lab[:, x0 + k], lab[:, x1 - k]]))) - {0}
+    bg = np.isin(lab, list(edge))
+    bg = ndimage.binary_dilation(bg, iterations=2) & alpha & (np.sqrt(((rgb.astype(float) - c) ** 2).sum(-1)) < 80)  # 邊緣過渡色
+    out = alpha & ~bg
+    # 方形底外面那圈邊框（比底色深或淺的一圈細線）：挖掉底色後會變成貼著外框的細環 → 用去框處理
+    return out
+
+
 def clean_components(alpha, icon=False):
     """去掉雜點、Gemini 右下角浮水印（圖示另外去外框）；回傳 (alpha, 最大區塊的 mask)"""
     if icon:
@@ -170,6 +194,8 @@ def process(path, kind, cfg):
         alpha = rgba[..., 3] >= 128
     else:
         alpha = remove_background(rgb)
+    if kind.startswith('skill_'):
+        alpha = remove_backdrop(rgb, alpha)
     alpha, body = clean_components(alpha, icon=kind.startswith('skill_'))
 
     ys, xs = np.where(alpha)
