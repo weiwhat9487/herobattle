@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/bars.css">
+<link rel="stylesheet" href="css/wood.css">
 </head>
 <body>
 <div id="stage">
@@ -52,12 +53,14 @@
     <div class="info">第 <b id="tRound">1</b> 回合</div>
     <div id="phaseLabel">整備</div>
     <div id="timer">30</div>
-    <div class="info" id="goldInfo" style="cursor:help"><span data-ui="gold">💰</span> <b class="gold" id="tGold">0</b></div>
-    <div class="info"><span data-ui="life">❤️</span> 生命 <b id="tLife">30</b></div>
-    <div class="info"><span data-ui="dmg">⚔️</span> 傷害值 <b id="tDmg">1</b></div>
+    <div class="wood-panel tb-box">
+      <div class="info"><span data-ui="life">❤️</span> 生命 <b id="tLife">30</b></div>
+      <div class="info"><span data-ui="dmg">⚔️</span> 傷害值 <b id="tDmg">1</b></div>
+    </div>
     <div class="info dim" id="tStreak"></div>
     <div class="spacer"></div>
-    <div class="ctrl">
+    <div class="wood-panel tb-box"><div class="info" id="goldInfo" style="cursor:help"><span data-ui="gold">💰</span> <b class="gold" id="tGold">0</b></div></div>
+    <div class="ctrl wood-panel tb-box">
       <button id="btnPause" data-sfx="own">⏸ 暫停</button>
       <button id="btnFast"><span data-ui="fast">⏩</span> 快進</button>
       <button id="btnSettings"><span data-ui="settings">⚙️</span> 設定</button>
@@ -65,11 +68,11 @@
   </div>
   <div id="main">
     <div class="panel" id="leftPanel">
-      <div class="slot-group"><h3>角色技能</h3><div class="slots" id="skillSlots"></div></div>
-      <div class="slot-group"><h3>寶物</h3><div class="slots" id="treasureSlots"></div></div>
-      <div class="slot-group"><h3>流派</h3><div id="flowSlots"></div></div>
+      <div class="slot-group"><h3 class="wood-sign">角色技能</h3><div class="wood-frame"><div class="slots" id="skillSlots"></div></div></div>
+      <div class="slot-group"><h3 class="wood-sign">寶物</h3><div class="wood-frame"><div class="slots" id="treasureSlots"></div></div></div>
+      <div class="slot-group"><h3 class="wood-sign">流派</h3><div class="wood-frame"><div id="flowSlots"></div></div></div>
     </div>
-    <div class="panel me-card" id="mePanel"></div>
+    <div class="panel me-card hidden" id="mePanel"></div><!-- 數值已整合到場地角色下方 -->
     <div class="panel" id="arena"></div>
     <div class="panel hidden" id="shopPanel"><!-- 已整合到中間場地的卡牌商店，保留元素供程式使用 -->
       <h3>選取區</h3>

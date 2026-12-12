@@ -1076,11 +1076,15 @@ function renderShopCards(){
   if (!G || RT.phase !== 'prep' || RT.arenaEls) return;
   const p = me(), open = RT.timeLeft > CONFIG.shopLockLast;
   const fr = charFrames(p.charId, 'idle');
+  const st = computeStats(p), sp = spiritPreview(p);
+  const detail = `<b>${esc(CHAR[p.charId].name)}</b>　等級 ${st.level}<br>血量 ${fmt(st.maxHp)}｜魔量 ${CONFIG.maxMana}（每秒 +${fmt(st.mregen, 1)}）<br>攻擊力 ${fmt(st.atk)}｜攻擊速度 ${fmt(st.asFinal, 2)}/秒<br>暴擊率 ${fmt(st.crit, 1)}%（暴擊傷害 ×${fmt(st.critMult, 2)}）<br>閃避率 ${fmt(st.dodge, 1)}%（上限 75%）<br>精靈血量 ${sp ? sp.first + (sp.twin ? `（＋${sp.twin}）` : '') : '—'}`;
+  const framed = k => ASSETS.img('ui/bar_' + k) ? ' framed' : '';
   const fighter = (side, hide) => `<div class="fighter ${side}" ${hide ? 'style="visibility:hidden"' : ''}><div class="spirits"></div>
       <div class="name">${esc(p.name || '你')}</div><div class="cname">${esc(CHAR[p.charId].name)}<span class="lv">Lv<b>${charLevel(p)}</b></span></div>
       <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div>
-      <div class="bar2 hp${ASSETS.img('ui/bar_hp') ? ' framed' : ''}" style="visibility:hidden"><i></i><span></span></div><div class="bar2 mp${ASSETS.img('ui/bar_mp') ? ' framed' : ''}" style="visibility:hidden"><i></i></div>
-      <div class="fstats" style="visibility:hidden">${statsHtml(0, 0, 0, 0)}</div><div class="fstatus"></div></div>`;
+      <div class="bar2 hp${framed('hp')}" style="--seg:${500 / st.maxHp * 100}%;--sub:${50 / st.maxHp * 100}%"><i style="width:100%"></i><b class="grid"></b><span>${fmt(st.maxHp)} / ${fmt(st.maxHp)}</span></div>
+      <div class="bar2 mp${framed('mp')}"><i style="width:0%"></i><b class="grid"></b></div>
+      <div class="fstats" ${tipAttr(detail)}>${statsHtml(fmt(st.atk), fmt(st.asFinal, 2), fmt(st.crit) + '%', fmt(st.dodge) + '%')}</div><div class="fstatus"></div></div>`;
   const shop = open
     ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
        <div class="shop-tools">${RT.shopToolsHtml || ''}</div>
@@ -1124,8 +1128,9 @@ function renderOpps(){
   $('oppList').innerHTML = list.map(p => {
     const c = CHAR[p.charId];
     return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${FLOWS.filter(f => flowPoints(p, f.id) > 0).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
-      <div class="top"><span>${charPic(p.charId, 'avatar', 'mini')} ${esc(p.name)}</span><span>${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</span></div>
-      <div class="dim">等級 ${charLevel(p)}${RT.opponentId === p.id ? '｜<span class="loss">本回合對手</span>' : ''}</div>
+      <div class="opp-row">${charPic(p.charId, 'avatar', 'opp-ava')}
+        <div class="opp-mid"><div class="opp-name">${esc(p.name)}</div><div class="opp-sub">${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</div>${RT.opponentId === p.id ? '<div class="loss opp-cur">本回合對手</div>' : ''}</div>
+        <div class="opp-lv">Lv<b>${charLevel(p)}</b></div></div>
       <div class="lifebar"><i style="width:${Math.max(0, p.life) / CONFIG.startLife * 100}%"></i></div></div>`;
   }).join('') + (RT.opponentId === 'ghost' ? `<div class="opp cur"><div class="top"><span>👻 ${esc(RT.myMatch.b.name)}</span></div><div class="dim">本回合對手（幽靈）</div></div>` : '');
 }

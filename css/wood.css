@@ -1,0 +1,10 @@
+/* 自動產生：python3 tools/process_ui_art.py（木板框、吊掛招牌，九宮格；顯示放大 2 倍） */
+.wood-panel { border-style: solid; border-width: 10px 10px 10px 10px;
+  border-image: url('../assets/img/ui/wood_panel.png') 5 5 5 5 fill / 10px 10px 10px 10px round stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }
+.wood-sign { border-style: solid; border-width: 42px 24px 8px 24px;
+  border-image: url('../assets/img/ui/wood_sign.png') 21 12 4 12 fill / 42px 24px 8px 24px stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }
+.wood-frame { border-style: solid; border-width: 12px 12px 12px 12px;
+  border-image: url('../assets/img/ui/wood_frame.png') 6 6 6 6 fill / 12px 12px 12px 12px stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }

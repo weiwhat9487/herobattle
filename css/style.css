@@ -627,3 +627,55 @@ img.res-ico { width: 96px; height: 96px; image-rendering: pixelated; }
 .book-tabs .x-close { margin-left: auto; }
 .res-char > div { flex: none; }
 .res-char img.pic, .res-char .emo { margin: 0 !important; flex: none; }
+
+/* =====================================================================
+   備戰介面大改（背景鋪滿、移除角色數值欄、木板框與吊掛招牌）
+   ===================================================================== */
+#game { background-size: cover; background-position: center 60%; background-repeat: no-repeat; image-rendering: pixelated; }
+#game #topbar { background: rgba(13,15,20,.55); border-bottom: none; padding: 6px 16px; gap: 16px; image-rendering: auto; }
+#game #main { grid-template-columns: 300px 1fr 260px; background: none; }
+#game .panel { background: none; border: none; padding: 0; }
+#game #arena { background: none !important; border: none; overflow: visible; }
+
+/* ---------- 上方列：生命／傷害值、金幣、按鈕放在木板上 ---------- */
+#topbar .tb-box { display: flex; align-items: center; gap: 18px; padding: 0 6px; min-height: 30px; }
+#topbar .tb-box .info { color: #3b2410; font-weight: 800; text-shadow: 0 1px 0 rgba(255,235,200,.5); }
+#topbar .ctrl.tb-box { gap: 8px; }
+#topbar .ctrl.tb-box button { background: rgba(43,26,12,.85); border: 2px solid #2a160a; color: #ffe9c2; }
+#topbar .ctrl.tb-box button:hover { border-color: var(--gold); }
+#topbar #goldInfo b { font-size: 30px; }
+
+/* ---------- 左欄：吊掛招牌＋木框，文字放大一倍 ---------- */
+#leftPanel { overflow-y: auto; overflow-x: hidden; padding-top: 0; }
+#leftPanel .slot-group { margin: 0; display: flex; flex-direction: column; align-items: stretch; }
+#leftPanel h3.wood-sign { align-self: center; width: 230px; margin: 0 0 -6px; text-align: center; font-size: 26px; font-weight: 900; color: #3b2410; letter-spacing: 2px;
+  text-shadow: 0 1px 0 rgba(255,235,200,.6); line-height: 1.1; position: relative; z-index: 1; }
+#leftPanel .slot-group + .slot-group h3.wood-sign { margin-top: -10px; }           /* 招牌的麻繩接在上一個木框底下，像一路吊下來 */
+#leftPanel .wood-frame { padding: 2px; }
+#leftPanel .slots { gap: 10px; justify-content: center; }
+#leftPanel .slot { width: 76px; height: 76px; font-size: 18px; background: rgba(0,0,0,.25); border-color: #5a3a1c; }
+#leftPanel img.slot-ico { width: 64px; height: 64px; }
+#leftPanel .slot.skill-slot .sk-tag { font-size: 16px; padding: 3px 6px; }
+#leftPanel .slot small { font-size: 16px; }
+#leftPanel .flow-row { font-size: 22px; background: rgba(0,0,0,.25); border-color: #5a3a1c; padding: 8px 10px; }
+#leftPanel .flow-row .dim { font-size: 18px; color: #d8c4a4; }
+#leftPanel .flow-row .bar { height: 10px; }
+#leftPanel img.ico-s { width: 32px; height: 32px; vertical-align: -8px; }
+#leftPanel #flowSlots > .dim { font-size: 20px !important; color: #d8c4a4; text-align: center; padding: 8px 0; }
+
+/* ---------- 右側對手欄：底色 40% 透明、頭像放大 2 倍、等級在右邊 ---------- */
+#oppPanel h3 { font-size: 20px; color: #fff; text-shadow: 0 1px 2px #000; }
+#oppPanel .opp { background: rgba(22,25,33,.4); border-color: rgba(255,255,255,.12); padding: 6px 8px; }
+#oppPanel .opp.cur { background: rgba(80,20,24,.45); }
+.opp-row { display: flex; align-items: center; gap: 8px; }
+img.pic.opp-ava, .opp-row .emo.opp-ava { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; image-rendering: pixelated; background: rgba(0,0,0,.25); font-size: 36px; display: flex; align-items: center; justify-content: center; }
+.opp-mid { flex: 1; min-width: 0; }
+.opp-name { font-weight: 800; font-size: 15px; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opp-sub { font-size: 13px; text-shadow: 0 1px 2px #000; }
+.opp-cur { font-size: 12px; }
+.opp-lv { flex: none; font-family: 'HBPix', sans-serif; font-size: 16px; color: #ffd76a; -webkit-font-smoothing: none;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
+.opp-lv b { font-weight: 400; margin-left: 4px; }
+
+/* 整備時角色下方的數值可以滑鼠停留看詳細 */
+#arena .fighters.prep .fstats { cursor: help; }
