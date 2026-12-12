@@ -33,8 +33,13 @@ function charPic(charId, kind = 'portrait', cls = ''){
   return url ? `<img class="pic ${cls}" src="${url}" alt="">` : `<span class="emo ${cls}">${CHAR[charId].icon}</span>`;
 }
 function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<img class="${cls}" src="${u}" alt="">` : ''; }
+// 介面小圖示：有圖用圖（assets/img/ui/名稱），沒有就用 emoji
+const UI_EMO = { gold: '💰', life: '❤️', dmg: '⚔️', pause: '⏸', resume: '▶', fast: '⏩', settings: '⚙️' };
+function uiIco(name, cls = 'ui-ico'){ const u = ASSETS.img('ui/' + name); return u ? `<img class="${cls}" src="${u}" alt="">` : UI_EMO[name]; }
+function applyUiIcons(){ document.querySelectorAll('[data-ui]').forEach(el => { el.innerHTML = uiIco(el.dataset.ui); }); }
 function applyBackgrounds(){
   const set = (el, base) => { const u = ASSETS.img(base); if (el && u) el.style.backgroundImage = `linear-gradient(rgba(10,12,18,.55),rgba(10,12,18,.55)), url("${u}")`; };
+  applyUiIcons();
   set(document.getElementById('lobby'), 'bg/lobby');
   if (!ASSETS.list('bg/arena_').length) set(document.getElementById('game'), 'bg/prep');   // 舊的整頁背景（沒有場地背景時才用）
   const logo = ASSETS.img('ui/logo');

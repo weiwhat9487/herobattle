@@ -879,7 +879,7 @@ requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
 
 function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.paused ? 'pause' : 'resume'); updatePauseBtns(); renderShop(); }
-function updatePauseBtns(){ const t = RT.paused ? '▶ 繼續倒數' : '⏸ 暫停'; $('btnPause').textContent = RT.paused ? '▶ 繼續' : '⏸ 暫停'; $('pickPause').textContent = t; $('settlePause').textContent = t; }
+function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic} 繼續倒數` : `${ic} 暫停`; $('btnPause').innerHTML = RT.paused ? `${ic} 繼續` : `${ic} 暫停`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
 $('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
@@ -1018,18 +1018,18 @@ function renderShop(){
     const nextDesc = cd.desc[Math.min(n, cd.desc.length - 1)];
     const tip = `<b>${esc(cd.name)}</b>（${cd.flows.map(f => flowTag(f)).join('＋')}｜${RARITY[cd.rarity].name}｜每張 +${RARITY[cd.rarity].pts} 流派點數）<br>` + cd.desc.map((d, k) => `${k + 1 === n ? '▶ ' : ''}第 ${k + 1} 張：${hlNum(d)}`).join('<br>');
     return tcgCard(cd, { attrs: `data-buy="${i}" ${tipAttr(tip)}`, cls: can ? '' : 'disabled', desc: (n ? '下一張：' : '') + hlNum(nextDesc),
-      foot: `<span>${n ? `已有 ${n}/${max}` : ''}${e.special ? ' ✨' : ''}</span><span class="tcg-cost">💰 ${cost}</span>` });
+      foot: `<span>${n ? `已有 ${n}/${max}` : ''}${e.special ? ' ✨' : ''}</span><span class="tcg-cost">${uiIco('gold')} ${cost}</span>` });
   }).join('');
   // 商店下方的工具按鈕：圖示＋簡短文字；詳細說明滑鼠停留 1 秒後才出現
   const left = vipFreeLeft(p) + p.freeRefresh;
   RT.shopToolsHtml = [
-    toolBtn('random', 'ui/btn_random', '🎲', '隨機', `💰 ${rCost}`, lock || p.gold < rCost,
+    toolBtn('random', 'ui/btn_random', '🎲', '隨機', `${uiIco('gold')} ${rCost}`, lock || p.gold < rCost,
       `<b>隨機抽卡</b><br>花 ${rCost} 金幣，隨機獲得 1 張普通流派卡（不影響商店上的卡）`),
     toolBtn('lock', p.shopLocked ? 'ui/btn_lock' : 'ui/btn_unlock', p.shopLocked ? '🔒' : '🔓', p.shopLocked ? '已鎖定' : '鎖定', p.shopLocked ? '點擊解除' : '免費', false,
       `<b>${p.shopLocked ? '商店已鎖定' : '鎖定商店'}</b><br>鎖定後，下回合開始時保留目前這些卡<br>購買商店的卡或手動刷新會自動解除鎖定`, p.shopLocked ? 'on' : ''),
-    toolBtn('refresh', 'ui/btn_refresh', '🔄', '刷新', rp.cost === 0 ? `免費 ${left}` : `💰 ${rp.cost}`, lock || p.gold < rp.cost,
+    toolBtn('refresh', 'ui/btn_refresh', '🔄', '刷新', rp.cost === 0 ? `免費 ${left}` : `${uiIco('gold')} ${rp.cost}`, lock || p.gold < rp.cost,
       `<b>刷新商店</b><br>${rp.cost === 0 ? `免費刷新（剩 ${left} 次）` : `花 ${rp.cost} 金幣`}，換一批新的流派卡`),
-    plateIdx >= 0 ? toolBtn('plate', 'treasure/plate', '🍽️', '大盤子', '💰 40', lock || p.gold < 40,
+    plateIdx >= 0 ? toolBtn('plate', 'treasure/plate', '🍽️', '大盤子', `${uiIco('gold')} 40`, lock || p.gold < 40,
       `<b>大盤子</b><br>花 40 金幣，買下商店上全部的流派卡<br>剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次`, '', `data-idx="${plateIdx}"`) : '',
   ].join('');
   RT.shopNote = (buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}　` : '') + (lock ? '暫停中無法購買' : '');
@@ -1099,7 +1099,7 @@ function renderOpps(){
   $('oppList').innerHTML = list.map(p => {
     const c = CHAR[p.charId];
     return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${FLOWS.filter(f => flowPoints(p, f.id) > 0).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
-      <div class="top"><span>${charPic(p.charId, 'avatar', 'mini')} ${esc(p.name)}</span><span>${p.alive ? '⚔️ ' + totalDmgValue(p) + '　❤️ ' + p.life : '第 ' + p.rank + ' 名'}</span></div>
+      <div class="top"><span>${charPic(p.charId, 'avatar', 'mini')} ${esc(p.name)}</span><span>${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</span></div>
       <div class="dim">等級 ${charLevel(p)}${RT.opponentId === p.id ? '｜<span class="loss">本回合對手</span>' : ''}</div>
       <div class="lifebar"><i style="width:${Math.max(0, p.life) / CONFIG.startLife * 100}%"></i></div></div>`;
   }).join('') + (RT.opponentId === 'ghost' ? `<div class="opp cur"><div class="top"><span>👻 ${esc(RT.myMatch.b.name)}</span></div><div class="dim">本回合對手（幽靈）</div></div>` : '');

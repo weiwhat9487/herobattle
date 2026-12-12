@@ -4,5 +4,16 @@
   "btn_lock",
   "btn_unlock",
   "btn_refresh"
+ ],
+ "ui_02": [
+  "gold",
+  "life",
+  "dmg",
+  "pause"
+ ],
+ "ui_03": [
+  "resume",
+  "fast",
+  "settings"
  ]
 }

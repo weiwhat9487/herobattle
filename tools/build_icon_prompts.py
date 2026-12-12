@@ -121,6 +121,13 @@ UI=[
 ('btn_lock','已鎖定','商店按鈕：鎖定中','a closed golden padlock, shiny and solid'),
 ('btn_unlock','鎖定（未鎖）','商店按鈕：未鎖定','an open silver padlock with its shackle unlocked and raised'),
 ('btn_refresh','刷新','商店按鈕：刷新','two curved blue arrows chasing each other in a circle, a refresh symbol'),
+('gold','金幣','上方列：金幣','a shiny round gold coin with a star stamped in the middle'),
+('life','生命','上方列：玩家生命','a bright red heart with a small white shine'),
+('dmg','傷害值','上方列：傷害值','two crossed swords with a small red impact spark where they cross'),
+('pause','暫停','上方按鈕：暫停','a pause symbol made of two thick vertical bars on a round blue button'),
+('resume','繼續','上方按鈕：繼續（暫停中）','a play symbol, a thick right-pointing triangle on a round green button'),
+('fast','快進','上方按鈕：快進','a fast-forward symbol, two thick right-pointing triangles on a round orange button'),
+('settings','設定','上方按鈕：設定','a silver gear cog'),
 ]
 ICON_STYLE=("Japanese 16-bit pixel art {what}, SNES-era RPG style, bold readable silhouettes, clean 1-pixel dark outline, "
  "limited palette, flat cel shading with 2-3 tones, light from the top left, solid flat magenta background (#FF00FF), no text, no numbers, no border, no frame.")
@@ -162,8 +169,8 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
 u=sheets([(a,b,c2,d) for a,b,c2,d in UI],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.')
-write('介面按鈕圖示.md','介面按鈕圖示提示詞（4 個）',[x.format(dir='ui',ex='ui_01') for x in common_intro]+
-      ['> 卡牌商店下方的按鈕（圖示＋簡短文字，詳細說明滑鼠停留 1 秒後出現）。遊戲裡顯示 32×32。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
+write('介面按鈕圖示.md','介面圖示提示詞（11 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
+      ['> `ui_01`：卡牌商店下方的按鈕（已完成）。`ui_02`、`ui_03`：上方列的金幣、生命、傷害值，以及暫停、繼續、快進、設定按鈕。遊戲裡顯示 32×32 以下。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
 import json
 for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):

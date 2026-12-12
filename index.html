@@ -13,7 +13,7 @@
 <!-- ================= 大廳 ================= -->
 <div id="lobby" class="screen">
   <h1>自走卡牌對戰</h1>
-  <div class="dim" id="verLabel">網頁版 v23</div>
+  <div class="dim" id="verLabel">網頁版 v24</div>
   <div class="char-grid" id="charGrid"></div>
   <div class="diff-box">
     <b>選擇難度</b>
@@ -33,7 +33,7 @@
       <button id="btnImport">⬆ 匯入存檔</button>
       <input type="file" id="importInput" accept=".json" class="hidden">
     </div>
-    <div class="row" style="margin-top:12px"><button id="btnSettingsLobby">⚙️ 設定（音量、文字大小）</button></div>
+    <div class="row" style="margin-top:12px"><button id="btnSettingsLobby"><span data-ui="settings">⚙️</span> 設定（音量、文字大小）</button></div>
   </div>
 </div>
 
@@ -43,15 +43,15 @@
     <div class="info">第 <b id="tRound">1</b> 回合</div>
     <div id="phaseLabel">整備</div>
     <div id="timer">30</div>
-    <div class="info" id="goldInfo" style="cursor:help">💰 <b class="gold" id="tGold">0</b></div>
-    <div class="info">❤️ 生命 <b id="tLife">30</b></div>
-    <div class="info">⚔️ 傷害值 <b id="tDmg">1</b></div>
+    <div class="info" id="goldInfo" style="cursor:help"><span data-ui="gold">💰</span> <b class="gold" id="tGold">0</b></div>
+    <div class="info"><span data-ui="life">❤️</span> 生命 <b id="tLife">30</b></div>
+    <div class="info"><span data-ui="dmg">⚔️</span> 傷害值 <b id="tDmg">1</b></div>
     <div class="info dim" id="tStreak"></div>
     <div class="spacer"></div>
     <div class="ctrl">
       <button id="btnPause" data-sfx="own">⏸ 暫停</button>
-      <button id="btnFast">⏩ 快進</button>
-      <button id="btnSettings">⚙️ 設定</button>
+      <button id="btnFast"><span data-ui="fast">⏩</span> 快進</button>
+      <button id="btnSettings"><span data-ui="settings">⚙️</span> 設定</button>
     </div>
   </div>
   <div id="main">
@@ -88,7 +88,7 @@
 </div></div>
 
 <div id="settingsOverlay" class="overlay hidden"><div class="modal settings">
-  <h2>⚙️ 設定</h2>
+  <h2><span data-ui="settings">⚙️</span> 設定</h2>
   <div class="set-row"><span>背景音樂</span><input type="range" id="volBgm" min="0" max="1" step="0.05"></div>
   <div class="set-row"><span>音效</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></div>
   <div class="set-row"><span>靜音</span><label><input type="checkbox" id="muteChk"> 關閉所有聲音</label></div>

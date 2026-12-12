@@ -311,3 +311,25 @@ img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-re
 #arena .fighter .name, #arena .fighter .dim, #arena .fighter .fstats, #arena .fighter .fstatus, #arena #battleClock, #arena .float { text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.8); }
 #arena .fighter .dim, #arena .fighter .fstats { color: #d6dde6; }
 #arena .prep-shop-in { display: flex; flex-direction: column; align-items: center; gap: 8px; transform-origin: 50% 50%; }
+
+/* ---------- 像素數字字型（tools/build_pixel_font.py；只有數字和符號，中文維持原字型） ---------- */
+@font-face { font-family: 'HBNum'; src: url('../assets/font/hbnum.ttf') format('truetype'); unicode-range: U+0020, U+0025, U+002B, U+002D-002F, U+0030-003A; font-display: block; }
+/* 字級用 10 的倍數，每一格剛好是整數像素；外框用 2px 的錯位陰影做出像素描邊 */
+#topbar #tRound, #topbar #tGold, #topbar #tLife, #topbar #tDmg, #timer, #pickTimer {
+  font-family: 'HBNum', sans-serif; font-weight: 400; letter-spacing: 0; font-variant-numeric: normal;
+  -webkit-font-smoothing: none; font-smooth: never;
+  text-shadow: 2px 0 0 #0b0d12, -2px 0 0 #0b0d12, 0 2px 0 #0b0d12, 0 -2px 0 #0b0d12, 2px 2px 0 #0b0d12, -2px 2px 0 #0b0d12, 2px -2px 0 #0b0d12, -2px -2px 0 #0b0d12, 0 4px 0 rgba(0,0,0,.45); }
+#topbar .info b { font-size: 20px; vertical-align: -1px; }
+#topbar #tRound { color: #e6edf3; }
+#topbar #tGold { color: #ffd76a; }
+#topbar #tLife { color: #ff6b6b; }
+#topbar #tDmg { color: #ffa94d; }
+#timer { font-size: 50px; color: #f5f7fa;
+  text-shadow: 3px 0 0 #0b0d12, -3px 0 0 #0b0d12, 0 3px 0 #0b0d12, 0 -3px 0 #0b0d12, 3px 3px 0 #0b0d12, -3px 3px 0 #0b0d12, 3px -3px 0 #0b0d12, -3px -3px 0 #0b0d12, 0 6px 0 rgba(0,0,0,.45); }
+#timer.urgent { color: #ff5c5c; animation: timerPulse 1s steps(1) infinite; }
+@keyframes timerPulse { 50% { color: #ffd76a; } }
+#pickTimer { font-size: 30px !important; color: #f5f7fa; }
+/* 介面小圖示（有圖時） */
+img.ui-ico { width: 16px; height: 16px; vertical-align: -3px; }
+#topbar .info img.ui-ico { width: 28px; height: 28px; vertical-align: -8px; }
+button img.ui-ico, h2 img.ui-ico { width: 22px; height: 22px; vertical-align: -5px; }

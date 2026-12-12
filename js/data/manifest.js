@@ -24,6 +24,7 @@ window.ASSET_MANIFEST = [
  "audio/sfx_ui_click.wav",
  "img/bg/arena_01_ice.png",
  "img/bg/arena_02_outer.png",
+ "img/bg/arena_03_flower.png",
  "img/bg/lobby.png",
  "img/card/antidote.png",
  "img/card/antiheal.png",
@@ -229,5 +230,9 @@ window.ASSET_MANIFEST = [
  "img/treasure/shelf.png",
  "img/treasure/shield.png",
  "img/treasure/sword.png",
- "img/treasure/vip.png"
+ "img/treasure/vip.png",
+ "img/ui/btn_lock.png",
+ "img/ui/btn_random.png",
+ "img/ui/btn_refresh.png",
+ "img/ui/btn_unlock.png"
 ];
