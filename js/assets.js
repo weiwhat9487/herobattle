@@ -12,7 +12,9 @@ const ASSETS = (() => {
   const audio = base => map['audio/' + base] || null;
   // 連續畫格：base_01, base_02, ...
   const frames = base => { const out = []; for (let i = 1; i <= 60; i++){ const u = img(`${base}_${String(i).padStart(2, '0')}`); if (!u) break; out.push(u); } return out; };
-  return { img, audio, frames, count: files.length };
+  // 列出某個前綴的所有圖片，例如 list('bg/arena_') → ['bg/arena_01', 'bg/arena_02']
+  const list = prefix => Object.keys(map).filter(k => k.startsWith('img/' + prefix)).map(k => k.slice(4)).sort();
+  return { img, audio, frames, list, count: files.length };
 })();
 
 // 角色某個狀態的畫格（沒有連續畫格就用單張；沒有該狀態就退回待機，再退回立繪）
@@ -34,9 +36,17 @@ function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<im
 function applyBackgrounds(){
   const set = (el, base) => { const u = ASSETS.img(base); if (el && u) el.style.backgroundImage = `linear-gradient(rgba(10,12,18,.55),rgba(10,12,18,.55)), url("${u}")`; };
   set(document.getElementById('lobby'), 'bg/lobby');
-  set(document.getElementById('game'), 'bg/prep');
+  if (!ASSETS.list('bg/arena_').length) set(document.getElementById('game'), 'bg/prep');   // 舊的整頁背景（沒有場地背景時才用）
   const logo = ASSETS.img('ui/logo');
   if (logo){ const h = document.querySelector('#lobby h1'); if (h) h.innerHTML = `<img src="${logo}" alt="自走卡牌對戰" style="max-height:140px">`; }
+}
+
+// 對戰場地背景：整備與戰鬥共用。assets/img/bg/arena_01、arena_02…，每局隨機選一張（存在 G.arenaBg）
+function pickArenaBg(){ const l = ASSETS.list('bg/arena_'); return l.length ? l[Math.floor(Math.random() * l.length)] : null; }
+function applyArenaBg(key){
+  const el = document.getElementById('arena'), u = key && ASSETS.img(key);
+  const v = u ? `linear-gradient(rgba(10,12,18,.25),rgba(10,12,18,.35)), url("${u}")` : '';
+  if (el && el.dataset.bg !== (u || '')){ el.style.backgroundImage = v; el.dataset.bg = u || ''; }
 }
 
 /* ---------- 音效 ---------- */

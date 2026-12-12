@@ -914,7 +914,7 @@ function updateTimers(){
   if (RT.phase === 'settle') $('settleTimer').textContent = RT.paused ? '已暫停' : `${Math.max(0, Math.ceil(RT.timeLeft))} 秒後自動繼續`;
   $('btnFast').disabled = RT.phase !== 'prep';
 }
-function renderAll(){ if (!G) return; renderTop(); renderLeft(); renderMe(); renderShop(); renderOpps(); if (RT.phase !== 'battle') renderArenaIdle(); }
+function renderAll(){ if (!G) return; if (G.arenaBg === undefined || (G.arenaBg && !ASSETS.img(G.arenaBg))) G.arenaBg = pickArenaBg(); applyArenaBg(G.arenaBg); renderTop(); renderLeft(); renderMe(); renderShop(); renderOpps(); if (RT.phase !== 'battle') renderArenaIdle(); }
 function renderTop(){
   const p = me();
   $('tRound').textContent = G.round; $('tGold').textContent = fmtG(p.gold); $('tLife').textContent = p.life + (p.maxLife !== CONFIG.startLife ? '/' + p.maxLife : '');
@@ -1088,8 +1088,7 @@ function buildArena(){
       <div class="dim" style="font-size:12px">${esc(CHAR[f.charId].name)}｜Lv ${f.s.level}</div>
       <div class="avatar">${charFrames(f.charId, 'idle').length ? `<img class="spr" src="${charFrames(f.charId, 'idle')[0]}" alt="">` : `<span class="emo">${CHAR[f.charId].icon}</span>`}</div>
       <div class="bar2 hp"><i></i><span></span></div><div class="bar2 mp"><i></i></div><div class="fstats"></div><div class="fstatus"></div></div>`;
-  const bgB = ASSETS.img('bg/battle_01');
-  $('arena').style.backgroundImage = bgB ? `linear-gradient(rgba(10,12,18,.35),rgba(10,12,18,.35)), url("${bgB}")` : '';
+  applyArenaBg(G.arenaBg);   // 戰鬥與整備共用同一張場地背景
   RT.anim = { L: { state: 'idle', since: performance.now(), until: 0 }, R: { state: 'idle', since: performance.now(), until: 0 } };
   $('arena').innerHTML = `<div id="battleClock">25</div><div class="fighters">${fh(b.A, 'left')}${fh(b.B, 'right')}</div>`;
   const get = side => { const el = $('f' + side); return { box: el, avatar: el.querySelector('.avatar'), spr: el.querySelector('.spr'), hp: el.querySelector('.hp i'), hpt: el.querySelector('.hp span'), mp: el.querySelector('.mp i'), st: el.querySelector('.fstatus'), sp: el.querySelector('.spirits'), fs: el.querySelector('.fstats') }; };

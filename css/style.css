@@ -148,6 +148,7 @@ h1,h2,h3{margin:0}
 
 /* ---------- 素材（圖片） ---------- */
 #lobby, #game, #arena { background-size: cover; background-position: center; }
+#lobby { image-rendering: pixelated; }
 img.pic { width: 100%; max-height: 100%; object-fit: contain; display: block; margin: 0 auto; }
 .char-card .avatar { height: 120px; display: flex; align-items: center; justify-content: center; }
 .char-card .avatar img.pic { height: 120px; width: auto; }
@@ -279,3 +280,6 @@ img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-re
   background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 45%, transparent 60%); background-size: 250% 100%; animation: tcgShine 2.6s linear infinite; }
 @keyframes tcgLegend { from { box-shadow: 0 0 0 2px #b8860b, 0 0 8px rgba(255,200,60,.5), 0 4px 0 rgba(0,0,0,.35); } to { box-shadow: 0 0 0 2px #b8860b, 0 0 20px rgba(255,200,60,.9), 0 4px 0 rgba(0,0,0,.35); } }
 @keyframes tcgShine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+
+/* ---------- 對戰場地背景（像素圖放大不模糊） ---------- */
+#arena { background-size: cover; background-position: center 60%; background-repeat: no-repeat; image-rendering: pixelated; }
