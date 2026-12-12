@@ -254,6 +254,7 @@ window.ASSET_MANIFEST = [
  "img/ui/stat_atk.png",
  "img/ui/stat_crit.png",
  "img/ui/stat_dodge.png",
+ "img/ui/streak.png",
  "img/ui/trophy.png",
  "img/ui/wood_frame.png",
  "img/ui/wood_panel.png",

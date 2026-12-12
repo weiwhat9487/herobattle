@@ -733,3 +733,6 @@ img.pic.opp-ava, .opp-row .emo.opp-ava { width: 48px; height: 48px; flex: none; 
   #timer { margin: 0 4px; }
   #topbar .tb-box .info { gap: 2px; }
 }
+#tStreak { display: flex; align-items: center; gap: 4px; }
+#topbar #tStreak img.streak-ico { width: 40px !important; height: 40px !important; image-rendering: pixelated; vertical-align: middle; }
+@media (max-width: 1500px) { #topbar #tStreak img.streak-ico { width: 32px !important; height: 32px !important; } }
