@@ -1064,14 +1064,15 @@ function renderShopCards(){
       <div class="name">${esc(p.name || '你')}</div><div class="dim" style="font-size:12px">${esc(CHAR[p.charId].name)}｜Lv ${charLevel(p)}</div>
       <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div>
       <div class="bar2 hp" style="visibility:hidden"><i></i><span></span></div><div class="bar2 mp" style="visibility:hidden"><i></i></div>
-      <div class="fstats" style="visibility:hidden">攻擊 0　攻速 0<br>暴擊 0　閃避 0</div><div class="fstatus"></div></div>`;
+      <div class="fstats" style="visibility:hidden">${statsHtml(0, 0, 0, 0)}</div><div class="fstatus"></div></div>`;
   const shop = open
     ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
        <div class="shop-tools">${RT.shopToolsHtml || ''}</div>
        <div class="shop-hint">${RT.shopNote || '整備中｜倒數結束後進入戰鬥'}</div>`
     : `<div id="arenaMsg">即將進入戰鬥<br><span style="font-size:14px">卡牌商店已關閉</span></div>`;
-  $('arena').innerHTML = `<div id="battleClock" style="visibility:hidden">25</div><div class="fighters prep">${fighter('left')}${fighter('right', true)}</div>
-    <div class="prep-shop"><div class="prep-shop-in">${shop}</div></div>`;
+  const many = open && p.shop.length >= 4 ? ' many' : '';
+  $('arena').innerHTML = `<div id="battleClock" style="visibility:hidden">25</div><div class="fighters prep${many}">${fighter('left')}${fighter('right', true)}</div>
+    <div class="prep-shop${many}"><div class="prep-shop-in">${shop}</div></div>`;
   fitPrepShop();
 }
 // 商店塞不下時（小螢幕、卡片多）整組等比例縮小
@@ -1124,11 +1125,11 @@ function buildArena(){
       <div class="name">${esc(f.name)}${f.p.isGhost ? ' 👻' : ''}</div>
       <div class="dim" style="font-size:12px">${esc(CHAR[f.charId].name)}｜Lv ${f.s.level}</div>
       <div class="avatar">${charFrames(f.charId, 'idle').length ? `<img class="spr" src="${charFrames(f.charId, 'idle')[0]}" alt="">` : `<span class="emo">${CHAR[f.charId].icon}</span>`}</div>
-      <div class="bar2 hp"><i></i><span></span></div><div class="bar2 mp"><i></i></div><div class="fstats"></div><div class="fstatus"></div></div>`;
+      <div class="bar2 hp"><i></i><b class="grid"></b><span></span></div><div class="bar2 mp"><i></i><b class="grid"></b></div><div class="fstats"></div><div class="fstatus"></div></div>`;
   applyArenaBg(G.arenaBg);   // 戰鬥與整備共用同一張場地背景
   RT.anim = { L: { state: 'idle', since: performance.now(), until: 0 }, R: { state: 'idle', since: performance.now(), until: 0 } };
   $('arena').innerHTML = `<div id="battleClock">25</div><div class="fighters">${fh(b.A, 'left')}${fh(b.B, 'right')}</div>`;
-  const get = side => { const el = $('f' + side); return { box: el, avatar: el.querySelector('.avatar'), spr: el.querySelector('.spr'), hp: el.querySelector('.hp i'), hpt: el.querySelector('.hp span'), mp: el.querySelector('.mp i'), st: el.querySelector('.fstatus'), sp: el.querySelector('.spirits'), fs: el.querySelector('.fstats') }; };
+  const get = side => { const el = $('f' + side); return { box: el, hpBar: el.querySelector('.bar2.hp'), avatar: el.querySelector('.avatar'), spr: el.querySelector('.spr'), hp: el.querySelector('.hp i'), hpt: el.querySelector('.hp span'), mp: el.querySelector('.mp i'), st: el.querySelector('.fstatus'), sp: el.querySelector('.spirits'), fs: el.querySelector('.fstats') }; };
   RT.arenaEls = { L: get('left'), R: get('right') };
   updateArena();
 }
@@ -1147,15 +1148,21 @@ function updateSprites(){
     if (el.getAttribute('src') !== fr[i]) el.setAttribute('src', fr[i]);
   }
 }
+// 戰鬥數值：圖示（比文字大一倍）＋像素數字
+function statsHtml(atk, as, crit, dodge){
+  return [['atk', atk], ['as', as], ['crit', crit], ['dodge', dodge]].map(([k, v]) => `<span class="st">${statIco(k)}<b>${v}</b></span>`).join('');
+}
 function updateArena(){
   const b = RT.battle, E = RT.arenaEls; if (!E) return;
   updateSprites();
   for (const [f, el, side] of [[b.A, E.L, 'left'], [b.B, E.R, 'right']]){
     el.hp.style.width = Math.max(0, f.hp / f.maxHp * 100) + '%';
+    // 每 500 血一大格、每 50 血一小格；所有角色血條一樣長，血越多格子越密
+    if (el.hpMax !== f.maxHp){ el.hpMax = f.maxHp; el.hpBar.style.setProperty('--seg', (500 / f.maxHp * 100) + '%'); el.hpBar.style.setProperty('--sub', (50 / f.maxHp * 100) + '%'); }
     el.hpt.textContent = `${Math.max(0, Math.ceil(f.hp))} / ${fmt(f.maxHp)}`;
     const sp = f.spirits.filter(x => x.hp > 0);
-    el.sp.innerHTML = sp.map(x => `<div class="sp">🧚 精靈<div class="bar2"><i style="width:${x.hp / x.max * 100}%"></i><span>${Math.ceil(x.hp)} / ${x.max}</span></div></div>`).join('');
-    el.fs.innerHTML = `攻擊 <b>${Math.round(curAtk(f, b.t))}</b>　攻速 <b>${curAs(f, b.t).toFixed(2)}</b><br>暴擊 <b>${Math.round(curCrit(f, b.t))}%</b>　閃避 <b>${Math.round(curDodge(f, b.t))}%</b>`;
+    el.sp.innerHTML = sp.map(x => `<div class="sp">${iconImg('flow/spirit', 'sp-ico') || '🧚'}<div class="bar2"><i style="width:${x.hp / x.max * 100}%"></i><span>${Math.ceil(x.hp)}/${x.max}</span></div></div>`).join('');
+    el.fs.innerHTML = statsHtml(Math.round(curAtk(f, b.t)), curAs(f, b.t).toFixed(2), Math.round(curCrit(f, b.t)) + '%', Math.round(curDodge(f, b.t)) + '%');
     el.st.textContent = [f.poison > 0 ? `☠️ ${f.poison} 層` : '', stunned(f, b.t) ? '💫 暈眩' : ''].filter(Boolean).join('　');
     el.mp.style.width = (f.mana / CONFIG.maxMana * 100) + '%';
     el.box.classList.toggle('dead', f.hp <= 0);

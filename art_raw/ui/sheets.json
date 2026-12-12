@@ -14,6 +14,12 @@
  "ui_03": [
   "resume",
   "fast",
-  "settings"
+  "settings",
+  "stat_atk"
+ ],
+ "ui_04": [
+  "stat_as",
+  "stat_crit",
+  "stat_dodge"
  ]
 }

@@ -128,6 +128,10 @@ UI=[
 ('resume','繼續','上方按鈕：繼續（暫停中）','a play symbol, a thick right-pointing triangle on a round green button'),
 ('fast','快進','上方按鈕：快進','a fast-forward symbol, two thick right-pointing triangles on a round orange button'),
 ('settings','設定','上方按鈕：設定','a silver gear cog'),
+('stat_atk','攻擊','戰鬥數值：攻擊力','a single upright steel sword with a red hilt'),
+('stat_as','攻速','戰鬥數值：攻擊速度','a small yellow lightning bolt crossed with a sword, with speed lines'),
+('stat_crit','暴擊','戰鬥數值：暴擊率','a red bullseye target with a sharp yellow star burst at its center'),
+('stat_dodge','閃避','戰鬥數值：閃避率','a light blue feather with a small wind swirl'),
 ]
 ICON_STYLE=("Japanese 16-bit pixel art {what}, SNES-era RPG style, bold readable silhouettes, clean 1-pixel dark outline, "
  "limited palette, flat cel shading with 2-3 tones, light from the top left, solid flat magenta background (#FF00FF), no text, no numbers, no border, no frame.")
@@ -169,8 +173,8 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
 u=sheets([(a,b,c2,d) for a,b,c2,d in UI],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.')
-write('介面按鈕圖示.md','介面圖示提示詞（11 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
-      ['> `ui_01`：卡牌商店下方的按鈕（已完成）。`ui_02`、`ui_03`：上方列的金幣、生命、傷害值，以及暫停、繼續、快進、設定按鈕。遊戲裡顯示 32×32 以下。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
+write('介面按鈕圖示.md','介面圖示提示詞（15 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
+      ['> `ui_01`：卡牌商店下方的按鈕、`ui_02`、`ui_03`：上方列與按鈕（都已完成）。`ui_04`：戰鬥畫面下方的攻擊、攻速、暴擊、閃避（數字用遊戲的像素字型另外顯示）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
 import json
 for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):

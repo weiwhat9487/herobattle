@@ -36,6 +36,12 @@ function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<im
 // 介面小圖示：有圖用圖（assets/img/ui/名稱），沒有就用 emoji
 const UI_EMO = { gold: '💰', life: '❤️', dmg: '⚔️', pause: '⏸', resume: '▶', fast: '⏩', settings: '⚙️' };
 function uiIco(name, cls = 'ui-ico'){ const u = ASSETS.img('ui/' + name); return u ? `<img class="${cls}" src="${u}" alt="">` : UI_EMO[name]; }
+// 戰鬥數值圖示：有 ui/stat_xxx 用它；沒有就先借流派圖示；再沒有就顯示文字
+const STAT_FALLBACK = { atk: ['flow/atk', '攻擊'], as: [null, '攻速'], crit: ['flow/crit', '暴擊'], dodge: ['flow/dodge', '閃避'] };
+function statIco(k){
+  const u = ASSETS.img('ui/stat_' + k) || (STAT_FALLBACK[k][0] && ASSETS.img(STAT_FALLBACK[k][0]));
+  return u ? `<img class="st-ico" src="${u}" alt="" title="${STAT_FALLBACK[k][1]}">` : `<span class="st-lb">${STAT_FALLBACK[k][1]}</span>`;
+}
 function applyUiIcons(){ document.querySelectorAll('[data-ui]').forEach(el => { el.innerHTML = uiIco(el.dataset.ui); }); }
 function applyBackgrounds(){
   const set = (el, base) => { const u = ASSETS.img(base); if (el && u) el.style.backgroundImage = `linear-gradient(rgba(10,12,18,.55),rgba(10,12,18,.55)), url("${u}")`; };
