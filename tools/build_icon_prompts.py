@@ -172,7 +172,12 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       ['> 這是卡片上方的插圖。卡框、卡名、說明文字、右上角流派圖示、依流派變色的卡色都由遊戲程式畫，所以插圖裡不要有文字和邊框。','> 精靈流相關的卡都用同一個「粉紅小精靈」造型，讓精靈看起來是同一種生物。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
-u=sheets([(a,b,c2,d) for a,b,c2,d in UI],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.')
+# 介面圖示分組固定（已經畫好的圖示表不能因為新增圖示而改變內容）
+UI_GROUPS=[UI[0:4],UI[4:8],UI[8:11],UI[11:15]]
+u=[]
+for gi,grp in enumerate(UI_GROUPS):
+    for name,g,pr in sheets([(a,b,c2,d) for a,b,c2,d in grp],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.'):
+        u.append((f'ui_{gi+1:02d}',g,pr))
 write('介面按鈕圖示.md','介面圖示提示詞（15 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
       ['> `ui_01`：卡牌商店下方的按鈕、`ui_02`、`ui_03`：上方列與按鈕（都已完成）。`ui_04`：戰鬥畫面下方的攻擊、攻速、暴擊、閃避（數字用遊戲的像素字型另外顯示）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
