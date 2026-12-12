@@ -238,3 +238,44 @@ img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-re
 .overlay{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px}
 .modal{max-width:min(900px, calc(100vw - 24px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 @media (max-height: 600px){ .overlay{align-items:flex-start} .modal{max-height:none} }
+
+/* ---------- 角色技能圖示 ---------- */
+.slot.skill-slot { position: relative; padding: 0; }
+.slot.skill-slot .sk-tag { position: absolute; left: -1px; bottom: -1px; font-size: 10px; line-height: 1; padding: 2px 4px;
+  border-radius: 0 6px 0 8px; background: rgba(0,0,0,.75); color: #e6edf3; }
+
+/* ---------- TCG 流派卡 ---------- */
+#arena #shopCards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: stretch; padding: 10px; transition: opacity .2s; }
+#arena #shopCards.refreshing { opacity: .15; pointer-events: none; }
+.shop-hint { margin-top: 8px; font-size: 13px; color: var(--dim); text-align: center; }
+.tcg { --c1: #888; --c2: #888; position: relative; width: 152px; padding: 5px; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, var(--c1) 0%, var(--c1) 45%, var(--c2) 55%, var(--c2) 100%);
+  border: 3px solid #1b1f27; box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s;
+  display: flex; flex-direction: column; gap: 5px; color: #1b1f27; user-select: none; }
+.tcg:hover { transform: translateY(-5px); box-shadow: 0 9px 0 rgba(0,0,0,.3); }
+.tcg.disabled { cursor: not-allowed; filter: grayscale(.7) brightness(.7); }
+.tcg.disabled:hover { transform: none; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.tcg.empty { cursor: default; background: var(--panel2); border-style: dashed; color: var(--dim); min-height: 120px; justify-content: center; text-align: center; }
+/* 插圖區：64 像素格的插圖放大 2 倍 */
+.tcg-art { position: relative; height: 136px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%, rgba(0,0,0,.25));
+  border: 2px solid rgba(0,0,0,.45); overflow: hidden; }
+.tcg-img { width: 128px; height: 128px; image-rendering: pixelated; }
+.tcg-flows { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; }
+.tcg-fico { width: 24px; height: 24px; image-rendering: pixelated; background: rgba(0,0,0,.55); border-radius: 50%; padding: 2px; }
+.tcg-rar { position: absolute; top: 4px; left: 4px; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.6); color: #e6edf3; }
+.tcg-name { font-size: 16px; font-weight: 800; text-align: center; background: #f6efdc; border: 2px solid rgba(0,0,0,.5); border-radius: 6px; padding: 3px 4px; }
+.tcg-sub { font-size: 10px; text-align: center; margin-top: -3px; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.6); font-weight: 700; }
+.tcg-desc { font-size: 12px; line-height: 1.5; background: #fbf7ec; border: 2px solid rgba(0,0,0,.35); border-radius: 6px; padding: 5px 6px; min-height: 82px; color: #2b303b; flex: 1; }
+.tcg-desc .num { color: #1f7a3d; }
+.tcg-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7); padding: 0 2px; }
+.tcg-cost { background: rgba(0,0,0,.6); border-radius: 8px; padding: 2px 8px; color: #ffd76a; text-shadow: none; }
+/* 稀有度：普通＝黑框；稀有＝銀藍雙框；傳說＝金框＋閃光 */
+.tcg.rc-rare { border-color: #cfe3ff; box-shadow: 0 0 0 2px #3e8ef7, 0 4px 0 rgba(0,0,0,.35); }
+.tcg.rc-rare .tcg-rar { background: #3e8ef7; }
+.tcg.rc-legend { border-color: #ffd76a; box-shadow: 0 0 0 2px #b8860b, 0 0 14px rgba(255,200,60,.7), 0 4px 0 rgba(0,0,0,.35); animation: tcgLegend 1.4s ease-in-out infinite alternate; }
+.tcg.rc-legend .tcg-rar { background: linear-gradient(90deg, #b8860b, #ffd76a); color: #1b1f27; }
+.tcg.rc-legend::after { content: ''; position: absolute; inset: 0; border-radius: 9px; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 45%, transparent 60%); background-size: 250% 100%; animation: tcgShine 2.6s linear infinite; }
+@keyframes tcgLegend { from { box-shadow: 0 0 0 2px #b8860b, 0 0 8px rgba(255,200,60,.5), 0 4px 0 rgba(0,0,0,.35); } to { box-shadow: 0 0 0 2px #b8860b, 0 0 20px rgba(255,200,60,.9), 0 4px 0 rgba(0,0,0,.35); } }
+@keyframes tcgShine { from { background-position: 150% 0; } to { background-position: -100% 0; } }

@@ -932,8 +932,10 @@ function renderTop(){
 function tipAttr(html){ return `data-tip="${esc(html)}"`; }
 function renderLeft(){
   const p = me(), c = CHAR[p.charId];
-  $('skillSlots').innerHTML = [['天生', c.passive], ['主動', c.active]].map(([k, s]) =>
-    `<div class="slot" ${tipAttr(`<b>${esc(s.name)}</b>（${k}技能）<br>${esc(s.desc)}`)}>${k}<br>${esc(s.name)}</div>`).join('');
+  $('skillSlots').innerHTML = [['天生', c.passive, 'skill_passive'], ['主動', c.active, 'skill_active']].map(([k, s, img]) => {
+    const ico = iconImg(`char/${p.charId}/${img}`, 'slot-ico');
+    return `<div class="slot skill-slot" ${tipAttr(`<b>${esc(s.name)}</b>（${k}技能）<br>${esc(s.desc)}`)}>${ico ? ico + `<span class="sk-tag">${k}</span>` : `${k}<br>${esc(s.name)}`}</div>`;
+  }).join('');
   let ts = '';
   for (let i = 0; i < CONFIG.maxTreasures; i++){
     const t = p.treasures[i];
@@ -1003,30 +1005,53 @@ function renderShop(){
   const p = me(), body = $('shopBody'), closed = $('shopClosed');
   const open = RT.phase === 'prep' && RT.timeLeft > CONFIG.shopLockLast;
   body.classList.toggle('hidden', !open); closed.classList.toggle('hidden', open);
-  if (!open){ closed.innerHTML = RT.phase === 'prep' ? '即將進入戰鬥<br>選取區已關閉' : RT.phase === 'battle' ? '戰鬥中' : '整備階段才能購買'; return; }
+  if (!open){ closed.innerHTML = RT.phase === 'prep' ? '即將進入戰鬥<br>選取區已關閉' : RT.phase === 'battle' ? '戰鬥中' : '整備階段才能購買'; renderShopCards(); return; }
   body.classList.toggle('refreshing', RT.shopBusy > 0);
   const lock = RT.paused;
   const rCost = Math.max(0, CONFIG.randomCost - buyDiscount(p)), rp = refreshPrice(p);
   const plateIdx = p.treasures.findIndex(t => t.id === 'plate' && t.uses < tInfo(t).max);
-  body.innerHTML = p.shop.map((e, i) => {
-    if (!e) return `<div class="shop-card disabled"><div class="nm">（沒有可出現的卡）</div></div>`;
+  RT.shopCardsHtml = p.shop.map((e, i) => {
+    if (!e) return `<div class="tcg empty"><div class="tcg-name">（沒有可出現的卡）</div></div>`;
     const cd = CARD[e.id], n = cardCount(p, e.id), max = RARITY[cd.rarity].max;
     const cost = cardPrice(p, e.id);
     const can = !lock && p.gold >= cost && entryBuyable(p, e);
     const nextDesc = cd.desc[Math.min(n, cd.desc.length - 1)];
     const tip = `<b>${esc(cd.name)}</b>（${cd.flows.map(f => flowTag(f)).join('＋')}｜${RARITY[cd.rarity].name}｜每張 +${RARITY[cd.rarity].pts} 流派點數）<br>` + cd.desc.map((d, k) => `${k + 1 === n ? '▶ ' : ''}第 ${k + 1} 張：${hlNum(d)}`).join('<br>');
-    return `<div class="shop-card rc-${cd.rarity} ${can ? '' : 'disabled'}" data-buy="${i}" ${tipAttr(tip)}>
-      <div class="flow">${cd.flows.map(f => flowTag(f)).join(' ＋ ')}　<span class="r-${cd.rarity}">${RARITY[cd.rarity].name}</span>${e.special ? ' ✨' : ''}</div>
-      <div class="nm">${iconImg('card/' + e.id, 'card-ico') || iconImg('flow/' + cd.flows[0], 'card-ico')}${esc(cd.name)}${n ? ` <small class="dim">（已有 ${n}/${max}）</small>` : ''}</div><div class="ds">${n ? '下一張：' : ''}${hlNum(nextDesc)}</div>
-      <div class="own">💰 ${cost}</div></div>`;
-  }).join('') + `<div class="shop-btns">
+    return tcgCard(cd, { attrs: `data-buy="${i}" ${tipAttr(tip)}`, cls: can ? '' : 'disabled', desc: (n ? '下一張：' : '') + hlNum(nextDesc),
+      foot: `<span>${n ? `已有 ${n}/${max}` : ''}${e.special ? ' ✨' : ''}</span><span class="tcg-cost">💰 ${cost}</span>` });
+  }).join('');
+  body.innerHTML = `<div class="dim" style="font-size:12px;text-align:center;margin-bottom:2px">👈 點中間的卡片購買</div><div class="shop-btns">
     <button data-act="random" ${!lock && p.gold >= rCost ? '' : 'disabled'}>🎲 隨機抽 1 張普通卡（💰 ${rCost}）</button>
     <button data-act="lock" class="${p.shopLocked ? 'locked' : ''}">${p.shopLocked ? '🔒 已鎖定（點擊解除）' : '🔓 鎖定商店'}</button>
     <button data-act="refresh" ${!lock && p.gold >= rp.cost ? '' : 'disabled'}>🔄 刷新（${rp.cost === 0 ? `免費，剩 ${vipFreeLeft(p) + p.freeRefresh} 次` : '💰 ' + rp.cost}）</button>
     ${plateIdx >= 0 ? `<button data-act="plate" data-idx="${plateIdx}" ${!lock && p.gold >= 40 ? '' : 'disabled'}>🍽️ 大盤子：買下全部（💰 40，剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次）</button>` : ''}
   </div>
   <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.6">${buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}` : ''}</div>${lock ? '<div class="dim" style="text-align:center;margin-top:6px">暫停中無法購買</div>' : ''}`;
+  renderShopCards();
 }
+// TCG 卡片：上方插圖（右上角流派圖示）、中間卡名、下方說明；卡色依流派（雙流派兩色）、邊框依稀有度
+function tcgCard(cd, o = {}){
+  const c1 = FLOW_COLOR[cd.flows[0]], c2 = FLOW_COLOR[cd.flows[1] || cd.flows[0]];
+  const art = iconImg('card/' + cd.id, 'tcg-img') || iconImg('flow/' + cd.flows[0], 'tcg-img');
+  return `<div class="tcg rc-${cd.rarity} ${o.cls || ''}" style="--c1:${c1};--c2:${c2}" ${o.attrs || ''}>
+    <div class="tcg-art">${art}<span class="tcg-flows">${cd.flows.map(f => iconImg('flow/' + f, 'tcg-fico') || flowTag(f, FLOW[f].name[0])).join('')}</span><span class="tcg-rar">${RARITY[cd.rarity].name}</span></div>
+    <div class="tcg-name">${esc(cd.name)}</div>
+    <div class="tcg-sub">${cd.flows.map(f => FLOW[f].name).join('＋')}</div>
+    <div class="tcg-desc">${o.desc != null ? o.desc : hlNum(cd.desc[0])}</div>
+    ${o.foot ? `<div class="tcg-foot">${o.foot}</div>` : ''}</div>`;
+}
+// 整備階段：商店卡片排在中間的大區塊
+function renderShopCards(){
+  if (!G || RT.phase !== 'prep' || RT.arenaEls) return;
+  const open = RT.timeLeft > CONFIG.shopLockLast;
+  $('arena').innerHTML = open
+    ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div><div class="shop-hint">整備中｜倒數結束後進入戰鬥</div>`
+    : `<div id="arenaMsg">即將進入戰鬥<br><span style="font-size:14px">選取區已關閉</span></div>`;
+}
+$('arena').addEventListener('click', e => {
+  const c = e.target.closest('[data-buy]');
+  if (c && !c.classList.contains('disabled')) shopAction('buy', +c.dataset.buy);
+});
 $('treasureSlots').addEventListener('click', e => {
   const u = e.target.closest('[data-use]'); if (!u || !G || RT.paused) return;
   const i = +u.dataset.use, t = me().treasures[i];
@@ -1052,6 +1077,7 @@ function renderOpps(){
 }
 function renderArenaIdle(){
   RT.arenaEls = null;
+  if (RT.phase === 'prep') return renderShopCards();
   const msg = RT.phase === 'pick' ? '選擇寶物中…' : RT.phase === 'prep' ? '整備中<br><span style="font-size:14px">倒數結束後進入戰鬥</span>' : RT.phase === 'settle' ? '結算中…' : '';
   $('arena').innerHTML = `<div id="arenaMsg">${msg}</div>`;
 }
