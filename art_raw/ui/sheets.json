@@ -27,5 +27,8 @@
   "medal_silver",
   "medal_bronze",
   "defeat"
+ ],
+ "ui_06": [
+  "streak"
  ]
 }

@@ -895,7 +895,7 @@ requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
 
 function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.paused ? 'pause' : 'resume'); updatePauseBtns(); renderShop(); }
-function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic} 繼續倒數` : `${ic} 暫停`; $('btnPause').innerHTML = RT.paused ? `${ic} 繼續` : `${ic} 暫停`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
+function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic} 繼續倒數` : `${ic} 暫停`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
 $('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
@@ -946,7 +946,7 @@ function renderTop(){
     ⑤ 和局：與失敗相同（失去 ${CONFIG.drawLifeLoss} 生命）<br>
     <hr style="border-color:#333">目前利息：${interest} 金（再存 ${interest >= CONFIG.interestCap ? 0 : fmtG(CONFIG.interestPer - p.gold % CONFIG.interestPer)} 金可多 1 金）<br>目前連勝：${p.streak} 場`;
   $('tDmg').textContent = totalDmgValue(p);
-  $('tDmg').parentElement.dataset.tip = `<b>傷害值</b>：戰鬥勝利時扣對手的生命<br>起始 1，勝利 +1（上限 6）、失敗或和局 −1（最低 1），寶物加成後上限 8<br>中後期加速：第 11 回合起 +1、第 16 回合起 +2、第 20 回合起 +3（不受上限限制）${lateDmgBonus() ? `<br>目前加速加成：+${lateDmgBonus()}` : ''}`; $('tStreak').textContent = p.streak >= 2 ? `🔥 ${p.streak} 連勝` : '';
+  $('tDmg').parentElement.dataset.tip = `<b>傷害值</b>：戰鬥勝利時扣對手的生命<br>起始 1，勝利 +1（上限 6）、失敗或和局 −1（最低 1），寶物加成後上限 8<br>中後期加速：第 11 回合起 +1、第 16 回合起 +2、第 20 回合起 +3（不受上限限制）${lateDmgBonus() ? `<br>目前加速加成：+${lateDmgBonus()}` : ''}`; $('tStreak').innerHTML = p.streak >= 2 ? `${uiIco('streak', 'ui-ico streak-ico')}<b>${p.streak}</b>連勝` : '';
 }
 function tipAttr(html){ return `data-tip="${esc(html)}"`; }
 function renderLeft(){
@@ -1308,7 +1308,7 @@ function charDetailHtml(id){
   const c = CHAR[id];
   const sk = (k, s, label) => `<div class="cd-skill">${iconImg(`char/${id}/skill_${k}`, 'cd-sico')}<div><b>${esc(s.name)}</b><small>（${label}）</small><div class="dim">${hlNum(s.desc)}</div></div></div>`;
   return `<div class="cd-top"><div class="cd-pic">${charPic(id, 'portrait')}</div>
-      <div><h2>${esc(c.name)}</h2><div class="tag cd-flows">建議：${suggestFlowsHtml(c)}</div>
+      <div><h2>${esc(c.name)}</h2><div class="tag cd-flows"><span class="cd-sug">建議：</span>${suggestFlowsHtml(c)}</div>
       <div class="cd-stats"><span>血量 <b>${c.hp}</b></span><span>攻擊力 <b>${c.atk}</b></span><span>攻擊速度 <b>${c.as}/秒</b></span>
       <span>魔力回復 <b>${c.mregen}/秒</b></span><span>暴擊率 <b>${c.crit}%</b></span><span>閃避率 <b>${c.dodge}%</b></span></div></div></div>
     ${sk('passive', c.passive, '天生技能')}${sk('active', c.active, '主動技能')}`;

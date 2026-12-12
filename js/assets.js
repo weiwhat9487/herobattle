@@ -34,7 +34,7 @@ function charPic(charId, kind = 'portrait', cls = ''){
 }
 function iconImg(base, cls = 'ico'){ const u = ASSETS.img(base); return u ? `<img class="${cls}" src="${u}" alt="">` : ''; }
 // 介面小圖示：有圖用圖（assets/img/ui/名稱），沒有就用 emoji
-const UI_EMO = { gold: '💰', life: '❤️', dmg: '⚔️', pause: '⏸', resume: '▶', fast: '⏩', settings: '⚙️' };
+const UI_EMO = { gold: '💰', life: '❤️', dmg: '⚔️', pause: '⏸', resume: '▶', fast: '⏩', settings: '⚙️', streak: '🔥' };
 function uiIco(name, cls = 'ui-ico'){ const u = ASSETS.img('ui/' + name); return u ? `<img class="${cls}" src="${u}" alt="">` : UI_EMO[name]; }
 // 戰鬥數值圖示：有 ui/stat_xxx 用它；沒有就先借流派圖示；再沒有就顯示文字
 const STAT_FALLBACK = { atk: ['flow/atk', '攻擊'], as: [null, '攻速'], crit: ['flow/crit', '暴擊'], dodge: ['flow/dodge', '閃避'] };

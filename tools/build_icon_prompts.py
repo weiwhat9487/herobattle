@@ -136,6 +136,7 @@ UI=[
 ('medal_silver','銀牌','結算：第 2 名','a silver medal with a blue ribbon and the number-free star emblem'),
 ('medal_bronze','銅牌','結算：第 3 名','a bronze medal with a red ribbon and a star emblem'),
 ('defeat','落敗','結算：第 4 名以後','a cracked grey stone shield with a broken sword lying across it'),
+('streak','連勝','上方列：連勝火焰','a lively orange and yellow flame with a red outer edge and a small bright core, leaning slightly as if flickering'),
 ]
 ICON_STYLE=("Japanese 16-bit pixel art {what}, SNES-era RPG style, bold readable silhouettes, clean 1-pixel dark outline, "
  "limited palette, flat cel shading with 2-3 tones, light from the top left, solid flat magenta background (#FF00FF), no text, no numbers, no border, no frame.")
@@ -177,13 +178,13 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
 # 介面圖示分組固定（已經畫好的圖示表不能因為新增圖示而改變內容）
-UI_GROUPS=[UI[0:4],UI[4:8],UI[8:11],UI[11:15],UI[15:19]]
+UI_GROUPS=[UI[0:4],UI[4:8],UI[8:11],UI[11:15],UI[15:19],UI[19:20]]
 u=[]
 for gi,grp in enumerate(UI_GROUPS):
     for name,g,pr in sheets([(a,b,c2,d) for a,b,c2,d in grp],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.'):
         u.append((f'ui_{gi+1:02d}',g,pr))
-write('介面按鈕圖示.md','介面圖示提示詞（19 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
-      ['> `ui_01`～`ui_04`：商店按鈕、上方列、戰鬥數值（都已完成）。`ui_05`：遊戲結束畫面的獎盃與獎牌（第 1、2、3 名與落敗）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
+write('介面按鈕圖示.md','介面圖示提示詞（20 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
+      ['> `ui_01`～`ui_04`：商店按鈕、上方列、戰鬥數值（都已完成）。`ui_05`：遊戲結束畫面的獎盃與獎牌（第 1、2、3 名與落敗，已完成）。`ui_06`：上方列的連勝火焰（只有 1 個，其他三格空著）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
 import json
 for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):

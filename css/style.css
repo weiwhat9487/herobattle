@@ -679,3 +679,57 @@ img.pic.opp-ava, .opp-row .emo.opp-ava { width: 48px; height: 48px; flex: none; 
 
 /* 整備時角色下方的數值可以滑鼠停留看詳細 */
 #arena .fighters.prep .fstats { cursor: help; }
+
+/* =====================================================================
+   2026-12-13 調整（二）
+   ===================================================================== */
+/* 圖鑑：「建議」橘色；流派等級列往左靠 */
+.cd-sug { color: #ff9f1c; font-weight: 800; }
+.book-page .bp-row { gap: 14px; }
+.book-page .bp-row > b, .book-page .bp-row > span:first-child { min-width: 64px; }
+.book-page .bp-row small { min-width: 0; }
+
+/* 上方列：回合移到金幣左側、生命／傷害值／連勝用像素字；階段標籤移除；左欄招牌置頂 */
+#topbar { padding-left: 330px !important; min-height: 64px; }
+#topbar .px, #topbar .tb-round { font-family: 'HBPix', sans-serif; font-weight: 400; -webkit-font-smoothing: none; letter-spacing: 0; }
+#topbar .tb-box .info .px { font-size: 32px; color: #3b2410; text-shadow: 0 2px 0 rgba(255,235,200,.45); vertical-align: -3px; }
+#topbar .tb-box .info b { font-size: 30px; }
+#topbar .tb-round { font-size: 32px; color: #fff; display: flex; align-items: center; gap: 6px;
+  text-shadow: 2px 0 0 #0b0d12, -2px 0 0 #0b0d12, 0 2px 0 #0b0d12, 0 -2px 0 #0b0d12, 2px 2px 0 #0b0d12, -2px 2px 0 #0b0d12, 2px -2px 0 #0b0d12, -2px -2px 0 #0b0d12; }
+#topbar .tb-round #tRound { font-family: 'HBNum', sans-serif; font-size: 30px; color: #ffd76a; margin: 0 4px; }
+#topbar #tStreak { font-size: 32px; color: #ff9f1c; display: flex; align-items: center; gap: 4px;
+  text-shadow: 2px 0 0 #0b0d12, -2px 0 0 #0b0d12, 0 2px 0 #0b0d12, 0 -2px 0 #0b0d12, 2px 2px 0 #0b0d12, -2px 2px 0 #0b0d12, 2px -2px 0 #0b0d12, -2px -2px 0 #0b0d12; }
+#topbar #tStreak b { font-family: 'HBNum', sans-serif; font-weight: 400; font-size: 30px; color: #fff; margin: 0 4px; }
+#topbar img.streak-ico { width: 32px; height: 32px; vertical-align: -6px; }
+#game #leftPanel { margin-top: -74px; position: relative; z-index: 3; }   /* 招牌往上吊到畫面頂端 */
+#game #main { padding-top: 10px; }
+
+/* 血條：長度縮成 0.75 倍、血量數字放大 2 倍（血條加高） */
+#arena .fighter .bar2.hp, #arena .fighter .bar2.mp { width: 75%; margin-left: auto; margin-right: auto; }
+#arena .fighter .bar2.hp span { font-size: 20px; }
+#arena .fighter .bar2.hp.framed { height: 44px; }
+#arena .fighter .bar2.hp.framed span { line-height: 28px; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px -2px 0 #000; }
+#arena .fighter .bar2.hp:not(.framed) { height: 30px; }
+#arena .fighter .bar2.hp:not(.framed) span { line-height: 26px; }
+.book-page .bp-row small { min-width: 3.4em; }
+#topbar .info, #topbar .tb-round, #tStreak { white-space: nowrap; }
+@media (max-width: 1500px) {
+  #topbar .tb-box .px { font-size: 16px; }
+  #topbar .tb-box b { font-size: 20px; }
+  #topbar .tb-round, #tStreak { font-size: 32px; }
+  #game #topbar { gap: 6px; }
+}
+@media (max-width: 1500px) {
+  #timer { position: static; transform: none; order: 1; margin: 0 10px; font-size: 44px; }
+  #topbar .spacer, #topbar .spacer ~ * { order: 2; }
+  #topbar .ctrl.tb-box button { white-space: nowrap; padding: 4px 8px; }
+  #topbar .ctrl.tb-box { gap: 4px; }
+}
+@media (max-width: 1500px) {
+  #topbar .ctrl .btn-lbl { display: none; }
+}
+@media (max-width: 1500px) {
+  #game #topbar { padding-left: 318px !important; padding-right: 6px !important; gap: 4px; }
+  #timer { margin: 0 4px; }
+  #topbar .tb-box .info { gap: 2px; }
+}
