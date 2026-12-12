@@ -1,0 +1,36 @@
+{
+ "treasure_01": [
+  "potion",
+  "vip",
+  "deposit",
+  "chest"
+ ],
+ "treasure_02": [
+  "bloodgem",
+  "shelf",
+  "loser",
+  "bounty"
+ ],
+ "treasure_03": [
+  "farmer",
+  "shield",
+  "blackcard",
+  "gift"
+ ],
+ "treasure_04": [
+  "chainmail",
+  "sword",
+  "coupon",
+  "amulet"
+ ],
+ "treasure_05": [
+  "healgem",
+  "bundle",
+  "reaper",
+  "regular"
+ ],
+ "treasure_06": [
+  "bonus",
+  "plate"
+ ]
+}

@@ -1,0 +1,116 @@
+{
+ "card_01": [
+  "quickblade",
+  "frenzy",
+  "warcry",
+  "sneak"
+ ],
+ "card_02": [
+  "atkup",
+  "taunt",
+  "atkleech",
+  "poisonblade"
+ ],
+ "card_03": [
+  "atkmana",
+  "atklife",
+  "dodgeatk",
+  "critatk"
+ ],
+ "card_04": [
+  "atkspirit",
+  "perfectdodge",
+  "oil",
+  "dodgehit"
+ ],
+ "card_05": [
+  "veteran",
+  "dodgeup",
+  "bind",
+  "dodgeheal"
+ ],
+ "card_06": [
+  "dodgepoison",
+  "dodgemana",
+  "dodgelife",
+  "dodgecrit"
+ ],
+ "card_07": [
+  "dodgespirit",
+  "crittrap",
+  "rage",
+  "critdmg"
+ ],
+ "card_08": [
+  "critpct",
+  "critup",
+  "critdown",
+  "critheal"
+ ],
+ "card_09": [
+  "critpoison",
+  "critmana",
+  "critlife",
+  "critspirit"
+ ],
+ "card_10": [
+  "bigheal",
+  "healhit",
+  "vamp",
+  "drain"
+ ],
+ "card_11": [
+  "regen",
+  "antiheal",
+  "healpoison",
+  "skillheal"
+ ],
+ "card_12": [
+  "pctregen",
+  "spiritheal",
+  "precast",
+  "skillmana"
+ ],
+ "card_13": [
+  "stun",
+  "dmgmana",
+  "manaregen",
+  "antimana"
+ ],
+ "card_14": [
+  "skillpoison",
+  "lifemana",
+  "spiritskill",
+  "revive"
+ ],
+ "card_15": [
+  "lifehit",
+  "armor",
+  "bulk",
+  "hpup"
+ ],
+ "card_16": [
+  "hpsteal",
+  "lifepoison",
+  "lifespirit",
+  "dragon"
+ ],
+ "card_17": [
+  "toxiccoat",
+  "prepoison",
+  "extrahit",
+  "dot"
+ ],
+ "card_18": [
+  "antidote",
+  "poisonspirit",
+  "twin",
+  "rescue"
+ ],
+ "card_19": [
+  "spirithit",
+  "spiritdeath",
+  "spirittrain",
+  "antispirit"
+ ]
+}
