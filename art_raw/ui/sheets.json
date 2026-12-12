@@ -21,5 +21,11 @@
   "stat_as",
   "stat_crit",
   "stat_dodge"
+ ],
+ "ui_05": [
+  "trophy",
+  "medal_silver",
+  "medal_bronze",
+  "defeat"
  ]
 }

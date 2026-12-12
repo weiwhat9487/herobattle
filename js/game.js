@@ -725,8 +725,20 @@ function tickBattle(realDt){
   if (b.done && !RT.battleEndAt){
     RT.battleEndAt = performance.now();
     RT.myMatch.result = b.result === 'A' ? 'A' : b.result === 'B' ? 'B' : 'draw';
-    setTimeout(() => { RT.battleEndAt = null; startSettle(); }, 1200);
+    showKO(b.result);
+    setTimeout(() => { RT.battleEndAt = null; startSettle(); }, 2200);
   }
+}
+
+// 戰鬥結束大字：贏＝K.O.、輸＝DEFEAT、和局＝DRAW；1 秒放大出現＋1 秒淡出
+function showKO(result){
+  const [txt, cls] = result === 'A' ? ['K.O.', 'win'] : result === 'B' ? ['DEFEAT', 'lose'] : ['DRAW', 'draw'];
+  const img = ASSETS.img('ui/banner_' + cls);
+  const el = document.createElement('div');
+  el.className = 'ko-banner ' + cls;
+  el.innerHTML = img ? `<img src="${img}" alt="${txt}">` : txt;
+  $('arena').appendChild(el);
+  setTimeout(() => el.remove(), 2100);
 }
 
 /* ---------- 結算 ---------- */
@@ -839,9 +851,13 @@ async function finishGame(win){
   RT.phase = 'over';
   const p = me();
   const c = CHAR[p.charId];
-  $('resultTitle').textContent = win ? '🏆 勝利！第 1 名' : `遊戲結束：第 ${p.rank} 名`;
+  const rk = win ? 1 : p.rank;
+  const trophy = win ? 'trophy' : rk === 2 ? 'medal_silver' : rk === 3 ? 'medal_bronze' : 'defeat';
+  const tIco = ASSETS.img('ui/' + trophy) ? `<img class="res-ico" src="${ASSETS.img('ui/' + trophy)}" alt="">` : `<span class="res-emo">${win ? '🏆' : rk <= 3 ? '🏅' : '💀'}</span>`;
+  $('resultTitle').innerHTML = `${tIco}<span class="res-txt ${win ? 'win' : ''}">${win ? '勝利！' : '遊戲結束'}</span><span class="res-rank">第 ${rk} 名</span>`;
   $('resultBody').innerHTML = `
-    <div style="line-height:2">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}<br>使用角色：${c.icon} ${esc(c.name)}（等級 ${charLevel(p)}）<br>
+    <div class="res-char">${charPic(p.charId, 'avatar')}<div><div class="res-cname">${esc(c.name)}</div><div class="res-lv">Lv<b>${charLevel(p)}</b></div></div></div>
+    <div style="line-height:2">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}<br>
     存活到第 ${G.round} 回合<br>
     寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<br>
     流派：${FLOWS.filter(f => flowPoints(p, f.id)).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
@@ -1217,6 +1233,8 @@ function renderTitle(){
   ico('bookIcoChar', charPic(pick(CHARACTERS).id, 'avatar'));
   ico('bookIcoTre', iconImg('treasure/gift', 'pic') || '🎁');
   ico('bookIcoFlow', iconImg('flow/atk', 'pic') || '📜');
+  // 圖鑑分頁按鈕用跟左側選單相同的圖示
+  ico('tabIcoChar', $('bookIcoChar').innerHTML); ico('tabIcoTre', $('bookIcoTre').innerHTML); ico('tabIcoFlow', $('bookIcoFlow').innerHTML);
   updateSaveStatus();
   startTitleHero();
 }
@@ -1266,7 +1284,7 @@ function renderLobby(){
   $('csDiff').innerHTML = `難度：<b>${DIFFICULTIES[selectedDiff].name}</b>　<span class="dim">${DIFF_DESC[selectedDiff]}</span>`;
   $('charGrid').innerHTML = CHARACTERS.map(c => `
     <div class="char-card ${c.id === selectedChar ? 'sel' : ''}" data-char="${c.id}">
-      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">${esc(c.flow)}</div>
+      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">${suggestFlowsHtml(c)}</div>
     </div>`).join('');
   $('csDetail').innerHTML = charDetailHtml(selectedChar) + `<button class="primary cs-start" id="btnStart">開始遊戲</button>`;
   $('btnStart').onclick = () => {
@@ -1274,11 +1292,18 @@ function renderLobby(){
     enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
   };
 }
+// 建議流派：每個流派前面加流派圖示、文字用流派顏色
+function suggestFlowsHtml(c){
+  return c.flow.split(/[、,，]/).map(n => n.trim()).filter(Boolean).map(n => {
+    const f = FLOWS.find(x => x.name === n);
+    return f ? `<span class="sf" style="color:${f.color}">${iconImg('flow/' + f.id, 'sf-ico')}${esc(n)}</span>` : esc(n);
+  }).join('');
+}
 function charDetailHtml(id){
   const c = CHAR[id];
   const sk = (k, s, label) => `<div class="cd-skill">${iconImg(`char/${id}/skill_${k}`, 'cd-sico')}<div><b>${esc(s.name)}</b><small>（${label}）</small><div class="dim">${hlNum(s.desc)}</div></div></div>`;
   return `<div class="cd-top"><div class="cd-pic">${charPic(id, 'portrait')}</div>
-      <div><h2>${esc(c.name)}</h2><div class="tag">建議：${esc(c.flow)}</div>
+      <div><h2>${esc(c.name)}</h2><div class="tag cd-flows">建議：${suggestFlowsHtml(c)}</div>
       <div class="cd-stats"><span>血量 <b>${c.hp}</b></span><span>攻擊力 <b>${c.atk}</b></span><span>攻擊速度 <b>${c.as}/秒</b></span>
       <span>魔力回復 <b>${c.mregen}/秒</b></span><span>暴擊率 <b>${c.crit}%</b></span><span>閃避率 <b>${c.dodge}%</b></span></div></div></div>
     ${sk('passive', c.passive, '天生技能')}${sk('active', c.active, '主動技能')}`;
@@ -1328,6 +1353,12 @@ document.querySelectorAll('.book-btn').forEach(b => b.onclick = () => openBook(b
 $('bookTabs').addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b){ bookTab = b.dataset.book; bookSel = null; renderBook(); } });
 $('bookList').addEventListener('click', e => { const it = e.target.closest('[data-bid]'); if (it){ bookSel = it.dataset.bid; renderBook(); } });
 $('bookClose').onclick = () => $('bookOverlay').classList.add('hidden');
+// 按 Esc 關閉圖鑑（以及設定視窗）
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('bookOverlay').classList.contains('hidden')){ $('bookOverlay').classList.add('hidden'); e.preventDefault(); return; }
+  if (!$('settingsOverlay').classList.contains('hidden')){ closeSettings(); e.preventDefault(); }
+});
 
 function enterGame(state){
   for (const p of state.players){

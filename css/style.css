@@ -495,3 +495,135 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; margin: 0; }
   text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; }
 .sp { width: 160px; }
 #arena .fighter .cname .lv b { font-weight: 400; margin-left: 12px; }
+
+/* =====================================================================
+   2026-12-13 調整：外層介面文字放大一倍、KO 動畫、商店卡片
+   ===================================================================== */
+/* ---------- 圖鑑：文字放大一倍、分頁加圖示、紅色 X 關閉 ---------- */
+.book-tabs { align-items: center; gap: 10px; }
+.book-tabs button[data-book] { font-size: 24px; padding: 6px 16px 6px 8px; display: inline-flex; align-items: center; gap: 8px; }
+.tab-ico { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 28px; }
+.tab-ico img.pic { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.x-close { background: none !important; border: none !important; color: #ff4d4f; font-size: 40px; font-weight: 900; line-height: 1; padding: 0 8px; cursor: pointer; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
+.x-close:hover { color: #ff7875; transform: scale(1.1); }
+.book-list { width: 340px; }
+.bl-item { font-size: 26px; gap: 12px; padding: 8px 10px; }
+.bl-ico, .bl-ico img.pic, .bl-ico img.pic.mini, .bl-ico .emo { width: 56px; height: 56px; }
+.bl-ico { font-size: 36px; }
+.book-page { font-size: 26px; line-height: 1.6; padding: 26px 32px; }
+.book-page h2 { font-size: 44px; }
+.book-page h3 { font-size: 30px; }
+.book-page .bp-big { width: 180px; height: 180px; }
+.book-page .bp-big img.pic { width: 160px; height: 160px; }
+.book-page .bp-row > b, .book-page .bp-row > span:first-child { min-width: 170px; }
+.book-page img.bp-cimg { width: 96px; height: 96px; }
+.book-page .cd-stats { font-size: 24px; }
+.book-page .cd-pic, .book-page .cd-pic img.pic { width: auto; height: 220px; }
+.book-page img.cd-sico { width: 64px; height: 64px; }
+
+/* ---------- 選擇角色：文字放大一倍、建議流派加圖示與顏色、設定在右上角 ---------- */
+#lobby { position: relative; }
+#btnSettingsLobby { position: absolute; top: 16px; right: 20px; font-size: 22px; z-index: 5; }
+.cs-head { padding-right: 160px; }
+.cs-head h2 { font-size: 44px; }
+.cs-head #btnBackTitle { font-size: 22px; }
+.cs-diff { font-size: 22px; }
+#lobby .char-card h3 { font-size: 30px; }
+#lobby .char-card .tag { font-size: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; }
+.sf { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+img.sf-ico { width: 1.3em; height: 1.3em; image-rendering: pixelated; }
+.cs-detail { width: 620px; }
+.cs-detail .cd-top h2 { font-size: 44px; }
+.cs-detail .cd-pic, .cs-detail .cd-pic img.pic { width: auto; height: 200px; }
+.cd-flows { font-size: 24px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--text) !important; }
+.cs-detail .cd-stats { font-size: 24px; }
+.cs-detail .cd-skill { font-size: 24px; }
+.cs-detail .cd-skill .dim { font-size: 22px; }
+.cs-detail img.cd-sico { width: 64px; height: 64px; }
+.cs-start { font-size: 32px; padding: 18px; }
+
+/* ---------- 選取寶物：文字放大一倍 ---------- */
+#pickOverlay .modal { max-width: none; }
+#pickTitle { font-size: 40px; }
+#pickOverlay .modal > .dim { font-size: 24px; }
+#pickOverlay #pickPause { font-size: 22px; }
+.pick-card { width: 320px; }
+.pick-card .nm { font-size: 34px; }
+.pick-card .ds { font-size: 24px; line-height: 1.5; }
+.pick-card button { font-size: 22px; }
+.pick-card img.pic { width: 128px; height: 128px; }
+
+/* ---------- 遊戲結束：獎盃圖示＋像素文字、角色縮圖＋名稱＋等級 ---------- */
+#result .modal { min-width: 640px; }
+#resultTitle { display: flex; align-items: center; gap: 16px; }
+img.res-ico { width: 96px; height: 96px; image-rendering: pixelated; }
+.res-emo { font-size: 72px; }
+.res-txt, .res-rank, .res-cname, .res-lv { font-family: 'HBPix', sans-serif; font-weight: 400; -webkit-font-smoothing: none; color: #fff;
+  text-shadow: 3px 0 0 #0b0d12, -3px 0 0 #0b0d12, 0 3px 0 #0b0d12, 0 -3px 0 #0b0d12, 3px 3px 0 #0b0d12, -3px 3px 0 #0b0d12, 3px -3px 0 #0b0d12, -3px -3px 0 #0b0d12, 0 5px 0 rgba(0,0,0,.4); }
+.res-txt { font-size: 64px; }
+.res-txt.win { color: #ffd76a; }
+.res-rank { font-size: 48px; color: #e6edf3; }
+.res-char { display: flex; align-items: center; gap: 16px; margin: 8px 0 14px; }
+.res-char img.pic { width: 96px; height: 96px; image-rendering: pixelated; background: rgba(255,255,255,.06); border-radius: 10px; }
+.res-cname { font-size: 32px; }
+.res-lv { font-size: 32px; color: #ffd76a; }
+.res-lv b { font-weight: 400; margin-left: 12px; }
+
+/* ---------- 戰鬥結束大字：KO／DEFEAT／DRAW，1 秒放大出現＋1 秒淡出 ---------- */
+.ko-banner { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; white-space: nowrap;
+  font-family: 'HBPix', sans-serif; font-size: 160px; line-height: 1; -webkit-font-smoothing: none; letter-spacing: 8px;
+  text-shadow: 6px 0 0 #0b0d12, -6px 0 0 #0b0d12, 0 6px 0 #0b0d12, 0 -6px 0 #0b0d12, 6px 6px 0 #0b0d12, -6px 6px 0 #0b0d12, 6px -6px 0 #0b0d12, -6px -6px 0 #0b0d12, 0 12px 0 rgba(0,0,0,.45);
+  animation: koIn 1s cubic-bezier(.2, 1.6, .4, 1) forwards, koOut 1s ease-in 1s forwards; }
+.ko-banner.win { color: #ffd23f; }
+.ko-banner.lose { color: #ff4d4f; font-size: 128px; }
+.ko-banner.draw { color: #c9d1d9; font-size: 128px; }
+.ko-banner img { width: 560px; max-width: 80vw; image-rendering: pixelated; }
+@keyframes koIn { 0% { transform: translate(-50%, -50%) scale(.1); opacity: 0; } 25% { opacity: 1; } 55% { transform: translate(-50%, -50%) scale(1.25); } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes koOut { from { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) scale(1.05); } }
+
+/* ---------- 戰鬥中的精靈：圖示與血條再大一倍 ---------- */
+.sp { width: 300px; gap: 6px; }
+.sp-ico { width: 64px; height: 64px; }
+#arena .fighter .sp .bar2 { height: 36px; border-width: 3px; }
+#arena .fighter .sp .bar2 span { font-size: 20px; line-height: 30px;
+  text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000; }
+.spirits { min-height: 0; }
+
+/* ---------- 商店卡片：文字放大一倍、售價置中放大、稀有／傳說螢光粗外框 ---------- */
+.tcg { width: 240px; padding: 7px; gap: 7px; }
+.tcg-art { height: 200px; }
+.tcg-img { width: 192px; height: 192px; }
+.tcg-fico { width: 36px; height: 36px; }
+.tcg-rar { font-size: 18px; padding: 2px 8px; }
+.tcg-name { font-size: 30px; padding: 4px 6px; }
+.tcg-sub { font-size: 18px; }
+.tcg-desc { font-size: 22px; line-height: 1.45; min-height: 140px; padding: 7px 9px; }
+.tcg-foot { justify-content: center; position: relative; min-height: 40px; }
+.tcg-foot > span:first-child { position: absolute; left: 4px; font-size: 16px; }
+.tcg-cost { font-size: 26px; padding: 3px 14px; display: inline-flex; align-items: center; gap: 6px; }
+.tcg-cost img.ui-ico { width: 26px; height: 26px; vertical-align: 0; }
+.tcg.rc-rare { border-width: 6px; border-color: #3cf0ff; box-shadow: 0 0 0 3px #0094ff, 0 0 18px rgba(60,240,255,.9), 0 4px 0 rgba(0,0,0,.35); }
+.tcg.rc-rare .tcg-rar { background: #00b7ff; color: #001018; }
+.tcg.rc-legend { border-width: 6px; border-color: #fff23a; box-shadow: 0 0 0 3px #ffb800, 0 0 22px rgba(255,240,60,.95), 0 4px 0 rgba(0,0,0,.35); animation: tcgLegend2 1.2s ease-in-out infinite alternate; }
+@keyframes tcgLegend2 { from { box-shadow: 0 0 0 3px #ffb800, 0 0 12px rgba(255,240,60,.7), 0 4px 0 rgba(0,0,0,.35); } to { box-shadow: 0 0 0 3px #ffb800, 0 0 30px rgba(255,240,60,1), 0 4px 0 rgba(0,0,0,.35); } }
+.tcg.rc-legend .tcg-rar { background: linear-gradient(90deg, #ffb800, #fff23a); color: #1b1f27; }
+
+/* ---------- 商店工具按鈕：圖示與文字放大 3 倍 ---------- */
+.tool-btn { width: 200px; padding: 12px 8px 10px; gap: 4px; border-radius: 16px; border-width: 3px; }
+.tool-ico { width: 96px; height: 96px; }
+.tool-emo { font-size: 72px; line-height: 96px; height: 96px; }
+.tool-lb { font-size: 36px; }
+.tool-sub { font-size: 26px; display: inline-flex; align-items: center; gap: 6px; }
+.tool-sub img.ui-ico { width: 26px; height: 26px; vertical-align: 0; }
+.shop-tools { gap: 16px; }
+.shop-hint { font-size: 20px; }
+.book-page .bp-row small { white-space: nowrap; min-width: 64px; }
+#result .modal { min-width: 720px; text-align: left; }
+#resultBody { font-size: 22px; }
+.res-char { justify-content: flex-start; }
+.res-char > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.res-char img.pic, .res-char .emo { width: 128px !important; height: 128px !important; max-width: none; image-rendering: pixelated; object-fit: contain; font-size: 80px; }
+.book-tabs .spacer, .cs-head .spacer { flex: 1; }
+.book-tabs .x-close { margin-left: auto; }
+.res-char > div { flex: none; }
+.res-char img.pic, .res-char .emo { margin: 0 !important; flex: none; }

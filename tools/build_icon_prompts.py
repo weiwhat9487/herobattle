@@ -132,6 +132,10 @@ UI=[
 ('stat_as','攻速','戰鬥數值：攻擊速度','a small yellow lightning bolt crossed with a sword, with speed lines'),
 ('stat_crit','暴擊','戰鬥數值：暴擊率','a red bullseye target with a sharp yellow star burst at its center'),
 ('stat_dodge','閃避','戰鬥數值：閃避率','a light blue feather with a small wind swirl'),
+('trophy','冠軍獎盃','結算：第 1 名','a shiny golden trophy cup with two handles and a small star on it'),
+('medal_silver','銀牌','結算：第 2 名','a silver medal with a blue ribbon and the number-free star emblem'),
+('medal_bronze','銅牌','結算：第 3 名','a bronze medal with a red ribbon and a star emblem'),
+('defeat','落敗','結算：第 4 名以後','a cracked grey stone shield with a broken sword lying across it'),
 ]
 ICON_STYLE=("Japanese 16-bit pixel art {what}, SNES-era RPG style, bold readable silhouettes, clean 1-pixel dark outline, "
  "limited palette, flat cel shading with 2-3 tones, light from the top left, solid flat magenta background (#FF00FF), no text, no numbers, no border, no frame.")
@@ -173,13 +177,13 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
 # 介面圖示分組固定（已經畫好的圖示表不能因為新增圖示而改變內容）
-UI_GROUPS=[UI[0:4],UI[4:8],UI[8:11],UI[11:15]]
+UI_GROUPS=[UI[0:4],UI[4:8],UI[8:11],UI[11:15],UI[15:19]]
 u=[]
 for gi,grp in enumerate(UI_GROUPS):
     for name,g,pr in sheets([(a,b,c2,d) for a,b,c2,d in grp],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.'):
         u.append((f'ui_{gi+1:02d}',g,pr))
-write('介面按鈕圖示.md','介面圖示提示詞（15 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
-      ['> `ui_01`：卡牌商店下方的按鈕、`ui_02`、`ui_03`：上方列與按鈕（都已完成）。`ui_04`：戰鬥畫面下方的攻擊、攻速、暴擊、閃避（數字用遊戲的像素字型另外顯示）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
+write('介面按鈕圖示.md','介面圖示提示詞（19 個）',[x.format(dir='ui',ex='ui_02') for x in common_intro]+
+      ['> `ui_01`～`ui_04`：商店按鈕、上方列、戰鬥數值（都已完成）。`ui_05`：遊戲結束畫面的獎盃與獎牌（第 1、2、3 名與落敗）。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
 import json
 for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):
