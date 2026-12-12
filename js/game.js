@@ -1005,9 +1005,11 @@ function renderLeft(){
     const tip = `${flowTag(f.id)}　${lvTag(lv)}｜${pts} 點<br>`
       + (lv ? `目前效果：${hlNum(lvDesc[lv - 1])}<br>` : '') + (next ? `下一級（${next} 點）：${hlNum(lvDesc[lv])}<br>` : '已達最高等級<br>')
       + `<hr style="border-color:#333">${cardsHtml}`;
-    return `<div class="flow-row" style="border-left-color:${f.color}" ${tipAttr(tip)}>
-      <div style="display:flex;justify-content:space-between"><span>${iconImg('flow/' + f.id, 'ico-s')}${flowTag(f.id)}</span>${lvTag(lv)}</div>
-      <div class="dim">${pts} 點${next ? ` / 下一級 ${next}` : '（最高級）'}</div><div class="bar"><i style="width:${next ? (pts - prev) / (next - prev) * 100 : 100}%;background:${f.color}"></i></div></div>`;
+    const pct = next ? (pts - prev) / (next - prev) * 100 : 100;
+    return `<div class="flow-row c${next ? '' : ' maxed'}" style="border-left-color:${f.color}" data-tip-cls="big" ${tipAttr(tip)}>
+      <span class="nm">${iconImg('flow/' + f.id, 'ico-s')}${flowTag(f.id)}</span>
+      <div class="pb"><i style="width:${pct}%;background:${next ? f.color : '#f5c542'}"></i><span>${next ? `${pts}/${next}` : pts}</span></div>
+      <span class="lv">${lvTag(lv)}</span></div>`;
   }).join('') : '<div class="dim" style="font-size:12px">尚未擁有流派</div>';
 }
 function tAccText(p, t){
@@ -1233,7 +1235,7 @@ document.addEventListener('mouseover', e => {
   if (t === tipFor) return;
   tipFor = t; clearTimeout(tipTimer);
   if (!t){ tipEl.classList.add('hidden'); return; }
-  const show = () => { if (tipFor === t){ tipEl.innerHTML = t.dataset.tip; tipEl.classList.remove('hidden'); placeTip(); } };
+  const show = () => { if (tipFor === t){ tipEl.innerHTML = t.dataset.tip; tipEl.className = t.dataset.tipCls || ''; placeTip(); } };
   if (t.dataset.tipDelay){ tipEl.classList.add('hidden'); tipTimer = setTimeout(show, 1000); } else show();   // 工具按鈕：停留 1 秒才出現
 });
 const mouse = { x: 0, y: 0 };
@@ -1245,7 +1247,7 @@ function placeTip(){
   const sw = r.width / z, sh = r.height / z;
   const x = (mouse.x - r.left) / z, y = (mouse.y - r.top) / z;
   tipEl.style.left = Math.min(x + 14, sw - w - 8) + 'px';
-  tipEl.style.top = Math.min(y + 14, sh - h - 8) + 'px';
+  tipEl.style.top = Math.max(8, Math.min(y + 14, sh - h - 8)) + 'px';
 }
 document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; placeTip(); });
 
