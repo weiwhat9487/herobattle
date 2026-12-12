@@ -234,5 +234,12 @@ window.ASSET_MANIFEST = [
  "img/ui/btn_lock.png",
  "img/ui/btn_random.png",
  "img/ui/btn_refresh.png",
- "img/ui/btn_unlock.png"
+ "img/ui/btn_unlock.png",
+ "img/ui/dmg.png",
+ "img/ui/fast.png",
+ "img/ui/gold.png",
+ "img/ui/life.png",
+ "img/ui/pause.png",
+ "img/ui/resume.png",
+ "img/ui/settings.png"
 ];

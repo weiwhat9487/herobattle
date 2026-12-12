@@ -292,7 +292,7 @@ img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-re
 #arena .prep-me .avatar { height: 192px; display: flex; align-items: flex-end; justify-content: center; }
 #arena .prep-me img.spr { height: 192px; width: auto; image-rendering: pixelated; animation: breathe 1.6s steps(1) infinite; transform-origin: 50% 100%; }
 #arena .prep-me .emo { font-size: 110px; line-height: 1; }
-#arena .prep-shop { position: absolute; left: 38%; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; gap: 8px; }
+#arena .prep-shop { position: absolute; left: 46%; right: 0; top: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; gap: 8px; }
 #arena .prep-shop #shopCards { padding: 0; gap: 10px; }
 #arena .prep-shop #arenaMsg { background: rgba(13,15,20,.75); padding: 14px 22px; border-radius: 10px; }
 /* 工具按鈕：圖示＋簡短文字 */

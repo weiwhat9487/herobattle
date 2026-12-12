@@ -1055,18 +1055,23 @@ function toolBtn(act, img, emoji, label, sub, disabled, tip, cls = '', attrs = '
   return `<button class="tool-btn ${cls}" data-act="${act}" ${attrs} ${disabled ? 'disabled' : ''} data-tip-delay="1" ${tipAttr(tip)}>${ico}<span class="tool-lb">${label}</span><span class="tool-sub">${sub}</span></button>`;
 }
 // 整備階段：場地左邊站自己的角色，右邊（戰鬥時對手的位置）是卡牌商店，商店下方是工具按鈕
+// 角色用跟戰鬥畫面完全相同的排版（.fighters／.fighter），大小與腳底位置才會一致
 function renderShopCards(){
   if (!G || RT.phase !== 'prep' || RT.arenaEls) return;
   const p = me(), open = RT.timeLeft > CONFIG.shopLockLast;
   const fr = charFrames(p.charId, 'idle');
-  const meHtml = `<div class="prep-me"><div class="name">${esc(p.name || '你')}</div><div class="dim" style="font-size:12px">${esc(CHAR[p.charId].name)}</div>
-    <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div></div>`;
+  const fighter = (side, hide) => `<div class="fighter ${side}" ${hide ? 'style="visibility:hidden"' : ''}><div class="spirits"></div>
+      <div class="name">${esc(p.name || '你')}</div><div class="dim" style="font-size:12px">${esc(CHAR[p.charId].name)}｜Lv ${charLevel(p)}</div>
+      <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div>
+      <div class="bar2 hp" style="visibility:hidden"><i></i><span></span></div><div class="bar2 mp" style="visibility:hidden"><i></i></div>
+      <div class="fstats" style="visibility:hidden">攻擊 0　攻速 0<br>暴擊 0　閃避 0</div><div class="fstatus"></div></div>`;
   const shop = open
     ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
        <div class="shop-tools">${RT.shopToolsHtml || ''}</div>
        <div class="shop-hint">${RT.shopNote || '整備中｜倒數結束後進入戰鬥'}</div>`
     : `<div id="arenaMsg">即將進入戰鬥<br><span style="font-size:14px">卡牌商店已關閉</span></div>`;
-  $('arena').innerHTML = `<div class="prep-wrap">${meHtml}<div class="prep-shop"><div class="prep-shop-in">${shop}</div></div></div>`;
+  $('arena').innerHTML = `<div id="battleClock" style="visibility:hidden">25</div><div class="fighters prep">${fighter('left')}${fighter('right', true)}</div>
+    <div class="prep-shop"><div class="prep-shop-in">${shop}</div></div>`;
   fitPrepShop();
 }
 // 商店塞不下時（小螢幕、卡片多）整組等比例縮小
