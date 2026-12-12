@@ -116,6 +116,12 @@ CARDS=[
 ('spirittrain','精靈重訓','精靈',SPIRIT+' lifting a big dumbbell'),
 ('antispirit','痛扁精靈','精靈','a fist bonking '+SPIRIT+' on the head, a cartoon bump'),
 ]
+UI=[
+('btn_random','隨機','商店按鈕：隨機抽卡','a white six-sided dice with red pips, tumbling with small motion lines'),
+('btn_lock','已鎖定','商店按鈕：鎖定中','a closed golden padlock, shiny and solid'),
+('btn_unlock','鎖定（未鎖）','商店按鈕：未鎖定','an open silver padlock with its shackle unlocked and raised'),
+('btn_refresh','刷新','商店按鈕：刷新','two curved blue arrows chasing each other in a circle, a refresh symbol'),
+]
 ICON_STYLE=("Japanese 16-bit pixel art {what}, SNES-era RPG style, bold readable silhouettes, clean 1-pixel dark outline, "
  "limited palette, flat cel shading with 2-3 tones, light from the top left, solid flat magenta background (#FF00FF), no text, no numbers, no border, no frame.")
 GRID=("A 2x2 grid of four separate {what}s, all the same size and style, each centered in its own quarter of the image with plenty of empty magenta space around it; "
@@ -155,7 +161,11 @@ write('流派卡插圖.md','流派卡插圖提示詞（76 張）',[x.format(dir=
       ['> 這是卡片上方的插圖。卡框、卡名、說明文字、右上角流派圖示、依流派變色的卡色都由遊戲程式畫，所以插圖裡不要有文字和邊框。','> 精靈流相關的卡都用同一個「粉紅小精靈」造型，讓精靈看起來是同一種生物。'],
       [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in c],'trading card illustration',['ID','卡名','流派／稀有度'],'quickblade')
 print(len(t),len(f),len(c))
+u=sheets([(a,b,c2,d) for a,b,c2,d in UI],'ui','game interface button icon',' Each icon is a simple bold symbol that stays readable at a small size.')
+write('介面按鈕圖示.md','介面按鈕圖示提示詞（4 個）',[x.format(dir='ui',ex='ui_01') for x in common_intro]+
+      ['> 卡牌商店下方的按鈕（圖示＋簡短文字，詳細說明滑鼠停留 1 秒後出現）。遊戲裡顯示 32×32。','> 「大盤子」按鈕直接用寶物的大盤子圖示，不用另外畫。'],
+      [(n,[(g[0],g[1],g[2]) for g in grp],p) for n,grp,p in u],'game interface button icon',['ID','按鈕','用途'],'btn_random')
 import json
-for d,shs in (('treasure',t),('flow',f),('card',c)):
+for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):
     os.makedirs(os.path.join(ROOT,'art_raw',d),exist_ok=True)
     json.dump({n:[g[0] for g in grp] for n,grp,_ in shs}, open(os.path.join(ROOT,'art_raw',d,'sheets.json'),'w'), ensure_ascii=False, indent=1)

@@ -1,7 +1,7 @@
 """圖示後製：Gemini 的 2×2 圖示表 → 切成 4 個 → 去背 → 像素化 → assets/img/類別/ID.png
 
 用法（在專案根目錄）：
-    python3 tools/process_icons.py              # 處理 treasure、flow、card 全部
+    python3 tools/process_icons.py              # 處理 treasure、flow、card、ui 全部
     python3 tools/process_icons.py card         # 只處理一類
     python3 tools/process_icons.py card card_05 # 只處理某一張圖示表
 每張圖示表對應哪 4 個 ID，寫在 art_raw/類別/sheets.json（由 tools/build_icon_prompts.py 產生）。
@@ -20,7 +20,7 @@ from process_sprite import ROOT, remove_background, remove_backdrop, quantize, d
 DESPILL_IDS = {'shield'}
 
 # 類別 → (輸出大小, 顏色數)
-KINDS = {'treasure': (32, 24), 'flow': (32, 16), 'card': (64, 32)}
+KINDS = {'treasure': (32, 24), 'flow': (32, 16), 'card': (64, 32), 'ui': (32, 16)}
 
 
 def load(path):

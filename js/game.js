@@ -1020,13 +1020,20 @@ function renderShop(){
     return tcgCard(cd, { attrs: `data-buy="${i}" ${tipAttr(tip)}`, cls: can ? '' : 'disabled', desc: (n ? '下一張：' : '') + hlNum(nextDesc),
       foot: `<span>${n ? `已有 ${n}/${max}` : ''}${e.special ? ' ✨' : ''}</span><span class="tcg-cost">💰 ${cost}</span>` });
   }).join('');
-  body.innerHTML = `<div class="dim" style="font-size:12px;text-align:center;margin-bottom:2px">👈 點中間的卡片購買</div><div class="shop-btns">
-    <button data-act="random" ${!lock && p.gold >= rCost ? '' : 'disabled'}>🎲 隨機抽 1 張普通卡（💰 ${rCost}）</button>
-    <button data-act="lock" class="${p.shopLocked ? 'locked' : ''}">${p.shopLocked ? '🔒 已鎖定（點擊解除）' : '🔓 鎖定商店'}</button>
-    <button data-act="refresh" ${!lock && p.gold >= rp.cost ? '' : 'disabled'}>🔄 刷新（${rp.cost === 0 ? `免費，剩 ${vipFreeLeft(p) + p.freeRefresh} 次` : '💰 ' + rp.cost}）</button>
-    ${plateIdx >= 0 ? `<button data-act="plate" data-idx="${plateIdx}" ${!lock && p.gold >= 40 ? '' : 'disabled'}>🍽️ 大盤子：買下全部（💰 40，剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次）</button>` : ''}
-  </div>
-  <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.6">${buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}` : ''}</div>${lock ? '<div class="dim" style="text-align:center;margin-top:6px">暫停中無法購買</div>' : ''}`;
+  // 商店下方的工具按鈕：圖示＋簡短文字；詳細說明滑鼠停留 1 秒後才出現
+  const left = vipFreeLeft(p) + p.freeRefresh;
+  RT.shopToolsHtml = [
+    toolBtn('random', 'ui/btn_random', '🎲', '隨機', `💰 ${rCost}`, lock || p.gold < rCost,
+      `<b>隨機抽卡</b><br>花 ${rCost} 金幣，隨機獲得 1 張普通流派卡（不影響商店上的卡）`),
+    toolBtn('lock', p.shopLocked ? 'ui/btn_lock' : 'ui/btn_unlock', p.shopLocked ? '🔒' : '🔓', p.shopLocked ? '已鎖定' : '鎖定', p.shopLocked ? '點擊解除' : '免費', false,
+      `<b>${p.shopLocked ? '商店已鎖定' : '鎖定商店'}</b><br>鎖定後，下回合開始時保留目前這些卡<br>購買商店的卡或手動刷新會自動解除鎖定`, p.shopLocked ? 'on' : ''),
+    toolBtn('refresh', 'ui/btn_refresh', '🔄', '刷新', rp.cost === 0 ? `免費 ${left}` : `💰 ${rp.cost}`, lock || p.gold < rp.cost,
+      `<b>刷新商店</b><br>${rp.cost === 0 ? `免費刷新（剩 ${left} 次）` : `花 ${rp.cost} 金幣`}，換一批新的流派卡`),
+    plateIdx >= 0 ? toolBtn('plate', 'treasure/plate', '🍽️', '大盤子', '💰 40', lock || p.gold < 40,
+      `<b>大盤子</b><br>花 40 金幣，買下商店上全部的流派卡<br>剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次`, '', `data-idx="${plateIdx}"`) : '',
+  ].join('');
+  RT.shopNote = (buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}　` : '') + (lock ? '暫停中無法購買' : '');
+  body.innerHTML = '';
   renderShopCards();
 }
 // TCG 卡片：上方插圖（右上角流派圖示）、中間卡名、下方說明；卡色依流派（雙流派兩色）、邊框依稀有度
@@ -1040,17 +1047,39 @@ function tcgCard(cd, o = {}){
     <div class="tcg-desc">${o.desc != null ? o.desc : hlNum(cd.desc[0])}</div>
     ${o.foot ? `<div class="tcg-foot">${o.foot}</div>` : ''}</div>`;
 }
-// 整備階段：商店卡片排在中間的大區塊
+function toolBtn(act, img, emoji, label, sub, disabled, tip, cls = '', attrs = ''){
+  const ico = iconImg(img, 'tool-ico') || `<span class="tool-emo">${emoji}</span>`;
+  return `<button class="tool-btn ${cls}" data-act="${act}" ${attrs} ${disabled ? 'disabled' : ''} data-tip-delay="1" ${tipAttr(tip)}>${ico}<span class="tool-lb">${label}</span><span class="tool-sub">${sub}</span></button>`;
+}
+// 整備階段：場地左邊站自己的角色，右邊（戰鬥時對手的位置）是卡牌商店，商店下方是工具按鈕
 function renderShopCards(){
   if (!G || RT.phase !== 'prep' || RT.arenaEls) return;
-  const open = RT.timeLeft > CONFIG.shopLockLast;
-  $('arena').innerHTML = open
-    ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div><div class="shop-hint">整備中｜倒數結束後進入戰鬥</div>`
-    : `<div id="arenaMsg">即將進入戰鬥<br><span style="font-size:14px">選取區已關閉</span></div>`;
+  const p = me(), open = RT.timeLeft > CONFIG.shopLockLast;
+  const fr = charFrames(p.charId, 'idle');
+  const meHtml = `<div class="prep-me"><div class="name">${esc(p.name || '你')}</div><div class="dim" style="font-size:12px">${esc(CHAR[p.charId].name)}</div>
+    <div class="avatar">${fr.length ? `<img class="spr" src="${fr[0]}" alt="">` : `<span class="emo">${CHAR[p.charId].icon}</span>`}</div></div>`;
+  const shop = open
+    ? `<div id="shopCards" class="${RT.shopBusy > 0 ? 'refreshing' : ''}">${RT.shopCardsHtml || ''}</div>
+       <div class="shop-tools">${RT.shopToolsHtml || ''}</div>
+       <div class="shop-hint">${RT.shopNote || '整備中｜倒數結束後進入戰鬥'}</div>`
+    : `<div id="arenaMsg">即將進入戰鬥<br><span style="font-size:14px">卡牌商店已關閉</span></div>`;
+  $('arena').innerHTML = `<div class="prep-wrap">${meHtml}<div class="prep-shop"><div class="prep-shop-in">${shop}</div></div></div>`;
+  fitPrepShop();
 }
+// 商店塞不下時（小螢幕、卡片多）整組等比例縮小
+function fitPrepShop(){
+  const box = document.querySelector('#arena .prep-shop'), inn = box && box.firstElementChild;
+  if (!inn) return;
+  inn.style.transform = '';
+  const s = Math.min(1, (box.clientHeight - 12) / inn.scrollHeight, (box.clientWidth - 8) / inn.scrollWidth);
+  if (s < 1) inn.style.transform = `scale(${s.toFixed(3)})`;
+}
+window.addEventListener('resize', () => fitPrepShop());
 $('arena').addEventListener('click', e => {
-  const c = e.target.closest('[data-buy]');
+  const c = e.target.closest('[data-buy]'), a = e.target.closest('[data-act]');
   if (c && !c.classList.contains('disabled')) shopAction('buy', +c.dataset.buy);
+  else if (a && a.dataset.act === 'lock') toggleShopLock();
+  else if (a && !a.disabled) shopAction(a.dataset.act, a.dataset.idx !== undefined ? +a.dataset.idx : undefined);
 });
 $('treasureSlots').addEventListener('click', e => {
   const u = e.target.closest('[data-use]'); if (!u || !G || RT.paused) return;
@@ -1132,14 +1161,24 @@ function updateArena(){
 
 /* tooltip */
 const tipEl = $('tooltip');
-document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (t){ tipEl.innerHTML = t.dataset.tip; tipEl.classList.remove('hidden'); } else tipEl.classList.add('hidden'); });
-document.addEventListener('mousemove', e => {
+let tipTimer = null, tipFor = null;
+document.addEventListener('mouseover', e => {
+  const t = e.target.closest('[data-tip]');
+  if (t === tipFor) return;
+  tipFor = t; clearTimeout(tipTimer);
+  if (!t){ tipEl.classList.add('hidden'); return; }
+  const show = () => { if (tipFor === t){ tipEl.innerHTML = t.dataset.tip; tipEl.classList.remove('hidden'); placeTip(); } };
+  if (t.dataset.tipDelay){ tipEl.classList.add('hidden'); tipTimer = setTimeout(show, 1000); } else show();   // 工具按鈕：停留 1 秒才出現
+});
+const mouse = { x: 0, y: 0 };
+function placeTip(){
   if (tipEl.classList.contains('hidden')) return;
   const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
   const z = UI_SET.scale || 1;
-  tipEl.style.left = Math.min(e.clientX / z + 14, innerWidth / z - w - 8) + 'px';
-  tipEl.style.top = Math.min(e.clientY / z + 14, innerHeight / z - h - 8) + 'px';
-});
+  tipEl.style.left = Math.min(mouse.x / z + 14, innerWidth / z - w - 8) + 'px';
+  tipEl.style.top = Math.min(mouse.y / z + 14, innerHeight / z - h - 8) + 'px';
+}
+document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; placeTip(); });
 
 /* =====================================================================
    大廳

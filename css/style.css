@@ -45,7 +45,7 @@ h1,h2,h3{margin:0}
 #timer.urgent{color:var(--hp)}
 #topbar .spacer{flex:1}
 #topbar .ctrl{display:flex;gap:8px}
-#main{flex:1;display:grid;grid-template-columns:190px 210px 1fr 260px 190px;gap:10px;padding:10px;min-height:0}
+#main{flex:1;display:grid;grid-template-columns:190px 210px 1fr 190px;gap:10px;padding:10px;min-height:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto}
 .panel h3{font-size:13px;color:var(--dim);margin-bottom:8px;font-weight:600;letter-spacing:1px}
 .slot-group{margin-bottom:14px}
@@ -283,3 +283,31 @@ img.spr, img.pic, img.ico-s, img.slot-ico, img.pick-ico, img.card-ico { image-re
 
 /* ---------- 對戰場地背景（像素圖放大不模糊） ---------- */
 #arena { background-size: cover; background-position: center 60%; background-repeat: no-repeat; image-rendering: pixelated; }
+
+/* ---------- 整備畫面：左邊站角色，右邊卡牌商店（戰鬥時對手的位置） ---------- */
+#arena .prep-wrap { position: absolute; inset: 0; }
+#arena .prep-me { position: absolute; left: 0; width: 38%; top: calc(65% - 176px - 44px); text-align: center; }   /* 腳底對齊 65% 地平線（像素格腳底在 176px） */
+#arena .prep-me .name { font-weight: 800; text-shadow: 0 1px 2px #000; }
+#arena .prep-me .dim { text-shadow: 0 1px 2px #000; color: #c9d1d9; }
+#arena .prep-me .avatar { height: 192px; display: flex; align-items: flex-end; justify-content: center; }
+#arena .prep-me img.spr { height: 192px; width: auto; image-rendering: pixelated; animation: breathe 1.6s steps(1) infinite; transform-origin: 50% 100%; }
+#arena .prep-me .emo { font-size: 110px; line-height: 1; }
+#arena .prep-shop { position: absolute; left: 38%; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 8px; gap: 8px; }
+#arena .prep-shop #shopCards { padding: 0; gap: 10px; }
+#arena .prep-shop #arenaMsg { background: rgba(13,15,20,.75); padding: 14px 22px; border-radius: 10px; }
+/* 工具按鈕：圖示＋簡短文字 */
+.shop-tools { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.tool-btn { width: 74px; padding: 6px 4px 5px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: rgba(22,25,33,.88); border: 2px solid #4a5163; color: #e6edf3; cursor: pointer; transition: transform .1s, border-color .1s; }
+.tool-btn:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--gold); }
+.tool-btn:disabled { opacity: .45; cursor: not-allowed; }
+.tool-btn.on { border-color: #d29922; box-shadow: 0 0 0 2px rgba(210,153,34,.35); }
+.tool-ico { width: 32px; height: 32px; image-rendering: pixelated; }
+.tool-emo { font-size: 24px; line-height: 32px; height: 32px; }
+.tool-lb { font-size: 13px; font-weight: 700; }
+.tool-sub { font-size: 10px; color: #ffd76a; }
+.shop-hint { background: rgba(13,15,20,.6); padding: 2px 10px; border-radius: 8px; }
+/* 有場地背景時，名字和數值加陰影才看得清楚 */
+#arena .fighter .name, #arena .fighter .dim, #arena .fighter .fstats, #arena .fighter .fstatus, #arena #battleClock, #arena .float { text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,.8); }
+#arena .fighter .dim, #arena .fighter .fstats { color: #d6dde6; }
+#arena .prep-shop-in { display: flex; flex-direction: column; align-items: center; gap: 8px; transform-origin: 50% 50%; }
