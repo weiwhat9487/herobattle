@@ -1,0 +1,15 @@
+{
+  "body_height": 66,
+  "colors": 28,
+  "files": {
+    "attack": {
+      "scale": 0.94,
+      "dx": -8
+    },
+    "skill": {
+      "scale": 0.86,
+      "dx": -4
+    }
+  },
+  "despill": true
+}

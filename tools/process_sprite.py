@@ -194,6 +194,16 @@ def process(path, kind, cfg):
         alpha = rgba[..., 3] >= 128
     else:
         alpha = remove_background(rgb)
+    if cfg.get('despill') and rgba[..., 3].min() >= 128:
+        # 去除洋紅溢色：靠近背景的像素如果紅、藍都比綠高（被洋紅染到），把多出來的洋紅成分扣掉
+        # （冰藍色光效的邊緣才不會變成紫粉紅；本身是紫色的角色不要開）
+        near = ndimage.binary_dilation(~alpha, iterations=4) & alpha
+        a = rgb.astype(np.int32)
+        spill = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, None)
+        fix = (near & (spill > 0)) | (alpha & (spill > 15) & (a[..., 1] > 90))   # 邊緣，或明亮的半透明光效
+        a[..., 0][fix] -= spill[fix]
+        a[..., 2][fix] -= (spill[fix] * 0.5).astype(np.int32)
+        rgb = np.clip(a, 0, 255).astype(np.uint8)
     if kind.startswith('skill_'):
         alpha = remove_backdrop(rgb, alpha)
     alpha, body = clean_components(alpha, icon=kind.startswith('skill_'))

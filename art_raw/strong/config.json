@@ -1,0 +1,11 @@
+{
+  "body_height": 66,
+  "colors": 28,
+  "files": {
+    "idle":    {"scale": 0.92},
+    "attack":  {"scale": 0.88},
+    "hurt":    {"scale": 0.92},
+    "skill":   {"scale": 0.9},
+    "victory": {"scale": 1.1}
+  }
+}
