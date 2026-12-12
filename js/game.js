@@ -650,33 +650,51 @@ function makeGhost(src){
   return { id: 'ghost', isGhost: true, sourceId: src.id, name: '幽靈·' + src.name, charId: src.charId, cards: clone(src.cards),
     treasures: clone(src.treasures), bonusAtk: src.bonusAtk, bonusDodge: src.bonusDodge, bonusHp: src.bonusHp || 0, dmgValue: src.dmgValue, life: src.life };
 }
+// 循環賽程（圓桌法）：n 人（偶數）排出 n−1 回合，每人和其他人各打一次
+function roundRobin(ids){
+  const n = ids.length, rounds = [], arr = ids.slice();
+  for (let r = 0; r < n - 1; r++){
+    const pr = []; for (let i = 0; i < n / 2; i++) pr.push([arr[i], arr[n - 1 - i]]);
+    rounds.push(pr); arr.splice(1, 0, arr.pop());
+  }
+  return rounds;
+}
+// 每 7 回合一個循環（1～7、8～14、15～21…），循環內盡量不打重複的對手
+const cycleOf = r => Math.floor((r - 1) / 7);
 function makePairs(){
   const alive = G.players.filter(p => p.alive);
+  const cyc = cycleOf(G.round);
+  if (G.cycle !== cyc){ // 新循環：交手紀錄歸零，並排好一份循環賽程（每人各打一次）
+    G.cycle = cyc; for (const p of G.players) p.cyclePlayed = {};
+    G.cycleSchedule = roundRobin(shuffle(alive.map(p => p.id)).concat(alive.length % 2 ? ['ghost'] : []));
+  }
+  for (const p of alive) if (!p.cyclePlayed) p.cyclePlayed = {};
+  const cnt = (a, b) => a.cyclePlayed[b.id] || 0;
   let ghost = null;
   if (alive.length % 2 === 1) ghost = makeGhost(sortByLife(alive)[0]);
-  if (G.round <= 7){
-    // 前 7 回合：優先配對沒打過的對手；都打過時配對交手次數最少的
-    let best = null, bestScore = Infinity;
-    for (let k = 0; k < 400 && bestScore > 0; k++){
-      const perm = shuffle(alive), used = new Set(), pairs = []; let score = 0;
-      for (const a of perm){
-        if (used.has(a.id)) continue;
-        const cands = perm.filter(b => b !== a && !used.has(b.id));
-        if (!cands.length){ pairs.push([a, ghost]); used.add(a.id); if (ghost && a.id === ghost.sourceId) score += 100; break; }
-        const minPlayed = Math.min(...cands.map(b => a.played[b.id] || 0));
-        const b = pick(cands.filter(c => (a.played[c.id] || 0) === minPlayed));
-        score += minPlayed; used.add(a.id); used.add(b.id); pairs.push([a, b]);
-      }
-      if (score < bestScore){ bestScore = score; best = pairs; }
+  // 列舉所有配法（最多 8 人，105 種），取整體重複最少的；同分的配法隨機挑一個
+  // 重複程度＝每組本循環已交手次數的平方和（避免同一組打很多次）；打到自己的幽靈 +1000
+  const nodes = shuffle(alive).concat(ghost ? [ghost] : []);
+  const plan = (G.cycleSchedule || [])[(G.round - 1) % 7] || [];
+  const inPlan = (a, b) => plan.some(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id));
+  const cost = (a, b) => (inPlan(a, b) ? 0 : 0.001) + base(a, b);   // 同分時照賽程走
+  const base = (a, b) => b.isGhost ? (b.sourceId === a.id ? 1000 : 0) : a.isGhost ? (a.sourceId === b.id ? 1000 : 0) : cnt(a, b) ** 2;
+  let best = [], bestScore = Infinity;
+  (function rec(rest, pairs, score){
+    if (score > bestScore) return;
+    if (!rest.length){
+      if (score < bestScore){ bestScore = score; best = [pairs.slice()]; } else best.push(pairs.slice());
+      return;
     }
-    return best;
-  }
-  // 第 8 回合起：依生命排名，1 vs 最後、2 vs 倒數第 2…；奇數時幽靈排在第 2 位
-  const sorted = sortByLife(alive);
-  if (ghost) sorted.splice(1, 0, ghost);
-  const pairs = [];
-  for (let i = 0; i < sorted.length / 2; i++) pairs.push([sorted[i], sorted[sorted.length - 1 - i]]);
-  return pairs;
+    const a = rest[0];
+    for (let k = 1; k < rest.length; k++){
+      const b = rest[k];
+      pairs.push(b.isGhost ? [a, b] : a.isGhost ? [b, a] : [a, b]);
+      rec(rest.filter((_, x) => x !== 0 && x !== k), pairs, score + cost(a, b));
+      pairs.pop();
+    }
+  })(nodes, [], 0);
+  return pick(best);
 }
 
 /* ---------- 戰鬥 ---------- */
@@ -772,7 +790,8 @@ function startSettle(){
       rec(W, 'win', 0); rec(L, 'loss', dmg);
       lines.push({ a, b, winner: W, text: W.name + ' 勝', dmg, note });
     }
-    if (!a.isGhost && !b.isGhost){ a.played[b.id] = (a.played[b.id] || 0) + 1; b.played[a.id] = (b.played[a.id] || 0) + 1; }
+    if (!a.isGhost && !b.isGhost){ a.played[b.id] = (a.played[b.id] || 0) + 1; b.played[a.id] = (b.played[a.id] || 0) + 1;
+      for (const [x, y] of [[a, b], [b, a]]){ x.cyclePlayed = x.cyclePlayed || {}; x.cyclePlayed[y.id] = (x.cyclePlayed[y.id] || 0) + 1; } }
   }
   // 金錢、傷害值、連勝、角色被動
   let myGold = null;
