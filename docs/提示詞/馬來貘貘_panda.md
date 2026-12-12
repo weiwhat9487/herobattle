@@ -6,7 +6,7 @@
 
 ## 角色設定
 
-- 定位：回復流坦克，血量最高（1250），被打時有機率回血（天生技能「你打我回」）；主動技能「壯漢互懟」是回血＋重拳
+- 定位：回復流坦克，血量最高（1300），被打時有機率回血（天生技能「你打我回」）；主動技能「貘貘強大」是回血＋重拳
 - 外型：馬來貘人（原本的熊貓造型讓 Gemini 一直觸發版權限制，改成馬來貘）。用兩隻腳站立、圓滾滾的大肚子；黑頭黑臉、上半身黑色（肩膀、胸口、手臂），下半身白色（肚子、屁股），黑色的腿和小蹄子；短短下垂的長鼻子、白邊的小圓耳朵、瞇起來的狡猾眼睛和陰險的笑；脖子掛一枚金幣墜子呼應名字裡的「富」
 - 武器：吐出長長的粉紅色舌頭戳人
 - 主動技能：上半身突然變得超壯（手臂、肩膀、胸口長出大塊肌肉，下半身還是肥肥的），用力揍出一拳
@@ -50,7 +50,7 @@ A sly, scheming anthropomorphic Malayan tapir standing upright on two legs: a ch
 Japanese 16-bit pixel art, SNES-era JRPG sprite style, crisp visible pixels, clean 1-pixel dark outline, limited palette of about 24 colors, flat cel shading with 2-3 tones, light from the top left. Full body, character centered, whole body visible with no cropping. Solid flat magenta background (#FF00FF), no shadow on the background, no scenery, no text, no UI, no border.
 ```
 
-### ⑥ 施放技能 `panda_skill`（主動技能「壯漢互懟」）
+### ⑥ 施放技能 `panda_skill`（主動技能「貘貘強大」）
 ```
 Same character as the reference image. Special move "Tough Guy Clash": his upper body suddenly bulks up with huge bulging black arm, shoulder and chest muscles while his white lower body stays chubby, throwing a massive punch toward the right with a big yellow and white impact burst, green healing sparkles and small green plus signs floating around him, evil grin, side view facing right.
 A sly, scheming anthropomorphic Malayan tapir standing upright on two legs: a chubby round body with a big belly; a black head and black face, black shoulders, chest and arms, and a white lower body (belly, hips and rump), black legs and feet with small hooves; a short drooping flexible snout, small round ears with white rims, narrow shifty eyes and a sneaky smirk, a small gold coin pendant on a chain around his neck. He fights by shooting out a long sticky pink tongue to poke enemies. No clothes except the pendant. About 3.5 heads tall, wider and heavier than a normal person.

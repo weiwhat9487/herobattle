@@ -260,7 +260,7 @@ function castSkill(b, f, o){
     case 'blade': D(120 + curAtk(f, t) * 4); break;
     case 'mage': D((200 + f.s.level * 15) * (1 + Math.min(f.casts, 5) * 0.5)); break;
     case 'strong': D(190 + (f.s.level + o.s.level) * 15); break;
-    case 'panda': heal(b, f, 200 * m); D(190); break;
+    case 'panda': heal(b, f, 250 * m); D(210); break;
     case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
     case 'hammer': D(170 + f.maxHp * 0.05); break;
     case 'evil': D((curDodge(f, t) + curCrit(f, t)) * 4); break;
@@ -890,7 +890,7 @@ function openSettings(){
   $('settingsOverlay').classList.remove('hidden');
 }
 function closeSettings(){ $('settingsOverlay').classList.add('hidden'); if (G){ RT.paused = RT.pauseBeforeSettings; updatePauseBtns(); } }
-$('btnSettings').onclick = openSettings; $('btnSettingsLobby').onclick = openSettings; $('settingsClose').onclick = closeSettings;
+$('btnSettings').onclick = openSettings; $('btnSettingsLobby').onclick = openSettings; $('btnSettingsTitle').onclick = openSettings; $('settingsClose').onclick = closeSettings;
 $('btnExitGame').onclick = () => { if (!G) return; $('settingsOverlay').classList.add('hidden'); RT.pauseBeforeConfirm = RT.pauseBeforeSettings; RT.paused = true; updatePauseBtns(); $('confirmOverlay').classList.remove('hidden'); };
 $('confirmNo').onclick = () => { $('confirmOverlay').classList.add('hidden'); RT.paused = RT.pauseBeforeConfirm; updatePauseBtns(); };
 $('confirmYes').onclick = async () => {
@@ -909,6 +909,9 @@ function updateTimers(){
   if (['pick', 'prep', 'settle'].includes(RT.phase)) t = Math.max(0, Math.ceil(RT.timeLeft));
   else if (RT.phase === 'battle' && RT.battle){ const b = RT.battle; t = b.t < CONFIG.battleTime ? Math.ceil(CONFIG.battleTime - b.t) : Math.max(0, Math.ceil(CONFIG.otTime - (b.t - CONFIG.battleTime) / CONFIG.otScale)); }
   tm.textContent = t; tm.classList.toggle('urgent', t !== '' && t <= 10);
+  const isOT = RT.phase === 'battle' && RT.battle && RT.battle.t >= CONFIG.battleTime && !RT.battle.done;
+  tm.classList.toggle('ot', !!isOT);
+  if (isOT) pl.textContent = '⚡ 加速回合' + (RT.paused ? '（暫停）' : '');
   if ((RT.phase === 'prep' || RT.phase === 'pick') && !RT.paused && t !== '' && t <= 10 && t > 0 && RT.lastTick !== t){ RT.lastTick = t; AUDIO.sfx('countdown'); }
   if (RT.phase === 'pick') $('pickTimer').textContent = Math.max(0, Math.ceil(RT.timeLeft));
   if (RT.phase === 'settle') $('settleTimer').textContent = RT.paused ? '已暫停' : `${Math.max(0, Math.ceil(RT.timeLeft))} 秒後自動繼續`;
@@ -1155,8 +1158,9 @@ function updateArena(){
   const clock = $('battleClock');
   if (b.done){ clock.textContent = b.result === 'draw' ? '和局' : (b.result === 'A' ? '勝利！' : '失敗'); clock.className = ''; return; }
   const ot = b.t >= CONFIG.battleTime;
+  // 倒數統一顯示在上方；場地只在加速回合時顯示提示
   clock.className = ot ? 'ot' : '';
-  clock.textContent = ot ? `⚡ 加速回合 ${Math.max(0, Math.ceil(CONFIG.otTime - (b.t - CONFIG.battleTime) / CONFIG.otScale))}` : Math.ceil(CONFIG.battleTime - b.t);
+  clock.textContent = ot ? '⚡ 加速回合' : '';
 }
 
 /* tooltip */
@@ -1174,47 +1178,145 @@ const mouse = { x: 0, y: 0 };
 function placeTip(){
   if (tipEl.classList.contains('hidden')) return;
   const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-  const z = UI_SET.scale || 1;
-  tipEl.style.left = Math.min(mouse.x / z + 14, innerWidth / z - w - 8) + 'px';
-  tipEl.style.top = Math.min(mouse.y / z + 14, innerHeight / z - h - 8) + 'px';
+  // 舞台有縮放：把滑鼠位置換算成舞台座標
+  const r = $('stage').getBoundingClientRect(), z = STAGE_SCALE || 1;
+  const sw = r.width / z, sh = r.height / z;
+  const x = (mouse.x - r.left) / z, y = (mouse.y - r.top) / z;
+  tipEl.style.left = Math.min(x + 14, sw - w - 8) + 'px';
+  tipEl.style.top = Math.min(y + 14, sh - h - 8) + 'px';
 }
 document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; placeTip(); });
 
 /* =====================================================================
-   大廳
+   標題畫面、選擇角色、遊戲資訊（圖鑑）
    ===================================================================== */
-function renderLobby(){
-  $('charGrid').innerHTML = CHARACTERS.map(c => `
-    <div class="char-card ${c.id === selectedChar ? 'sel' : ''}" data-char="${c.id}">
-      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">建議：${esc(c.flow)}</div>
-      <div class="stat-list dim">
-        <span>血量 <b>${c.hp}</b></span><span>攻擊 <b>${c.atk}</b></span>
-        <span>攻速 <b>${c.as}</b></span><span>魔回 <b>${c.mregen}/秒</b></span>
-        <span>暴擊 <b>${c.crit}%</b></span><span>閃避 <b>${c.dodge}%</b></span></div>
-      <div class="skill-mini"><b>${esc(c.passive.name)}</b>：${esc(c.passive.desc)}</div>
-      <div class="skill-mini"><b>${esc(c.active.name)}</b>：${esc(c.active.desc)}</div>
-    </div>`).join('');
-  renderDifficulty();
-  const saved = SAVE.data && SAVE.data.game;
-  $('btnContinue').classList.toggle('hidden', !saved);
-  if (saved) $('btnContinue').textContent = `繼續遊戲（第 ${saved.round} 回合，${CHAR[saved.players[0].charId].name}，${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}）`;
-  updateSaveStatus();
-}
 let selectedDiff = 'normal';
 let customNpcs = Array.from({ length: 7 }, () => ({ charId: 'random', tier: 'mid' }));
-function renderDifficulty(){
-  $('diffBtns').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => `<button data-diff="${k}" class="${k === selectedDiff ? 'primary' : ''}">${d.name}</button>`).join('');
-  const desc = { easy: 'NPC：1 位中階＋6 位初階', normal: 'NPC：4 位中階＋2 位初階＋1 位高階', hard: 'NPC：3 位高階＋4 位中階', custom: '自由選擇 7 位 NPC 的角色與等級' };
-  $('diffDesc').textContent = desc[selectedDiff];
-  $('customPanel').classList.toggle('hidden', selectedDiff !== 'custom');
-  if (selectedDiff === 'custom') $('customPanel').innerHTML = customNpcs.map((c, i) => `<div class="custom-row">NPC ${i + 1}
+const DIFF_DESC = { easy: 'NPC：1 位中階＋6 位初階', normal: 'NPC：4 位中階＋2 位初階＋1 位高階', hard: 'NPC：3 位高階＋4 位中階', custom: '自由選擇 7 位 NPC 的角色與等級' };
+const showScreen = id => ['title', 'lobby', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+
+// ---- 標題畫面 ----
+function renderTitle(){
+  $('diffMenu').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => `<button class="menu-btn" data-diff="${k}"><b>${d.name}</b><small>${DIFF_DESC[k]}</small></button>`).join('');
+  const saved = SAVE.data && SAVE.data.game;
+  $('btnContinue').classList.toggle('hidden', !saved);
+  if (saved) $('btnContinue').innerHTML = `<b>繼續遊戲</b><small>第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}</small>`;
+  const ico = (el, html) => { $(el).innerHTML = html; };
+  ico('bookIcoChar', charPic(pick(CHARACTERS).id, 'avatar'));
+  ico('bookIcoTre', iconImg('treasure/gift', 'pic') || '🎁');
+  ico('bookIcoFlow', iconImg('flow/atk', 'pic') || '📜');
+  updateSaveStatus();
+  startTitleHero();
+}
+// 中間的角色：隨機一隻，持續備戰、攻擊
+let heroTimer = null;
+function startTitleHero(){
+  clearInterval(heroTimer);
+  const withArt = CHARACTERS.filter(c => charFrames(c.id, 'idle').length);
+  const c = pick(withArt.length ? withArt : CHARACTERS);
+  $('titleHeroName').textContent = c.name;
+  const el = $('titleHero');
+  if (!charFrames(c.id, 'idle').length){ el.innerHTML = `<span class="emo">${c.icon}</span>`; return; }
+  el.innerHTML = '<img class="spr" alt="">';
+  const img = el.querySelector('img');
+  // 動作表：待機 → 攻擊 → 待機 → 攻擊 → 待機 → 技能
+  const seq = [['idle', 1600], ['attack', 450], ['idle', 1400], ['attack', 450], ['idle', 1600], ['skill', 800]];
+  let k = 0, since = performance.now();
+  heroTimer = setInterval(() => {
+    if ($('title').classList.contains('hidden')) return;
+    const now = performance.now();
+    if (now - since > seq[k][1]){ k = (k + 1) % seq.length; since = now; }
+    const fr = charFrames(c.id, seq[k][0]);
+    const i = seq[k][0] === 'idle' ? Math.floor((now - since) / 83) % fr.length : Math.min(Math.floor((now - since) / 83), fr.length - 1);
+    if (img.getAttribute('src') !== fr[i]) img.setAttribute('src', fr[i]);
+    el.classList.toggle('atk', seq[k][0] === 'attack');
+  }, 50);
+}
+$('diffMenu').addEventListener('click', e => {
+  const b = e.target.closest('[data-diff]'); if (!b) return;
+  selectedDiff = b.dataset.diff;
+  if (selectedDiff === 'custom'){ renderCustom(); $('customOverlay').classList.remove('hidden'); }
+  else showCharSelect();
+});
+function renderCustom(){
+  $('customPanel').innerHTML = customNpcs.map((c, i) => `<div class="custom-row">NPC ${i + 1}
       <select data-ci="${i}" data-k="charId"><option value="random">隨機角色</option>${CHARACTERS.map(ch => `<option value="${ch.id}" ${c.charId === ch.id ? 'selected' : ''}>${esc(ch.name)}</option>`).join('')}</select>
       <select data-ci="${i}" data-k="tier">${Object.entries(NPC_TIER_NAME).map(([t, n]) => `<option value="${t}" ${c.tier === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('');
 }
-$('diffBtns').addEventListener('click', e => { const b = e.target.closest('[data-diff]'); if (b){ selectedDiff = b.dataset.diff; renderDifficulty(); } });
 $('customPanel').addEventListener('change', e => { const el = e.target.closest('[data-ci]'); if (el) customNpcs[+el.dataset.ci][el.dataset.k] = el.value; });
+$('customCancel').onclick = () => $('customOverlay').classList.add('hidden');
+$('customOk').onclick = () => { $('customOverlay').classList.add('hidden'); showCharSelect(); };
+$('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
+
+// ---- 選擇角色 ----
+function showCharSelect(){ showScreen('lobby'); renderLobby(); }
+function renderLobby(){
+  $('csDiff').innerHTML = `難度：<b>${DIFFICULTIES[selectedDiff].name}</b>　<span class="dim">${DIFF_DESC[selectedDiff]}</span>`;
+  $('charGrid').innerHTML = CHARACTERS.map(c => `
+    <div class="char-card ${c.id === selectedChar ? 'sel' : ''}" data-char="${c.id}">
+      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">${esc(c.flow)}</div>
+    </div>`).join('');
+  $('csDetail').innerHTML = charDetailHtml(selectedChar) + `<button class="primary cs-start" id="btnStart">開始遊戲</button>`;
+  $('btnStart').onclick = () => {
+    if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
+    enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
+  };
+}
+function charDetailHtml(id){
+  const c = CHAR[id];
+  const sk = (k, s, label) => `<div class="cd-skill">${iconImg(`char/${id}/skill_${k}`, 'cd-sico')}<div><b>${esc(s.name)}</b><small>（${label}）</small><div class="dim">${hlNum(s.desc)}</div></div></div>`;
+  return `<div class="cd-top"><div class="cd-pic">${charPic(id, 'portrait')}</div>
+      <div><h2>${esc(c.name)}</h2><div class="tag">建議：${esc(c.flow)}</div>
+      <div class="cd-stats"><span>血量 <b>${c.hp}</b></span><span>攻擊力 <b>${c.atk}</b></span><span>攻擊速度 <b>${c.as}/秒</b></span>
+      <span>魔力回復 <b>${c.mregen}/秒</b></span><span>暴擊率 <b>${c.crit}%</b></span><span>閃避率 <b>${c.dodge}%</b></span></div></div></div>
+    ${sk('passive', c.passive, '天生技能')}${sk('active', c.active, '主動技能')}`;
+}
 $('charGrid').addEventListener('click', e => { const c = e.target.closest('[data-char]'); if (c){ selectedChar = c.dataset.char; renderLobby(); } });
-function showLobby(){ AUDIO.bgm('lobby'); G = null; RT = {}; $('game').classList.add('hidden'); $('lobby').classList.remove('hidden'); renderLobby(); }
+$('btnBackTitle').onclick = () => showLobby();
+// 「回到大廳」＝回到標題畫面
+function showLobby(){ AUDIO.bgm('lobby'); G = null; RT = {}; showScreen('title'); renderTitle(); }
+
+// ---- 遊戲資訊（圖鑑）：角色、寶物、流派 ----
+let bookTab = 'char', bookSel = null;
+function openBook(tab){ bookTab = tab; bookSel = null; renderBook(); $('bookOverlay').classList.remove('hidden'); }
+function bookItems(){
+  if (bookTab === 'char') return CHARACTERS.map(c => ({ id: c.id, name: c.name, ico: charPic(c.id, 'avatar') }));
+  if (bookTab === 'treasure') return TREASURES.map(t => ({ id: t.id, name: t.name, ico: iconImg('treasure/' + t.id, 'pic') || '🎁' }));
+  return FLOWS.map(f => ({ id: f.id, name: f.name, ico: iconImg('flow/' + f.id, 'pic') || '📜', color: f.color }));
+}
+function renderBook(){
+  const items = bookItems();
+  if (!bookSel || !items.some(x => x.id === bookSel)) bookSel = items[0].id;
+  $('bookTabs').querySelectorAll('[data-book]').forEach(b => b.classList.toggle('primary', b.dataset.book === bookTab));
+  $('bookList').innerHTML = items.map(x => `<div class="bl-item ${x.id === bookSel ? 'sel' : ''}" data-bid="${x.id}"><span class="bl-ico">${x.ico}</span><span ${x.color ? `style="color:${x.color}"` : ''}>${esc(x.name)}</span></div>`).join('');
+  $('bookPage').innerHTML = bookTab === 'char' ? bookChar(bookSel) : bookTab === 'treasure' ? bookTreasure(bookSel) : bookFlow(bookSel);
+  $('bookPage').scrollTop = 0;
+}
+function bookChar(id){ return `<div class="bp-char">${charDetailHtml(id)}</div>`; }
+function bookTreasure(id){
+  const t = TREASURE[id], roman = ['', 'Ⅰ（初階）', 'Ⅱ（中階）', 'Ⅲ（高階）'];
+  return `<div class="bp-head"><div class="bp-big">${iconImg('treasure/' + id, 'pic') || '<span class="emo">🎁</span>'}</div><div><h2>${esc(t.name)}</h2>
+      <div class="dim">出現在：${Object.keys(t.tiers).map(k => ['', '第 1 回合', '第 6 回合', '第 11 回合'][k]).join('、')} 的寶物選取${t.active ? '｜<b>主動寶物</b>（點擊使用）' : ''}</div></div></div>
+    ${Object.entries(t.tiers).map(([k, v]) => `<div class="bp-row"><b>${roman[k]}</b><div>${hlNum(v.desc)}</div></div>`).join('')}`;
+}
+function bookFlow(id){
+  const f = FLOW[id], lv = FLOW_LEVEL_DESC[id];
+  const cards = ['legend', 'rare', 'common'].map(r => {
+    const list = CARDS.filter(c => c.flows.includes(id) && c.rarity === r);
+    return `<h3 class="r-${r}" style="margin:16px 0 6px">${RARITY[r].name}卡（${RARITY[r].price} 金｜每張 +${RARITY[r].pts} 點｜最多 ${RARITY[r].max} 張）</h3>` + list.map(c => `
+      <div class="bp-card">${iconImg('card/' + c.id, 'bp-cimg')}<div><b>${esc(c.name)}</b>${c.flows.length > 1 ? `<small class="dim">（${c.flows.map(x => flowTag(x)).join('＋')}）</small>` : ''}
+        <div class="dim">${c.desc.map((d, k) => c.desc.length > 1 ? `第 ${k + 1} 張：${hlNum(d)}` : hlNum(d)).join('<br>')}</div></div></div>`).join('');
+  }).join('');
+  return `<div class="bp-head"><div class="bp-big">${iconImg('flow/' + id, 'pic') || '<span class="emo">📜</span>'}</div><div><h2 style="color:${f.color}">${esc(f.name)}</h2>
+      <div class="dim">累積流派點數提升流派等級，角色等級＝所有流派等級總和</div></div></div>
+    ${lv.map((d, k) => `<div class="bp-row">${lvTag(k + 1)}<small class="dim">${LEVEL_PTS[k]} 點</small><div>${hlNum(d)}</div></div>`).join('')}
+    ${cards}`;
+}
+document.querySelectorAll('.book-btn').forEach(b => b.onclick = () => openBook(b.dataset.book));
+$('bookTabs').addEventListener('click', e => { const b = e.target.closest('[data-book]'); if (b){ bookTab = b.dataset.book; bookSel = null; renderBook(); } });
+$('bookList').addEventListener('click', e => { const it = e.target.closest('[data-bid]'); if (it){ bookSel = it.dataset.bid; renderBook(); } });
+$('bookClose').onclick = () => $('bookOverlay').classList.add('hidden');
+
 function enterGame(state){
   for (const p of state.players){
     p.treasures = (p.treasures || []).filter(t => t && typeof t === 'object' && TREASURE[t.id]); // 舊版測試寶物移除
@@ -1225,14 +1327,9 @@ function enterGame(state){
   }
   if (!state.difficulty) state.difficulty = 'normal';
   G = state; RT = { phase: null, paused: false };
-  $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
+  showScreen('game');
   startRound();
 }
-$('btnStart').onclick = async () => {
-  if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
-  enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
-};
-$('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
 
 /* =====================================================================
    存檔（網頁版：存在這個瀏覽器的儲存空間，可匯出／匯入存檔檔案）
@@ -1282,8 +1379,21 @@ function updateMuteBtn(){}
 const UI_KEY = 'autoBattle.ui';
 let UI_SET = { scale: 1 };
 try { Object.assign(UI_SET, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); } catch (e) {}
+// 畫面固定在「舞台」裡，依視窗大小自動縮放（不會出現瀏覽器捲軸）；文字大小＝整體放大倍率
+const STAGE_MIN = { w: 1280, h: 760 };
+let STAGE_SCALE = 1;
+function fitStage(){
+  const st = $('stage'), k = UI_SET.scale || 1;
+  const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+  const lw = Math.max(STAGE_MIN.w, W / k), lh = Math.max(STAGE_MIN.h, H / k);
+  STAGE_SCALE = Math.min(W / lw, H / lh);
+  st.style.width = lw + 'px'; st.style.height = lh + 'px';
+  st.style.transform = `scale(${STAGE_SCALE})`;
+  st.style.left = (W - lw * STAGE_SCALE) / 2 + 'px'; st.style.top = (H - lh * STAGE_SCALE) / 2 + 'px';
+}
+window.addEventListener('resize', fitStage);
 function applyScale(){
-  document.body.style.zoom = UI_SET.scale;
+  fitStage();
   document.querySelectorAll('#scaleBtns [data-scale]').forEach(b => b.classList.toggle('primary', +b.dataset.scale === UI_SET.scale));
 }
 $('scaleBtns').addEventListener('click', e => { const b = e.target.closest('[data-scale]'); if (!b) return; UI_SET.scale = +b.dataset.scale; try { localStorage.setItem(UI_KEY, JSON.stringify(UI_SET)); } catch (err) {} applyScale(); });
@@ -1293,5 +1403,4 @@ window.addEventListener('beforeunload', e => { if (G && RT.phase !== 'over'){ e.
 
 applyBackgrounds();
 initAudioUI();
-renderLobby();
-AUDIO.bgm('lobby');
+showLobby();

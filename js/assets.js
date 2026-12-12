@@ -41,9 +41,10 @@ function applyBackgrounds(){
   const set = (el, base) => { const u = ASSETS.img(base); if (el && u) el.style.backgroundImage = `linear-gradient(rgba(10,12,18,.55),rgba(10,12,18,.55)), url("${u}")`; };
   applyUiIcons();
   set(document.getElementById('lobby'), 'bg/lobby');
+  { const u = ASSETS.img('bg/lobby'); const t = document.getElementById('title'); if (t && u) t.style.backgroundImage = `linear-gradient(90deg, rgba(10,12,18,.65), rgba(10,12,18,.15) 35%, rgba(10,12,18,.15) 65%, rgba(10,12,18,.7)), url("${u}")`; }
   if (!ASSETS.list('bg/arena_').length) set(document.getElementById('game'), 'bg/prep');   // 舊的整頁背景（沒有場地背景時才用）
   const logo = ASSETS.img('ui/logo');
-  if (logo){ const h = document.querySelector('#lobby h1'); if (h) h.innerHTML = `<img src="${logo}" alt="自走卡牌對戰" style="max-height:140px">`; }
+  if (logo){ const h = document.querySelector('#title h1'); if (h) h.innerHTML = `<img src="${logo}" alt="自走卡牌對戰" style="max-height:140px">`; }
 }
 
 // 對戰場地背景：整備與戰鬥共用。assets/img/bg/arena_01、arena_02…，每局隨機選一張（存在 G.arenaBg）
