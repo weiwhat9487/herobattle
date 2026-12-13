@@ -199,8 +199,8 @@ function dealDamage(b, src, tgt, amt, kind, o = {}){
   emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
   checkThresholds(b, tgt);
   // 角色被動
-  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 7, { noTrigger: true });
-  if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.25), { noTrigger: true });
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.40)) heal(b, tgt, tgt.s.level + 7, { noTrigger: true });
+  if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.30), { noTrigger: true });
   if (!o.noTrigger){
     if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
     if (src){
@@ -269,14 +269,14 @@ function castSkill(b, f, o){
   const D = v => dealDamage(b, f, o, v * m, 'skill');
   switch (f.charId){
     case 'blade': D(120 + curAtk(f, t) * 4); break;
-    case 'mage': D((200 + f.s.level * 15) * (1 + Math.min(f.casts, 5) * 0.5)); break;
+    case 'mage': D((250 + f.s.level * 20) * (1 + Math.min(f.casts, 5) * 0.5)); break;
     case 'strong': D(190 + (f.s.level + o.s.level) * 20); break;
     case 'panda': heal(b, f, 250 * m); D(230); break;
     case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
     case 'hammer': D(150 + f.maxHp * 0.10); break;
     case 'evil': D((curDodge(f, t) + curCrit(f, t)) * 4); break;
     case 'tiger': D(190); f.buff.atk += 5; break;
-    case 'frank': heal(b, f, 150 * m); applyPoison(b, f, o, 100 * m); break;
+    case 'frank': heal(b, f, 150 * m); applyPoison(b, f, o, 150 * m); break;
     case 'breaker': D(200 + Math.max(0, curDodge(f, t) - curDodge(o, t)) * 4); break;
   }
   if (f.charId === 'tiger'){ addTmp(f, t, 'asPct', 30, 3); addTmp(f, t, 'noAsCap', 1, 3); } // 白虎騎士天生：持續時間內攻速可突破上限
