@@ -4,9 +4,9 @@
   python3 tools/simulate.py tiers 300     4 位高階＋4 位初階混戰，以及 3 種等級混戰，比較名次
   python3 tools/simulate.py diff 200      各難度下，座位 0 由中階 AI 代打的平均名次
   python3 tools/simulate.py force 200 vip  8 位高階，座位 0 三個階段的寶物固定選指定寶物（和一般高階比較）
-  python3 tools/simulate.py forcechars 200 vip  同上，但座位 0 依序用每個角色各跑 N 局（寶物 ID 填 none＝一般選法）
+  python3 tools/simulate.py forcechars 200 vip  同上，但座位 0 依序用每個角色各跑 N 局（寶物 ID 填 none＝一般選法、random＝隨機選；最後加 rec＝主流派固定為推薦流派）
 """
-import asyncio, json, sys, os, statistics as st
+import json, asyncio, json, sys, os, statistics as st
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'tiers'
@@ -14,7 +14,28 @@ N = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 HARNESS = r'''
 renderSettle = () => {}; renderAll = () => {}; toast = () => {};
 // tiers: 8 個座位的 AI 等級；chars: 8 個角色（null＝依規則分配）
-window.FORCE_T = null; // 座位 0 固定選的寶物 ID
+window.FORCE_T = null;   // 座位 0 固定選的寶物 ID；'random'＝從該階段寶物池平均隨機
+window.FORCE_REC = false; // 座位 0 的主流派一定是角色推薦流派之一
+const _decideFlows = decideFlows;
+decideFlows = function(p){
+  _decideFlows(p);
+  if (!FORCE_REC || p !== G.players[0] || !p.ai) return;
+  const sug = charFlows(p), ai = p.ai;
+  if (!sug.includes(ai.main)){
+    const best = sug.slice().sort((a, b) => flowPoints(p, b) - flowPoints(p, a))[0];
+    if (ai.sub === best) ai.sub = ai.main;
+    ai.main = best;
+  }
+};
+// 座位 0 有猴子魔法時：每回合整備一開始就用（AI 本身不會用主動寶物）
+const _npcTurn = npcTurn;
+npcTurn = function(p){
+  if (p === G.players[0] && FORCE_T){
+    const i = p.treasures.findIndex(t => t.id === 'monkey' && t.uses < tInfo(t).max);
+    if (i >= 0){ RT.phase = 'prep'; RT.timeLeft = 99; RT.shopBusy = 0; useTreasure(p, i); p.shopSpecial = true; RT.phase = null; }
+  }
+  _npcTurn(p);
+};
 window.simGame = function(tiers, chars, difficulty){
   if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); G.players[0].gold = CONFIG.startGold; }
   else {
@@ -25,7 +46,7 @@ window.simGame = function(tiers, chars, difficulty){
   G.players[0].isHuman = false; RT = { phase: null };
   while (true){
     const tier = CONFIG.pickRounds[G.round];
-    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, (FORCE_T && p === G.players[0] && TREASURE[FORCE_T].tiers[tier]) ? FORCE_T : npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
+    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, (FORCE_T === 'random' && p === G.players[0]) ? pick(pool).id : (FORCE_T && FORCE_T !== 'random' && p === G.players[0] && TREASURE[FORCE_T].tiers[tier]) ? FORCE_T : npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
     for (const p of G.players) if (p.alive) roundStartTreasures(p);
     for (const p of G.players) if (p.alive) npcTurn(p);
     RT.matches = makePairs().map(([a, b]) => ({ a, b, result: simulateInstant(a, b) }));
@@ -34,7 +55,7 @@ window.simGame = function(tiers, chars, difficulty){
     if (alive.length <= 1){ alive.forEach(p => { p.rank = 1; p.elimRound = G.round; }); break; }
     G.round++; if (G.round > 300) break;
   }
-  return G.players.map(p => ({ tier: p.ai.tier, persona: p.ai.persona, char: CHAR[p.charId].name, rank: p.rank, survived: p.elimRound, level: charLevel(p), len: G.round }));
+  return G.players.map(p => ({ tier: p.ai.tier, persona: p.ai.persona, char: CHAR[p.charId].name, rank: p.rank, survived: p.elimRound, level: charLevel(p), len: G.round, main: p.ai.main, rec: charFlows(p).includes(p.ai.main), treasures: p.treasures.map(t => t.id + t.tier) }));
 };
 0;
 '''
@@ -81,6 +102,7 @@ async def main():
         elif MODE == 'forcechars':
             tid = sys.argv[3] if len(sys.argv) > 3 else 'vip'
             await pg.evaluate('FORCE_T = null' if tid == 'none' else f'FORCE_T = "{tid}"')
+            if 'rec' in sys.argv[4:]: await pg.evaluate('FORCE_REC = true')
             all8 = '["high","high","high","high","high","high","high","high"]'
             chars = await pg.evaluate('CHARACTERS.map(c=>c.id)')
             rows = []
@@ -91,7 +113,16 @@ async def main():
             print('次數（第1名／前3名／第7-8名）：')
             for c in sorted({r['char'] for r in rows}):
                 rs = [r for r in rows if r['char'] == c]
-                print(f"  {c}: {sum(r['rank']==1 for r in rs)} / {sum(r['rank']<=3 for r in rs)} / {sum(r['rank']>=7 for r in rs)}")
+                print(f"  {c}: {sum(r['rank']==1 for r in rs)} / {sum(r['rank']<=3 for r in rs)} / {sum(r['rank']>=7 for r in rs)}　主流派為推薦流派 {sum(r['rec'] for r in rs)}/{len(rs)}")
+            if 'rec' in sys.argv[4:] or tid == 'random':
+                import collections
+                tr = collections.defaultdict(list)
+                for r in rows:
+                    for t in r['treasures']: tr[t].append(r['rank'])
+                print('寶物（持有者平均名次，取樣 ≥ 30 次）：')
+                for t, rs in sorted(tr.items(), key=lambda x: st.mean(x[1])):
+                    if len(rs) >= 30: print(f"  {t:<12}{len(rs):>5} 次  平均名次 {st.mean(rs):.2f}")
+            json.dump(rows, open('/tmp/forcechars_rows.json', 'w'), ensure_ascii=False)
         elif MODE == 'diff':
             for d, name in [('easy', '簡單'), ('normal', '中等'), ('hard', '困難')]:
                 rows = [g[0] for g in await run(pg, f'simGame(["mid"],null,"{d}")', N)]
