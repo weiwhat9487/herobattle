@@ -4,6 +4,7 @@
   python3 tools/simulate.py tiers 300     4 位高階＋4 位初階混戰，以及 3 種等級混戰，比較名次
   python3 tools/simulate.py diff 200      各難度下，座位 0 由中階 AI 代打的平均名次
   python3 tools/simulate.py force 200 vip  8 位高階，座位 0 三個階段的寶物固定選指定寶物（和一般高階比較）
+  python3 tools/simulate.py forcechars 200 vip  同上，但座位 0 依序用每個角色各跑 N 局（寶物 ID 填 none＝一般選法）
 """
 import asyncio, json, sys, os, statistics as st
 from playwright.async_api import async_playwright
@@ -77,6 +78,20 @@ async def main():
             summary(forced + base, 'k')
             print('座位 0 名次分布（固定）：', [sum(r['rank'] == k for r in forced) for k in range(1, 9)])
             print('座位 0 名次分布（一般）：', [sum(r['rank'] == k for r in base) for k in range(1, 9)])
+        elif MODE == 'forcechars':
+            tid = sys.argv[3] if len(sys.argv) > 3 else 'vip'
+            await pg.evaluate('FORCE_T = null' if tid == 'none' else f'FORCE_T = "{tid}"')
+            all8 = '["high","high","high","high","high","high","high","high"]'
+            chars = await pg.evaluate('CHARACTERS.map(c=>c.id)')
+            rows = []
+            for c in chars:
+                rows += [g[0] for g in await run(pg, f'simGame({all8},["{c}"])', N)]
+            print(f'【8 位高階，座位 0 寶物：{tid}】')
+            summary(rows, 'char')
+            print('次數（第1名／前3名／第7-8名）：')
+            for c in sorted({r['char'] for r in rows}):
+                rs = [r for r in rows if r['char'] == c]
+                print(f"  {c}: {sum(r['rank']==1 for r in rs)} / {sum(r['rank']<=3 for r in rs)} / {sum(r['rank']>=7 for r in rs)}")
         elif MODE == 'diff':
             for d, name in [('easy', '簡單'), ('normal', '中等'), ('hard', '困難')]:
                 rows = [g[0] for g in await run(pg, f'simGame(["mid"],null,"{d}")', N)]
