@@ -3,6 +3,7 @@
   python3 tools/simulate.py chars 100     每個角色跑 100 場（座位 0 用指定等級 AI，預設中階）
   python3 tools/simulate.py tiers 300     4 位高階＋4 位初階混戰，以及 3 種等級混戰，比較名次
   python3 tools/simulate.py diff 200      各難度下，座位 0 由中階 AI 代打的平均名次
+  python3 tools/simulate.py force 200 vip  8 位高階，座位 0 三個階段的寶物固定選指定寶物（和一般高階比較）
 """
 import asyncio, json, sys, os, statistics as st
 from playwright.async_api import async_playwright
@@ -12,6 +13,7 @@ N = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 HARNESS = r'''
 renderSettle = () => {}; renderAll = () => {}; toast = () => {};
 // tiers: 8 個座位的 AI 等級；chars: 8 個角色（null＝依規則分配）
+window.FORCE_T = null; // 座位 0 固定選的寶物 ID
 window.simGame = function(tiers, chars, difficulty){
   if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); G.players[0].gold = CONFIG.startGold; }
   else {
@@ -22,7 +24,7 @@ window.simGame = function(tiers, chars, difficulty){
   G.players[0].isHuman = false; RT = { phase: null };
   while (true){
     const tier = CONFIG.pickRounds[G.round];
-    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
+    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, (FORCE_T && p === G.players[0] && TREASURE[FORCE_T].tiers[tier]) ? FORCE_T : npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
     for (const p of G.players) if (p.alive) roundStartTreasures(p);
     for (const p of G.players) if (p.alive) npcTurn(p);
     RT.matches = makePairs().map(([a, b]) => ({ a, b, result: simulateInstant(a, b) }));
@@ -65,6 +67,16 @@ async def main():
             print('\n【4 位中階＋4 位初階】'); summary(rows, 'tier')
             rows = [r for g in await run(pg, 'simGame(["high","high","high","high","mid","mid","mid","mid"])', N) for r in g]
             print('\n【4 位高階＋4 位中階】'); summary(rows, 'tier')
+        elif MODE == 'force':
+            tid = sys.argv[3] if len(sys.argv) > 3 else 'vip'
+            all8 = '["high","high","high","high","high","high","high","high"]'
+            await pg.evaluate(f'FORCE_T = "{tid}"')
+            forced = [dict(g[0], k=f'固定{tid}') for g in await run(pg, f'simGame({all8})', N)]
+            await pg.evaluate('FORCE_T = null')
+            base = [dict(g[0], k='一般高階') for g in await run(pg, f'simGame({all8})', N)]
+            summary(forced + base, 'k')
+            print('座位 0 名次分布（固定）：', [sum(r['rank'] == k for r in forced) for k in range(1, 9)])
+            print('座位 0 名次分布（一般）：', [sum(r['rank'] == k for r in base) for k in range(1, 9)])
         elif MODE == 'diff':
             for d, name in [('easy', '簡單'), ('normal', '中等'), ('hard', '困難')]:
                 rows = [g[0] for g in await run(pg, f'simGame(["mid"],null,"{d}")', N)]
