@@ -30,5 +30,9 @@
  ],
  "ui_06": [
   "streak"
+ ],
+ "cursor": [
+  "cursor_arrow",
+  "cursor_hand"
  ]
 }

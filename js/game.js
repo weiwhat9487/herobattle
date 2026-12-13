@@ -417,30 +417,30 @@ function startPick(){
   RT.pick = { tier, pool, options: first.map(t => t.id), rerolled: [false, false, false], seen: new Set(first.map(t => t.id)) };
   // NPC 也選寶物
   for (const p of G.players) if (!p.isHuman && p.alive) { acquireTreasure(p, npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); }
-  $('pickTitle').textContent = `選取寶物（${['', '初階', '中階', '高階'][tier]}）`;
+  $('pickTitle').textContent = `選取寶物　${['', '初階', '中階', '高階'][tier]}`;
   renderPick(); $('pickOverlay').classList.remove('hidden');
   renderAll();
 }
 function renderPick(){
   const P = RT.pick;
   $('pickRow').innerHTML = P.options.map((id, i) => { const t = TREASURE[id]; return `
-    <div class="pick-card t${P.tier}">
-      ${iconImg('treasure/' + id, 'pick-ico')}<div class="nm">${esc(t.name)}</div><div class="ds">${esc(t.tiers[P.tier].desc)}</div>
-      <button class="primary" data-pick="${i}">選擇</button>
-      <button data-reroll="${i}" ${P.rerolled[i] ? 'disabled' : ''}>🔄 重新選擇${P.rerolled[i] ? '（已使用）' : ''}</button>
+    <div class="pick-col">
+      <div class="pick-card wood-panel t${P.tier}" data-pick="${i}">
+        ${iconImg('treasure/' + id, 'pick-ico')}<div class="nm px">${esc(t.name)}</div><div class="ds">${esc(t.tiers[P.tier].desc)}</div>
+      </div>
+      <button class="pick-reroll wood-panel" data-reroll="${i}" ${P.rerolled[i] ? 'disabled' : ''}>${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${P.rerolled[i] ? '已重新選擇' : '重新選擇'}</span></button>
     </div>`; }).join('');
 }
 $('pickRow').addEventListener('click', e => {
   if (RT.phase !== 'pick') return;
   const pb = e.target.closest('[data-pick]'), rb = e.target.closest('[data-reroll]');
-  if (pb) choosePick(+pb.dataset.pick);
-  else if (rb){
+  if (rb){
     const i = +rb.dataset.reroll, P = RT.pick;
     if (P.rerolled[i]) return;
     const left = P.pool.filter(t => !P.seen.has(t.id)); // 同一次選取不會出現重複寶物
     if (!left.length){ toast('沒有其他寶物可以選了'); return; }
     const t = pick(left); P.options[i] = t.id; P.seen.add(t.id); P.rerolled[i] = true; renderPick(); AUDIO.sfx('reroll');
-  }
+  } else if (pb) choosePick(+pb.dataset.pick);
 });
 function choosePick(i){
   AUDIO.sfx('pick_treasure');
@@ -924,7 +924,7 @@ requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
 
 function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.paused ? 'pause' : 'resume'); updatePauseBtns(); renderShop(); }
-function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic} 繼續倒數` : `${ic} 暫停`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
+function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic}<span class="px"> 繼續倒數</span>` : `${ic}<span class="px"> 暫停</span>`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
 $('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
@@ -1000,7 +1000,7 @@ function renderLeft(){
     const pts = flowPoints(p, f.id), lv = flowLevel(p, f.id);
     const next = LEVEL_PTS[lv], prev = lv ? LEVEL_PTS[lv - 1] : 0;
     const lvDesc = FLOW_LEVEL_DESC[f.id];
-    const cardsHtml = CARDS.filter(c => c.flows.includes(f.id) && p.cards[c.id]).map(c =>
+    const cardsHtml = CARDS.filter(c => c.flows.includes(f.id) && p.cards[c.id]).sort((a, b) => p.cards[b.id] - p.cards[a.id]).map(c =>
       `<span class="r-${c.rarity}">【${RARITY[c.rarity].name}】${esc(c.name)}</span> ×${p.cards[c.id]}：${hlNum(c.desc[Math.min(p.cards[c.id], c.desc.length) - 1])}`).join('<br>');
     const tip = `${flowTag(f.id)}　${lvTag(lv)}｜${pts} 點<br>`
       + (lv ? `目前效果：${hlNum(lvDesc[lv - 1])}<br>` : '') + (next ? `下一級（${next} 點）：${hlNum(lvDesc[lv])}<br>` : '已達最高等級<br>')
@@ -1158,7 +1158,7 @@ function renderOpps(){
   const list = G.players.filter(p => !p.isHuman).sort((a, b) => (b.alive - a.alive) || (b.life - a.life));
   $('oppList').innerHTML = list.map(p => {
     const c = CHAR[p.charId];
-    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${sortedFlows(p).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
+    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" data-tip-cls="big" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${sortedFlows(p).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
       <div class="opp-row">${charPic(p.charId, 'avatar', 'opp-ava')}
         <div class="opp-mid"><div class="opp-name">${esc(p.name)}</div><div class="opp-sub">${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</div>${RT.opponentId === p.id ? '<div class="loss opp-cur">本回合對手</div>' : ''}</div>
         <div class="opp-lv">Lv<b>${charLevel(p)}</b></div></div>

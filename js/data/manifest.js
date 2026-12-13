@@ -240,6 +240,8 @@ window.ASSET_MANIFEST = [
  "img/ui/btn_random.png",
  "img/ui/btn_refresh.png",
  "img/ui/btn_unlock.png",
+ "img/ui/cursor_arrow.png",
+ "img/ui/cursor_hand.png",
  "img/ui/defeat.png",
  "img/ui/dmg.png",
  "img/ui/fast.png",
