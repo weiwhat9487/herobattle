@@ -799,3 +799,5 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 #pickOverlay .modal.pick-board { padding: 0 8px 8px; }
 #pickOverlay #pickTitle { font-size: 64px; line-height: 72px; margin: -40px auto 14px; padding: 4px 48px 0; }
 #pickOverlay .pick-tools { top: 8px; right: 4px; }
+/* 圖鑑寶物頁：「Ⅰ（初階）」固定一行，不被說明擠成兩行 */
+.book-page .bp-row > b.bp-tier, .bp-row > b.bp-tier { flex: none; white-space: nowrap; min-width: 0; width: 5.4em; }

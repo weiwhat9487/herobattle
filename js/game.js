@@ -1376,7 +1376,7 @@ function bookTreasure(id){
   const t = TREASURE[id], roman = ['', 'Ⅰ（初階）', 'Ⅱ（中階）', 'Ⅲ（高階）'];
   return `<div class="bp-head"><div class="bp-big">${iconImg('treasure/' + id, 'pic') || '<span class="emo">🎁</span>'}</div><div><h2>${esc(t.name)}</h2>
       <div class="dim">出現在：${Object.keys(t.tiers).map(k => ['', '第 1 回合', '第 6 回合', '第 11 回合'][k]).join('、')} 的寶物選取${t.active ? '｜<b>主動寶物</b>（點擊使用）' : ''}</div></div></div>
-    ${Object.entries(t.tiers).map(([k, v]) => `<div class="bp-row"><b>${roman[k]}</b><div>${hlNum(v.desc)}</div></div>`).join('')}`;
+    ${Object.entries(t.tiers).map(([k, v]) => `<div class="bp-row"><b class="bp-tier">${roman[k]}</b><div>${hlNum(v.desc)}</div></div>`).join('')}`;
 }
 function bookFlow(id){
   const f = FLOW[id], lv = FLOW_LEVEL_DESC[id];
