@@ -992,7 +992,8 @@ function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.pau
 function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic}<span class="px"> 繼續倒數</span>` : `${ic}<span class="px"> 暫停</span>`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
-$('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; startBattle(); } };
+// 快進：直接開始戰鬥；暫停中按快進也會解除暫停（戰鬥不會停在暫停狀態）
+$('btnFast').onclick = () => { if (RT.phase === 'prep'){ RT.shopLocked = false; if (RT.paused){ RT.paused = false; updatePauseBtns(); } startBattle(); } };
 // 設定視窗：音量、文字大小、退出遊戲（遊戲中開啟會自動暫停）
 function openSettings(){
   if (G){ RT.pauseBeforeSettings = RT.paused; RT.paused = true; updatePauseBtns(); }
