@@ -22,8 +22,12 @@ const CHAR_SYNERGY = {
 // 重新測量：python3 tools/simulate.py treasures
 const TREASURE_VALUE = {"amulet2": 1.11, "amulet3": 1.04, "potion3": 0.96, "gift1": 0.95, "bloodgem1": 0.93, "gift3": 0.9, "chainmail3": 0.86, "bloodgem2": 0.85, "gift2": 0.85, "deposit1": 0.81, "loser2": 0.77, "loser1": 0.71, "bundle2": 0.68, "shield3": 0.66, "farmer3": 0.61, "chest2": 0.6, "bloodgem3": 0.58, "deposit3": 0.55, "deposit2": 0.51, "chest1": 0.48, "chainmail2": 0.42, "bundle1": 0.4, "bounty1": 0.39, "bundle3": 0.38, "potion2": 0.38, "bonus3": 0.38, "sword1": 0.36, "shield2": 0.31, "sword2": 0.31, "farmer1": 0.23, "chest3": 0.22, "sword3": 0.21, "bonus2": 0.11, "farmer2": 0.09, "bounty3": 0.08, "bounty2": 0.02, "regular1": -0.06, "plate3": -0.1, "regular3": -0.14, "chainmail1": -0.15, "healgem2": -0.18, "coupon3": -0.18, "shelf3": -0.2, "vip3": -0.26, "coupon2": -0.26, "healgem3": -0.35, "coupon1": -0.38, "shelf1": -0.47, "vip1": -0.48, "shelf2": -0.49, "vip2": -0.52, "regular2": -0.58, "plate2": -0.65, "reaper1": -1.17};
 // 中階不選的寶物（模擬中持有者平均名次明顯偏差）
-const MID_AVOID_T = ['reaper', 'plate', 'regular', 'vip', 'shelf', 'coupon', 'healgem'];
-const ECON_T = ['deposit', 'chest', 'vip', 'coupon', 'gift', 'farmer', 'sword', 'bundle', 'regular', 'bonus', 'loser', 'bounty'];
+// NPC 不選的寶物
+const NPC_NEVER_T = ['blackcard', 'loyalty', 'monkey', 'dca'];
+// 新寶物的價值（依 2026-12-13 模擬：三階段固定選該寶物 vs 一般高階的平均名次差估算）
+Object.assign(TREASURE_VALUE, { dice1: 0.6, dice2: 0.6, dice3: 0.45, paradise2: 0.5, paradise3: 0.45, vampire1: 0.05, vampire2: 0.15, vampire3: 0.25, thief1: 0.15, thief2: 0.15, thief3: 0.1, bitter1: -0.2, bitter2: -0.2, bitter3: -0.25 });
+const MID_AVOID_T = ['bitter', 'reaper', 'plate', 'regular', 'vip', 'shelf', 'coupon', 'healgem'];
+const ECON_T = ['dice', 'thief', 'deposit', 'chest', 'vip', 'coupon', 'gift', 'farmer', 'sword', 'bundle', 'regular', 'bonus', 'loser', 'bounty'];
 const DEF_T = ['potion', 'shield', 'chainmail', 'amulet', 'healgem'];
 
 const charFlows = p => FLOWS.filter(f => CHAR[p.charId].flow.includes(f.name)).map(f => f.id);
@@ -40,7 +44,7 @@ function assignNpcCharacters(playerChar){
 /* ---------- 選寶物 ---------- */
 function npcPickTreasure(p, pool, tier){
   const ai = p.ai || newAI('mid');
-  let opts = pool.filter(t => t.id !== 'blackcard');            // NPC 不選黑卡直達
+  let opts = pool.filter(t => !NPC_NEVER_T.includes(t.id));      // NPC 不選的寶物
   if (ai.tier === 'mid'){                                        // 中階避開實測偏弱的寶物
     const f = opts.filter(t => !MID_AVOID_T.includes(t.id)); if (f.length) opts = f;
   }
@@ -85,7 +89,7 @@ function npcPickBonus(p){
 function npcBuy(p, i){
   const e = p.shop[i]; if (!entryBuyable(p, e)) return false;
   const cost = cardPrice(p, e.id); if (p.gold < cost) return false;
-  addGold(p, -cost); p.rs.buys = (p.rs.buys || 0) + 1; gainCard(p, e.id, e.temp);
+  addGold(p, -cost); p.rs.buys = (p.rs.buys || 0) + 1; gainCard(p, e.id, e.temp, 'buy');
   p.shop = makeShop(p); return true;
 }
 function npcRefresh(p){
@@ -95,8 +99,8 @@ function npcRefresh(p){
 }
 function npcPlate(p){
   const t = p.treasures.find(t => t.id === 'plate' && t.uses < tInfo(t).max); if (!t || p.gold < tInfo(t).v) return false;
-  addGold(p, -tInfo(t).v); t.uses++;
-  for (const e of p.shop) if (entryBuyable(p, e)){ gainCard(p, e.id, e.temp); tAdd(t, 'cards', 1); }
+  addGold(p, -tInfo(t).v); t.uses++; p.rs.buys = (p.rs.buys || 0) + 1;
+  for (const e of p.shop) if (entryBuyable(p, e)){ gainCard(p, e.id, e.temp, 'buy'); tAdd(t, 'cards', 1); }
   p.shop = makeShop(p); return true;
 }
 function npcAmulet(p, reserve){

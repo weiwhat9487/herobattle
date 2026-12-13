@@ -32,5 +32,17 @@
  "treasure_06": [
   "bonus",
   "plate"
+ ],
+ "treasure_07": [
+  "loyalty",
+  "monkey",
+  "vampire",
+  "paradise"
+ ],
+ "treasure_08": [
+  "dice",
+  "bitter",
+  "thief",
+  "dca"
  ]
 }

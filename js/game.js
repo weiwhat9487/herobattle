@@ -465,7 +465,51 @@ function acquireTreasure(p, id, tier){
     case 'coupon': p.freeRefresh = (p.freeRefresh || 0) + v.v; tAdd(t, 'refresh', v.v); break;
     case 'reaper': addGold(p, v.v); tAdd(t, 'gold', v.v); p.life = 1; p.maxLife = 7; break;
     case 'gift': for (let k = 0; k < v.v; k++){ const e = drawSlot(p); if (!e) break; gainCard(p, e.id); tAdd(t, 'cards', 1); } break;
+    case 'dice': { const g = Math.floor(rand() * (v.v + 1)); addGold(p, g); tAdd(t, 'gold', g); if (p.isHuman) toast(`🎲 大質變：獲得 ${g} 金幣！`, 2200); break; }
+    case 'thief': t.left = v.n; t.losses = 0; break;
+    case 'paradise': t.done = []; for (const f of FLOWS) if (flowLevel(p, f.id) >= v.lv) paradiseHeal(p, t, f.id); break;
   }
+}
+// 親熱天堂：每個流派只觸發一次
+function paradiseHeal(p, t, f){
+  t.done = t.done || [];
+  if (t.done.includes(f)) return;
+  t.done.push(f); const h = healLife(p, tInfo(t).v); tAdd(t, 'heal', h); tAdd(t, 'trig', 1);
+  if (p.isHuman) toast(`💗 親熱天堂：${FLOW[f].name}達到 Lv${tInfo(t).lv}，回復 ${h} 點生命`, 2000);
+}
+// 從公共卡池抽 1 張該流派的普通卡（寶物獎勵用）；沒有可拿的就不給
+function rewardCommon(p, flows){
+  const ids = CARDS.filter(c => c.rarity === 'common' && c.flows.some(f => flows.includes(f)) && cardAvail(p, c.id)).map(c => c.id);
+  if (!ids.length) return null;
+  const id = weightedCard(ids); gainCard(p, id, false, 'reward'); return id;
+}
+// 品牌忠誠：連續獲得的卡都包含同一個流派（取交集），達到張數就獎勵；獎勵的卡不算在連續裡
+function loyaltyCheck(p, id){
+  for (const t of owned(p, 'loyalty')){
+    const fl = CARD[id].flows, cur = (t.chain || []).filter(f => fl.includes(f));
+    if (t.n && cur.length){ t.chain = cur; t.n++; } else { t.chain = fl.slice(); t.n = 1; }
+    if (t.n >= tInfo(t).v){
+      const f = pick(t.chain), got = rewardCommon(p, [f]);
+      t.chain = []; t.n = 0;
+      if (got){ tAdd(t, 'cards', 1); if (p.isHuman) toast(`🎫 品牌忠誠：獲得 ${CARD[got].name}`, 2000); }
+    }
+  }
+}
+// 苦盡甘來：購買稀有卡時觸發
+function bitterCheck(p, id){
+  if (CARD[id].rarity !== 'rare') return;
+  for (const t of owned(p, 'bitter')){
+    if ((t.uses || 0) >= tInfo(t).v) continue;
+    const got = rewardCommon(p, [pick(CARD[id].flows)]);
+    if (got){ t.uses = (t.uses || 0) + 1; tAdd(t, 'cards', 1); if (p.isHuman) toast(`🍊 苦盡甘來：獲得 ${CARD[got].name}`, 2000); }
+  }
+}
+// 猴子魔法：商店刷新，並隨機出現 3 張稀有卡（剩下的格子照一般方式抽）
+function monkeyShop(p){
+  const ex = new Set(), shop = [];
+  const rares = shuffle(CARDS.filter(c => c.rarity === 'rare' && cardAvail(p, c.id)).map(c => c.id));
+  for (const id of rares.slice(0, 3)){ shop.push({ id }); ex.add(id); }
+  return fillShop(p, shop);
 }
 function roundStartTreasures(p){
   p.rs = { refresh: 0, buys: 0, healGem: 0, vipUsed: 0 };
@@ -476,7 +520,7 @@ function refreshPrice(p){ return vipFreeLeft(p) > 0 ? { cost: 0, by: 'vip' } : p
 function buyDiscount(p){ return (p.rs.buys || 0) === 2 ? owned(p, 'bundle').reduce((s, t) => s + tInfo(t).v, 0) : 0; }
 function shopSlots(p){ return 3 + owned(p, 'shelf').length; }
 // 獲得流派卡（購買、隨機、禮包、大盤子都走這裡），處理農夫、升級獎勵與升級商店
-function gainCard(p, id, temp){
+function gainCard(p, id, temp, src){
   const c = CARD[id];
   const lvBefore = charLevel(p), isNew = !p.cards[id];
   const fBefore = Object.fromEntries(c.flows.map(f => [f, flowLevel(p, f)]));
@@ -493,6 +537,8 @@ function gainCard(p, id, temp){
     for (const t of owned(p, 'bonus')){ addGold(p, tInfo(t).v * up); tAdd(t, 'gold', tInfo(t).v * up); }
   }
   for (const f of c.flows){ const la = flowLevel(p, f); for (let L = fBefore[f] + 1; L <= la; L++) onFlowLevelUp(p, f, L); }
+  if (src !== 'reward') loyaltyCheck(p, id);       // 寶物獎勵的卡不算在品牌忠誠的連續張數裡
+  if (src === 'buy') bitterCheck(p, id);
 }
 function afterRefresh(p){
   p.rs.refresh = (p.rs.refresh || 0) + 1;
@@ -511,10 +557,16 @@ function useTreasure(p, idx){
     if (t.uses >= v.max || p.gold < v.v || p.life >= p.maxLife) return false;
     addGold(p, -v.v); tAdd(t, 'heal', healLife(p, v.heal)); t.uses++; return true;
   }
+  if (t.id === 'monkey'){
+    if (RT.phase !== 'prep' || t.uses >= v.max || RT.timeLeft <= CONFIG.shopLockLast || RT.shopBusy > 0) return false;
+    t.uses++; tAdd(t, 'used', 1);
+    p.shopLocked = false; p.shopSpecial = false;   // 不算手動刷新（治癒寶石不計）
+    RT.shopBusy = CONFIG.shopRefreshAnim; p.shop = monkeyShop(p); return true;
+  }
   if (t.id === 'plate'){
     if (RT.phase !== 'prep' || t.uses >= v.max || p.gold < v.v || RT.timeLeft <= CONFIG.shopLockLast || RT.shopBusy > 0) return false;
-    addGold(p, -v.v); t.uses++;
-    for (const e of p.shop) if (entryBuyable(p, e)){ gainCard(p, e.id, e.temp); tAdd(t, 'cards', 1); }
+    addGold(p, -v.v); t.uses++; p.rs.buys = (p.rs.buys || 0) + 1;   // 大盤子也算有購買（定期定額）
+    for (const e of p.shop) if (entryBuyable(p, e)){ gainCard(p, e.id, e.temp, 'buy'); tAdd(t, 'cards', 1); }
     RT.shopBusy = CONFIG.shopRefreshAnim; p.shop = makeShop(p); return true;
   }
   return false;
@@ -600,6 +652,7 @@ function makeShop(p){
 // 流派升級時排入特殊商店
 function onFlowLevelUp(p, f, L){
   if (p.isHuman) AUDIO.sfx('flow_levelup');
+  for (const t of owned(p, 'paradise')) if (L === tInfo(t).lv) paradiseHeal(p, t, f);
   p.shopQueue = p.shopQueue || [];
   if (L === 3 && owned(p, 'blackcard').length && !hasLegend(p, f)){ p.shopQueue.push({ type: 'legend', flow: f, temp: true }); owned(p, 'blackcard').forEach(t => tAdd(t, 'trig', 1)); } // 黑卡直達
   if (L === 2 || L === 3) p.shopQueue.push({ type: 'rare', flow: f });
@@ -617,22 +670,23 @@ function shopAction(kind, idx){
     const cost = cardPrice(p, e.id);
     if (p.gold < cost) return;
     if (buyDiscount(p)) owned(p, 'bundle').forEach(t => tAdd(t, 'gold', Math.min(tInfo(t).v, RARITY[CARD[e.id].rarity].price)));
-    addGold(p, -cost); p.rs.buys++; gainCard(p, e.id, e.temp); AUDIO.sfx(CARD[e.id].rarity === 'common' ? 'buy_card' : 'buy_rare');
+    addGold(p, -cost); p.rs.buys++; gainCard(p, e.id, e.temp, 'buy'); AUDIO.sfx(CARD[e.id].rarity === 'common' ? 'buy_card' : 'buy_rare');
     toast(`獲得：${CARD[e.id].name}（${RARITY[CARD[e.id].rarity].name}）`, 1500);
   } else if (kind === 'random'){
     const ids = CARDS.filter(c => c.rarity === 'common' && cardAvail(p, c.id)).map(c => c.id); // 只會抽到普通卡
     const cost = Math.max(0, CONFIG.randomCost - buyDiscount(p));
     if (p.gold < cost || !ids.length) return;
     if (buyDiscount(p)) owned(p, 'bundle').forEach(t => tAdd(t, 'gold', Math.min(tInfo(t).v, CONFIG.randomCost)));
-    addGold(p, -cost); p.rs.buys++; const id = weightedCard(ids); gainCard(p, id); AUDIO.sfx('buy_card');
+    addGold(p, -cost); p.rs.buys++; const id = weightedCard(ids); gainCard(p, id, false, 'buy'); AUDIO.sfx('buy_card');
     toast(`隨機獲得：${CARD[id].name}`, 1500);
   } else if (kind === 'refresh'){
     const pr = refreshPrice(p);
     if (p.gold < pr.cost) return;
     if (pr.by === 'vip') p.rs.vipUsed++; else if (pr.by === 'coupon') p.freeRefresh--; else addGold(p, -pr.cost);
     afterRefresh(p); AUDIO.sfx('refresh');
-  } else if (kind === 'plate'){
+  } else if (kind === 'plate' || kind === 'monkey'){
     if (!useTreasure(p, idx)) return;
+    if (kind === 'monkey'){ AUDIO.sfx('refresh'); toast('🐒 猴子魔法：稀有卡出現了！', 1500); }
     renderAll(); return;
   }
   // 任何操作後選取區都會刷新，並有 0.5 秒動畫（防止連點）
@@ -788,6 +842,12 @@ function startSettle(){
       const W = res === 'A' ? a : b, L = res === 'A' ? b : a;
       let dmg = totalDmgValue(W), note = '';
       if (L.isGhost) dmg = 0; else { const r = applyDefense(L, dmg); dmg = r.d; note = r.note; L.life -= dmg; }
+      // 嗜血者：吸取對方玩家生命（打幽靈沒有效果）
+      if (!L.isGhost) for (const t of owned(W, 'vampire')){
+        const v = tInfo(t); if (rand() >= v.chance) continue;
+        L.life -= v.v; dmg += v.v; W.maxLife += v.v; W.life += v.v; tAdd(t, 'heal', v.v);
+        note = (note ? note + '、' : '') + `嗜血者吸取 ${v.v}`;
+      }
       rec(W, 'win', 0); rec(L, 'loss', dmg);
       lines.push({ a, b, winner: W, text: W.name + ' 勝', dmg, note });
     }
@@ -813,6 +873,11 @@ function startSettle(){
       for (const t of owned(p, 'sword')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); }
       for (const t of owned(p, 'bounty')){ const g = totalDmgValue(p); tGold += g; tAdd(t, 'gold', g); }
     } else for (const t of owned(p, 'loser')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); } // 暫定：和局也算
+    if (!(p.rs && p.rs.buys)) for (const t of owned(p, 'dca')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); } // 定期定額：本回合沒買卡
+    for (const t of owned(p, 'thief')) if (t.left > 0){           // 妙手神偷：倒數結束時拿錢
+      if (o.res === 'loss') t.losses++;
+      if (--t.left === 0){ const g = Math.max(0, tInfo(t).v - 10 * t.losses); tGold += g; tAdd(t, 'gold', g); }
+    }
     addGold(p, base + interest + result + tGold);
     p.dmgValue = o.res === 'win' ? Math.min(CONFIG.dmgCapBase, p.dmgValue + 1) : Math.max(1, p.dmgValue - 1);
     const gr = PASSIVE_GROW[p.charId];
@@ -1039,6 +1104,14 @@ function tAccText(p, t){
     case 'bundle': return `已折抵 ${G_(g)} 金幣`;
     case 'regular': return `已獲贈 ${G_(a.refresh || 0)} 次免費刷新`;
     case 'plate': return `已使用 ${G_(t.uses)} / ${v.max} 次，獲得 ${G_(a.cards || 0)} 張流派卡`;
+    case 'loyalty': return `目前連續 ${G_(t.n || 0)} / ${v.v} 張${t.n ? `（${(t.chain || []).map(f => FLOW[f].name).join('、')}）` : ''}，已獎勵 ${G_(a.cards || 0)} 張`;
+    case 'monkey': return `已使用 ${G_(t.uses)} / ${v.max} 次`;
+    case 'vampire': return `已吸取 ${G_(a.heal || 0)} 點生命`;
+    case 'paradise': return `已觸發 ${G_(a.trig || 0)} 次，回復 ${G_(a.heal || 0)} 點生命`;
+    case 'dice': return `獲得 ${G_(g)} 金幣`;
+    case 'bitter': return `已生效 ${G_(t.uses || 0)} / ${v.v} 次`;
+    case 'thief': return t.left > 0 ? `還剩 ${G_(t.left)} 回合，目前戰敗 ${G_(t.losses)} 次（預計 ${G_(Math.max(0, v.v - 10 * t.losses))} 金幣）` : `已獲得 ${G_(g)} 金幣`;
+    case 'dca': return `已獲得 ${G_(g)} 金幣${RT.phase === 'prep' ? (p.rs.buys ? '（本回合已購買）' : '（本回合尚未購買）') : ''}`;
   }
   return '—';
 }
@@ -1066,6 +1139,7 @@ function renderShop(){
   const lock = RT.paused;
   const rCost = Math.max(0, CONFIG.randomCost - buyDiscount(p)), rp = refreshPrice(p);
   const plateIdx = p.treasures.findIndex(t => t.id === 'plate' && t.uses < tInfo(t).max);
+  const monkeyIdx = p.treasures.findIndex(t => t.id === 'monkey' && t.uses < tInfo(t).max);
   RT.shopCardsHtml = p.shop.map((e, i) => {
     if (!e) return `<div class="tcg empty"><div class="tcg-name">（沒有可出現的卡）</div></div>`;
     const cd = CARD[e.id], n = cardCount(p, e.id), max = RARITY[cd.rarity].max;
@@ -1087,6 +1161,8 @@ function renderShop(){
       `<b>刷新商店</b><br>${rp.cost === 0 ? `免費刷新（剩 ${left} 次）` : `花 ${rp.cost} 金幣`}，換一批新的流派卡`),
     plateIdx >= 0 ? toolBtn('plate', 'treasure/plate', '🍽️', '大盤子', `${uiIco('gold')} 40`, lock || p.gold < 40,
       `<b>大盤子</b><br>花 40 金幣，買下商店上全部的流派卡<br>剩 ${tInfo(p.treasures[plateIdx]).max - p.treasures[plateIdx].uses} 次`, '', `data-idx="${plateIdx}"`) : '',
+    monkeyIdx >= 0 ? toolBtn('monkey', 'treasure/monkey', '🐒', '猴子魔法', `剩 ${tInfo(p.treasures[monkeyIdx]).max - p.treasures[monkeyIdx].uses} 次`, lock,
+      `<b>猴子魔法</b><br>免費刷新商店，並隨機出現 3 張稀有卡`, '', `data-idx="${monkeyIdx}"`) : '',
   ].join('');
   RT.shopNote = (buyDiscount(p) ? `本次購買折扣 -${buyDiscount(p)}　` : '') + (lock ? '暫停中無法購買' : '');
   body.innerHTML = '';
@@ -1150,7 +1226,7 @@ $('arena').addEventListener('click', e => {
 $('treasureSlots').addEventListener('click', e => {
   const u = e.target.closest('[data-use]'); if (!u || !G || RT.paused) return;
   const i = +u.dataset.use, t = me().treasures[i];
-  if (t.id === 'plate') return shopAction('plate', i);
+  if (t.id === 'plate' || t.id === 'monkey') return shopAction(t.id, i);
   if (t.id === 'amulet' && RT.phase !== 'prep' && RT.phase !== 'pick'){ toast('只能在整備階段使用'); return; }
   if (useTreasure(me(), i)){ toast(`使用 ${TREASURE[t.id].name}`); renderAll(); } else toast('目前無法使用（金幣不足、次數用完或生命已滿）');
 });

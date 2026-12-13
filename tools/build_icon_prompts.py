@@ -27,6 +27,14 @@ TREASURE=[
 ('regular','老顧客','a shopping bag with a heart on it and a gold star stamp'),
 ('bonus','激勵獎金','a red envelope with gold coins spilling out and a green upward arrow'),
 ('plate','大盤子','a big white dinner plate piled high with colorful cards'),
+('loyalty','品牌忠誠','a paper loyalty stamp card with a grid of round red stamps, most of the circles stamped and one still empty'),
+('monkey','猴子魔法','two small cartoon monkeys side by side casting magic with purple sparkles between their raised hands, one wearing a black pirate tricorn hat and the other wearing a red pirate bandana'),
+('vampire','嗜血者','a sharp curved dagger dripping bright red blood drops from its blade'),
+('paradise','親熱天堂','a pink romance novel book with a big pink heart on the cover showing two cartoon heads kissing, small hearts floating around it'),
+('dice','大質變','one big white six-sided die with black pips, glowing with golden light rays bursting around it'),
+('bitter','苦盡甘來','a bumpy green bitter melon lying next to a round bright orange tangerine with a green leaf'),
+('thief','妙手神偷','a black shadow silhouette of a sneaky thief carrying a bulging cloth money sack with a gold coin symbol over his shoulder'),
+('dca','定期定額','a few neat stacks of green banknotes with a small stock chart behind them showing a rising green zigzag line and an up arrow'),
 ]
 FLOWS=[
 ('atk','普攻流','#669bbc 灰藍','two crossed swords, steel blue'),
@@ -166,8 +174,11 @@ def write(fn, title, intro, shs, single_what, cols, ex='potion'):
 common_intro=['> 每段是一張圖，Gemini 會在一張圖裡畫 2×2 共 4 個，Claude 會切開、去背、轉成像素圖。',
  '> 生成後照每段標題的檔名上傳到 `art_raw/{dir}/`（例如 `{ex}.png`）。',
  '> 如果 4 個的位置畫錯（例如左上畫成了右上的東西），直接上傳也沒關係，跟 Claude 說哪個對哪個就好。']
-t=sheets([(a,b,d) for a,b,d in TREASURE],'treasure','game item icon')
-write('寶物圖示.md','寶物圖示提示詞（22 個）',[x.format(dir='treasure',ex='treasure_01') for x in common_intro]+['> 遊戲裡顯示為 32×32 的小圖示。'],
+# 寶物圖示表分組固定：前 22 個已畫好（treasure_01～06），新增的從 treasure_07 開始
+t=sheets([(a,b,d) for a,b,d in TREASURE[:22]],'treasure','game item icon')
+for k,(name,g,pr) in enumerate(sheets([(a,b,d) for a,b,d in TREASURE[22:]],'treasure','game item icon')):
+    t.append((f'treasure_{7+k:02d}',g,pr))
+write('寶物圖示.md',f'寶物圖示提示詞（{len(TREASURE)} 個）',[x.format(dir='treasure',ex='treasure_01') for x in common_intro]+['> 遊戲裡顯示為 32×32 的小圖示。'],
       [(n,[(g[0],g[1]) for g in grp],p) for n,grp,p in t],'game item icon',['ID','寶物'])
 f=sheets([(a,b,c,d) for a,b,c,d in FLOWS],'flow','emblem icon',' Each emblem is a simple bold symbol that stays readable at a very small size.')
 c=sheets([(a,b,r,d) for a,b,r,d in CARDS],'card','trading card illustration',' Each illustration is a single object or a tiny action scene, vivid and easy to read.')
