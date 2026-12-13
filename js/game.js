@@ -123,10 +123,11 @@ function addTmp(f, t, stat, v, dur, tag, cap){
 const stunned = (f, t) => t < f.stunUntil;
 const minRed = (base, red) => red ? Math.max(Math.min(base, 1), base - red) : base; // 被減少的數值最低為 1
 const asRawOf = (f, t) => f.s.as * (1 + (f.s.asPct + f.buff.asPct + tmpSum(f, 'asPct', t)) / 100);
-const curAtk = (f, t) => minRed(f.s.atk + f.buff.atk + tmpSum(f, 'atk', t) + asOverAtk(asRawOf(f, t)), f.red.atk);
+const noAsCap = (f, t) => tmpSum(f, 'noAsCap', t) > 0;   // 白虎騎士：攻速突破上限期間，溢出的攻速不轉攻擊力
+const curAtk = (f, t) => minRed(f.s.atk + f.buff.atk + tmpSum(f, 'atk', t) + (noAsCap(f, t) ? 0 : asOverAtk(asRawOf(f, t))), f.red.atk);
 const curCrit = (f, t) => Math.min(100, minRed(f.s.crit + f.buff.crit + tmpSum(f, 'crit', t), f.red.crit));
 function curDodge(f, t){ if (stunned(f, t)) return 0; return Math.min(CONFIG.dodgeCap, minRed(f.s.dodge + f.buff.dodge + tmpSum(f, 'dodge', t), f.red.dodge)); }
-const curAs = (f, t) => Math.min(CONFIG.asCap, asRawOf(f, t));
+const curAs = (f, t) => noAsCap(f, t) ? asRawOf(f, t) : Math.min(CONFIG.asCap, asRawOf(f, t));
 const aliveSpirits = f => f.spirits.filter(x => x.hp > 0).length;
 const chance = p => rand() < p;
 
@@ -198,8 +199,8 @@ function dealDamage(b, src, tgt, amt, kind, o = {}){
   emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
   checkThresholds(b, tgt);
   // 角色被動
-  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 5, { noTrigger: true });
-  if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.15), { noTrigger: true });
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 7, { noTrigger: true });
+  if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.25), { noTrigger: true });
   if (!o.noTrigger){
     if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
     if (src){
@@ -269,16 +270,16 @@ function castSkill(b, f, o){
   switch (f.charId){
     case 'blade': D(120 + curAtk(f, t) * 4); break;
     case 'mage': D((200 + f.s.level * 15) * (1 + Math.min(f.casts, 5) * 0.5)); break;
-    case 'strong': D(190 + (f.s.level + o.s.level) * 15); break;
-    case 'panda': heal(b, f, 250 * m); D(210); break;
+    case 'strong': D(190 + (f.s.level + o.s.level) * 20); break;
+    case 'panda': heal(b, f, 250 * m); D(230); break;
     case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
-    case 'hammer': D(170 + f.maxHp * 0.05); break;
+    case 'hammer': D(150 + f.maxHp * 0.10); break;
     case 'evil': D((curDodge(f, t) + curCrit(f, t)) * 4); break;
     case 'tiger': D(190); f.buff.atk += 5; break;
     case 'frank': heal(b, f, 150 * m); applyPoison(b, f, o, 100 * m); break;
     case 'breaker': D(200 + Math.max(0, curDodge(f, t) - curDodge(o, t)) * 4); break;
   }
-  if (f.charId === 'tiger') addTmp(f, t, 'asPct', 30, 3);           // 白虎騎士天生
+  if (f.charId === 'tiger'){ addTmp(f, t, 'asPct', 30, 3); addTmp(f, t, 'noAsCap', 1, 3); } // 白虎騎士天生：持續時間內攻速可突破上限
   if (has(f, 'skillheal')) heal(b, f, fv(f, 'skillheal'));
   if (has(f, 'skillpoison')) applyPoison(b, f, o, fv(f, 'skillpoison'));
   if (has(f, 'stun') && o.hp > 0){ const end = t + fv(f, 'stun'); f.st.ccTime += Math.max(0, end - Math.max(o.stunUntil, t)); f.st.cc++; o.stunUntil = Math.max(o.stunUntil, end); emit(b, { type: 'stun', target: o }); }
@@ -814,9 +815,8 @@ function startSettle(){
     } else for (const t of owned(p, 'loser')){ tGold += tInfo(t).v; tAdd(t, 'gold', tInfo(t).v); } // 暫定：和局也算
     addGold(p, base + interest + result + tGold);
     p.dmgValue = o.res === 'win' ? Math.min(CONFIG.dmgCapBase, p.dmgValue + 1) : Math.max(1, p.dmgValue - 1);
-    if (p.charId === 'blade') p.bonusAtk += 2;
-    if (p.charId === 'ninja') p.bonusDodge += 1;
-    if (p.charId === 'hammer') p.bonusHp = (p.bonusHp || 0) + 20;
+    const gr = PASSIVE_GROW[p.charId];
+    if (gr) p[gr.key] = Math.min(gr.cap, (p[gr.key] || 0) + gr.step);
     if (p.isHuman) myGold = { base, interest, result, tGold, res: o.res, lost: o.lost };
   }
   // 淘汰：同一回合淘汰的人名次相同
@@ -977,12 +977,18 @@ function renderTop(){
   $('tDmg').textContent = totalDmgValue(p);
   $('tDmg').parentElement.dataset.tip = `<b>傷害值</b>：戰鬥勝利時扣對手的生命<br>起始 1，勝利 +1（上限 6）、失敗或和局 −1（最低 1），寶物加成後上限 8<br>中後期加速：第 11 回合起 +1、第 16 回合起 +2、第 20 回合起 +3（不受上限限制）${lateDmgBonus() ? `<br>目前加速加成：+${lateDmgBonus()}` : ''}`; $('tStreak').innerHTML = p.streak >= 2 ? `${uiIco('streak', 'ui-ico streak-ico')}<b>${p.streak}</b>連勝` : '';
 }
+// 會成長的天生技能：目前增加多少
+function passiveNow(p){
+  const gr = PASSIVE_GROW[p.charId]; if (!gr) return '';
+  const v = p[gr.key] || 0;
+  return `<br><span class="num">目前已增加 ${v} ${gr.unit}</span>${v >= gr.cap ? '（已達上限）' : `（上限 +${gr.cap}）`}`;
+}
 function tipAttr(html){ return `data-tip="${esc(html)}"`; }
 function renderLeft(){
   const p = me(), c = CHAR[p.charId];
   $('skillSlots').innerHTML = [['天生', c.passive, 'skill_passive'], ['主動', c.active, 'skill_active']].map(([k, s, img]) => {
     const ico = iconImg(`char/${p.charId}/${img}`, 'slot-ico');
-    return `<div class="slot skill-slot" ${tipAttr(`<b>${esc(s.name)}</b>（${k}技能）<br>${esc(s.desc)}`)}>${ico ? ico + `<span class="sk-tag">${k}</span>` : `${k}<br>${esc(s.name)}`}</div>`;
+    return `<div class="slot skill-slot" ${tipAttr(`<b>${esc(s.name)}</b>（${k}技能）<br>${esc(s.desc)}${k === '天生' ? passiveNow(p) : ''}`)}>${ico ? ico + `<span class="sk-tag">${k}</span>` : `${k}<br>${esc(s.name)}`}</div>`;
   }).join('');
   let ts = '';
   for (let i = 0; i < CONFIG.maxTreasures; i++){
