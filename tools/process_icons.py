@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_sprite import ROOT, remove_background, remove_backdrop, quantize, downsample, to_rgba
 
 # 外圍光暈被洋紅染成粉紅、需要去掉光暈的圖示（只能個別指定：粉紅小精靈這類本身是粉紅色的圖示不能套用）
-DESPILL_IDS = {'shield'}
+DESPILL_IDS = {'shield', 'dice'}
 
 # 類別 → (輸出大小, 顏色數)
 KINDS = {'treasure': (32, 24), 'flow': (32, 16), 'card': (64, 32), 'ui': (32, 16)}
