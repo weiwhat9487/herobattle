@@ -1,6 +1,8 @@
 """木板框、吊掛招牌、戰鬥結束大字：python3 tools/process_ui_art.py
 
 art_raw/wood/wood_panel、wood_sign、wood_frame → assets/img/ui/ ＋ css/wood.css（九宮格，可以任意拉長）
+art_raw/ui/notice_board → assets/img/ui/notice_board.png（選取寶物的大告示牌，九宮格）
+wood_panel → 另外產生 wood_panel_clean.png（去掉木紋雜點的乾淨版，給選取寶物的寶物框用）
 art_raw/ui/banner_win、banner_lose、banner_draw → assets/img/ui/（戰鬥結束的 K.O.／DEFEAT／DRAW）
 
 九宮格切線（SLICE）是看過像素圖後量的：上 右 下 左（單位：像素格）。顯示時放大 2 倍。
@@ -20,6 +22,7 @@ WOOD = {
     'wood_sign': (40, (21, 12, 4, 12), 'stretch'),        # 吊掛招牌：上方含麻繩
     'wood_frame': (48, (6, 6, 6, 6), 'stretch'),          # 木框：中間深色
 }
+NOTICE = (128, (24, 24, 24, 24), 'round stretch')   # 告示牌：縮成幾格寬、切線（上含屋頂、下含立柱、左右含立柱）
 BANNER_W = 140          # 戰鬥結束大字縮成幾格寬（顯示時約 4 倍）
 SCALE = 2
 
@@ -58,6 +61,35 @@ def main():
   border-image: url('../assets/img/ui/{name}.png') {t} {r} {b} {l} fill / {t * S}px {r * S}px {b * S}px {l * S}px {rep};
   background: none; border-radius: 0; image-rendering: pixelated; }}""")
         print(f'{name}: {im.shape[1]}×{im.shape[0]} 格 → assets/img/ui/{name}.png')
+    # 乾淨版木板：中間填單色、四邊每一行（列）統一成同一色，拉長時不會有雜點
+    wp = os.path.join(out_dir, 'wood_panel.png')
+    if os.path.exists(wp):
+        a = np.array(Image.open(wp).convert('RGBA'))
+        t, r, b, l = WOOD['wood_panel'][1]
+        h, w = a.shape[:2]
+        def mode(px):
+            px = px.reshape(-1, 4); px = px[px[:, 3] > 0]
+            if not len(px): return np.array([0, 0, 0, 0], np.uint8)
+            u, c = np.unique(px, axis=0, return_counts=True); return u[c.argmax()]
+        for y in list(range(t)) + list(range(h - b, h)): a[y, l:w - r] = mode(a[y, l:w - r])
+        for x in list(range(l)) + list(range(w - r, w)): a[t:h - b, x] = mode(a[t:h - b, x])
+        a[t:h - b, l:w - r] = mode(a[t:h - b, l:w - r])
+        Image.fromarray(a).save(os.path.join(out_dir, 'wood_panel_clean.png'))
+        S = SCALE
+        css.append(f""".wood-clean {{ border-style: solid; border-width: {t * S}px {r * S}px {b * S}px {l * S}px;
+  border-image: url('../assets/img/ui/wood_panel_clean.png') {t} {r} {b} {l} fill / {t * S}px {r * S}px {b * S}px {l * S}px stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }}""")
+        print('wood_panel_clean：乾淨版木板')
+    src = [f for f in os.listdir(os.path.join(ROOT, 'art_raw', 'ui')) if f.startswith('notice_board.')]
+    if src:
+        W, (t, r, b, l), rep = NOTICE
+        im = pixelize(os.path.join(ROOT, 'art_raw', 'ui', src[0]), W=W, colors=24)
+        Image.fromarray(im).save(os.path.join(out_dir, 'notice_board.png'))
+        S = SCALE
+        css.append(f""".notice-board {{ border-style: solid; border-width: {t * S}px {r * S}px {b * S}px {l * S}px;
+  border-image: url('../assets/img/ui/notice_board.png') {t} {r} {b} {l} fill / {t * S}px {r * S}px {b * S}px {l * S}px {rep};
+  background: none; border-radius: 0; image-rendering: pixelated; }}""")
+        print(f'notice_board: {im.shape[1]}×{im.shape[0]} 格')
     open(os.path.join(ROOT, 'css', 'wood.css'), 'w', encoding='utf-8').write('\n'.join(css) + '\n')
     for k in ('win', 'lose', 'draw'):
         src = [f for f in os.listdir(os.path.join(ROOT, 'art_raw', 'ui')) if f.startswith(f'banner_{k}.')]

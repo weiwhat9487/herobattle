@@ -249,6 +249,7 @@ window.ASSET_MANIFEST = [
  "img/ui/life.png",
  "img/ui/medal_bronze.png",
  "img/ui/medal_silver.png",
+ "img/ui/notice_board.png",
  "img/ui/pause.png",
  "img/ui/resume.png",
  "img/ui/settings.png",
@@ -260,5 +261,6 @@ window.ASSET_MANIFEST = [
  "img/ui/trophy.png",
  "img/ui/wood_frame.png",
  "img/ui/wood_panel.png",
+ "img/ui/wood_panel_clean.png",
  "img/ui/wood_sign.png"
 ];

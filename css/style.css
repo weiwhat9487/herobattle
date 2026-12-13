@@ -795,3 +795,7 @@ img.pic.opp-ava, .opp-row .emo.opp-ava { width: 48px; height: 48px; flex: none; 
 /* 滑鼠游標：一般＝金色箭頭，可點擊＝皮手套手指 */
 html, body { cursor: url('../assets/img/ui/cursor_arrow.png') 3 1, default; }
 button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [data-diff], [data-buy], [data-use], select, label { cursor: url('../assets/img/ui/cursor_hand.png') 10 1, pointer; }
+/* 選取寶物：大告示牌底圖、標題放大 */
+#pickOverlay .modal.pick-board { padding: 0 8px 8px; }
+#pickOverlay #pickTitle { font-size: 64px; line-height: 72px; margin: -40px auto 14px; padding: 4px 48px 0; }
+#pickOverlay .pick-tools { top: 8px; right: 4px; }

@@ -425,10 +425,10 @@ function renderPick(){
   const P = RT.pick;
   $('pickRow').innerHTML = P.options.map((id, i) => { const t = TREASURE[id]; return `
     <div class="pick-col">
-      <div class="pick-card wood-panel t${P.tier}" data-pick="${i}">
+      <div class="pick-card wood-clean t${P.tier}" data-pick="${i}">
         ${iconImg('treasure/' + id, 'pick-ico')}<div class="nm px">${esc(t.name)}</div><div class="ds">${esc(t.tiers[P.tier].desc)}</div>
       </div>
-      <button class="pick-reroll wood-panel" data-reroll="${i}" ${P.rerolled[i] ? 'disabled' : ''}>${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${P.rerolled[i] ? '已重新選擇' : '重新選擇'}</span></button>
+      <button class="pick-reroll wood-clean" data-reroll="${i}" ${P.rerolled[i] ? 'disabled' : ''}>${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${P.rerolled[i] ? '已重新選擇' : '重新選擇'}</span></button>
     </div>`; }).join('');
 }
 $('pickRow').addEventListener('click', e => {

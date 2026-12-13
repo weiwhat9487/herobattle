@@ -8,3 +8,9 @@
 .wood-frame { border-style: solid; border-width: 12px 12px 12px 12px;
   border-image: url('../assets/img/ui/wood_frame.png') 6 6 6 6 fill / 12px 12px 12px 12px stretch;
   background: none; border-radius: 0; image-rendering: pixelated; }
+.wood-clean { border-style: solid; border-width: 10px 10px 10px 10px;
+  border-image: url('../assets/img/ui/wood_panel_clean.png') 5 5 5 5 fill / 10px 10px 10px 10px stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }
+.notice-board { border-style: solid; border-width: 48px 48px 48px 48px;
+  border-image: url('../assets/img/ui/notice_board.png') 24 24 24 24 fill / 48px 48px 48px 48px round stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; }
