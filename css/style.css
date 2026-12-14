@@ -932,3 +932,7 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 #title .title-settings.wood-clean { background: none; border-radius: 0; padding: 2px 10px; color: #3b2410; font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; display: flex; align-items: center; gap: 6px; }
 #title .title-settings.wood-clean:hover { filter: brightness(1.12); }
 #title .menu-label { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; color: #fff; text-shadow: 2px 2px 0 #000; }
+/* 標題畫面設定：深色木框＋只有齒輪 */
+#title .title-settings.wood-frame { background: none; border-radius: 0; padding: 2px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+#title .title-settings.wood-frame img { width: 32px; height: 32px; image-rendering: pixelated; }
+#title .title-settings.wood-frame:hover { filter: brightness(1.2) drop-shadow(0 0 8px rgba(255,215,106,.6)); }
