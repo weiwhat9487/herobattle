@@ -824,14 +824,14 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
   100% { opacity: 0; transform: scale(9); box-shadow: 0 0 0 1px #ffe27a, 0 0 18px 6px rgba(255,200,80,0); } }
 @keyframes spJump { 0%, 100% { translate: 0 0; } 30% { translate: 0 -26px; } 55% { translate: 0 0; } 70% { translate: 0 -10px; } }
 .splash-logo { position: absolute; left: 0; right: 0; top: 6%; display: flex; justify-content: center; pointer-events: none; z-index: 2000; animation: logoFloat 4.5s ease-in-out infinite; transform-origin: 50% 50%; }
-.splash-logo img { max-width: 62%; max-height: 38vh; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+.splash-logo img { width: min(660px, 46%); height: auto; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
 @keyframes logoFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-14px) scale(1.045); } }
 .splash-logo-txt { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .splash-logo-txt .zh { font-size: 160px; line-height: 1; color: #ffd76a; text-shadow: 0 6px 0 #7a3b0c, 4px 4px 0 #2a1406, -4px -4px 0 #2a1406, 4px -4px 0 #2a1406, -4px 4px 0 #2a1406; }
 .splash-logo-txt .en { font: 900 44px/1 'Arial Black', sans-serif; letter-spacing: 14px; color: #fff4d0; text-shadow: 3px 3px 0 #2a1406; }
-.splash-hint { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 32px; color: #c8c8c8; text-shadow: 2px 2px 0 rgba(0,0,0,.6); z-index: 2000; pointer-events: none; animation: hintBlink 2.6s ease-in-out infinite; }
-@keyframes hintBlink { 0%, 100% { opacity: .35; } 50% { opacity: .8; } }
-.title-logo img { max-height: 150px; max-width: 100%; image-rendering: pixelated; }
+.splash-hint { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 32px; color: #d4d4d4; text-shadow: 2px 0 0 #2a2a30, -2px 0 0 #2a2a30, 0 2px 0 #2a2a30, 0 -2px 0 #2a2a30, 2px 2px 0 #2a2a30, 3px 3px 0 rgba(0,0,0,.35); z-index: 2000; pointer-events: none; animation: hintBlink 2.6s ease-in-out infinite; }
+@keyframes hintBlink { 0%, 100% { opacity: .5; } 50% { opacity: .9; } }
+.title-logo img { width: 440px; max-width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
 
 /* =====================================================================
    新手教學書本（js/tutorial.js）
@@ -892,3 +892,29 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 .tut-step .tut-emo, .tut-step > span:first-child { font-size: 44px; }
 .tut-arrow { color: #b04a12; font-size: 16px; }
 .tut-loop { margin-top: 6px; font-size: 16px; color: #5a3a1c; }
+
+/* 書本底圖（ui/book_open，240×166 格）：頁面內縮對準圖上的紙張 */
+.tut-book.art { aspect-ratio: 240 / 166; padding: 3.3% 5.8% 15.5%; column-gap: 1.7%; }
+.tut-book.art .tut-page { padding: 18px 26px 14px; }
+.tut-book.art .tut-turn { bottom: 24.5%; background: rgba(255,248,230,.6); }
+.tut-book.art .tut-turn.prev { left: 7.5%; } .tut-book.art .tut-turn.next { right: 7.5%; }
+.tut-book.art .tut-pno { bottom: 25.2%; }
+.tut-book.art .tut-leaf { top: 4.8%; bottom: 22.9%; width: 44.2%; }
+.tut-book.art .tut-leaf.back { left: 5.8%; }
+.tut-book.art .tut-leaf .face { background: #efdebc; box-shadow: inset 0 0 24px rgba(150,110,60,.28); }
+#tutOverlay { container-type: size; }
+.tut-wrap { width: min(1480px, 88cqw, calc(86cqh * 1.446 + 100px)); }
+.tut-book.art { max-height: none; }
+.tut-book.art .tut-page { padding-bottom: 56px; }
+/* 書本比較小（小螢幕）時，內文縮小 */
+.tut-book { container: tutbook / inline-size; }
+@container tutbook (max-width: 1250px) {
+  .tut-body { font-size: 17px; line-height: 1.55; }
+  .tut-body p { margin-bottom: 6px; }
+  .tut-title { margin-bottom: 8px; padding-bottom: 6px; }
+  .tut-book.art .tut-page { padding: 12px 18px 50px; }
+  .tut-step { padding: 8px 6px; min-width: 76px; }
+  .tut-step img.tut-ico, .tut-step img.pic { width: 64px; height: 64px; }
+  .tut-step b { font-size: 16px; line-height: 20px; }
+  .tut-step small { font-size: 12px; }
+}

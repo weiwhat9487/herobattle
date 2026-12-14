@@ -22,6 +22,7 @@ WOOD = {
     'wood_sign': (40, (21, 12, 4, 12), 'stretch'),        # 吊掛招牌：上方含麻繩
     'wood_frame': (48, (6, 6, 6, 6), 'stretch'),          # 木框：中間深色
 }
+PICS = {'logo': (220, 32), 'book_open': (240, 28)}   # 整張圖（不切九宮格）：縮成幾格寬、幾色。logo＝遊戲名稱，book_open＝新手教學書本
 NOTICE = (128, (24, 24, 24, 24), 'round stretch')   # 告示牌：縮成幾格寬、切線（上含屋頂、下含立柱、左右含立柱）
 BANNER_W = 140          # 戰鬥結束大字縮成幾格寬（顯示時約 4 倍）
 SCALE = 2
@@ -90,6 +91,12 @@ def main():
   border-image: url('../assets/img/ui/notice_board.png') {t} {r} {b} {l} fill / {t * S}px {r * S}px {b * S}px {l * S}px {rep};
   background: none; border-radius: 0; image-rendering: pixelated; }}""")
         print(f'notice_board: {im.shape[1]}×{im.shape[0]} 格')
+    for name, (W, ncol) in PICS.items():
+        src = [f for f in os.listdir(os.path.join(ROOT, 'art_raw', 'ui')) if f.split('.')[0] == name]
+        if not src: continue
+        im = pixelize(os.path.join(ROOT, 'art_raw', 'ui', src[0]), W=W, colors=ncol)
+        Image.fromarray(im).save(os.path.join(out_dir, name + '.png'))
+        print(f'{name}: {im.shape[1]}×{im.shape[0]} 格')
     open(os.path.join(ROOT, 'css', 'wood.css'), 'w', encoding='utf-8').write('\n'.join(css) + '\n')
     for k in ('win', 'lose', 'draw'):
         src = [f for f in os.listdir(os.path.join(ROOT, 'art_raw', 'ui')) if f.startswith(f'banner_{k}.')]

@@ -200,4 +200,8 @@ write('介面按鈕圖示.md','介面圖示提示詞（20 個）',[x.format(dir=
 import json
 for d,shs in (('treasure',t),('flow',f),('card',c),('ui',u)):
     os.makedirs(os.path.join(ROOT,'art_raw',d),exist_ok=True)
-    json.dump({n:[g[0] for g in grp] for n,grp,_ in shs}, open(os.path.join(ROOT,'art_raw',d,'sheets.json'),'w'), ensure_ascii=False, indent=1)
+    sj = os.path.join(ROOT,'art_raw',d,'sheets.json')
+    data = {n:[g[0] for g in grp] for n,grp,_ in shs}
+    if os.path.exists(sj):   # 手動加的項目（例如滑鼠游標、教學按鈕）保留
+        for k, v in json.load(open(sj, encoding='utf-8')).items(): data.setdefault(k, v)
+    json.dump(data, open(sj,'w'), ensure_ascii=False, indent=1)

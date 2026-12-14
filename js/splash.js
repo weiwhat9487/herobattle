@@ -1,7 +1,7 @@
 /* =====================================================================
    啟始畫面：背景＋10 個角色在地面上走動、攻擊、施放技能
    上方遊戲名稱 LOGO（緩慢縮放＋浮動），下方「點擊任意地方開始」
-   - 背景：assets/img/bg/splash（沒有就用 bg/lobby）
+   - 背景：assets/img/bg/Start_01、Start_02…（多張隨機；沒有就用 bg/lobby）
    - LOGO：assets/img/ui/logo（沒有就用文字）
    - 點一下（或按任意鍵）進入標題畫面；同時解鎖瀏覽器聲音
    ===================================================================== */
@@ -10,11 +10,12 @@ const SPLASH = (() => {
   let actors = [], raf = 0, last = 0, done = false;
   const W = () => el.clientWidth, H = () => el.clientHeight;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const GROUND = [0.60, 0.90];   // 角色可以走的範圍：畫面高度的 60%～90%
+  const GROUND = [0.60, 0.86];   // 角色可以走的範圍：畫面高度的 60%～86%（不要蓋到下方文字）
   const STATES = { attack: 0.7, skill: 1.1, victory: 1.0 };
 
   function build(){
-    const bg = ASSETS.img('bg/splash') || ASSETS.img('bg/lobby');
+    const list = ASSETS.list('bg/Start_').concat(ASSETS.list('bg/start_'), ASSETS.list('bg/splash'));   // 有多張就隨機一張
+    const bg = list.length ? ASSETS.img(list[Math.floor(Math.random() * list.length)]) : ASSETS.img('bg/lobby');
     if (bg) el.style.backgroundImage = `url('${bg}')`;
     const logo = ASSETS.img('ui/logo');
     el.querySelector('.splash-logo').innerHTML = logo

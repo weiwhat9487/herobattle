@@ -34,5 +34,8 @@
  "cursor": [
   "cursor_arrow",
   "cursor_hand"
+ ],
+ "tutorial": [
+  "btn_tutorial"
  ]
 }
