@@ -77,6 +77,9 @@ const TUT = (() => {
     else if (e.key === 'ArrowRight'){ go(idx + 1); e.preventDefault(); }
     else if (e.key === 'ArrowLeft'){ go(idx - 1); e.preventDefault(); }
   });
+  // 翻頁按鈕：有 ui/page_prev、ui/page_next 就用圖
+  const turnIco = (id, name, txt) => { const u = ASSETS.img('ui/' + name); $(id).innerHTML = u ? `<img src="${u}" alt="${txt}">` : txt; $(id).classList.toggle('art', !!u); };
+  turnIco('tutPrev', 'page_prev', '◀'); turnIco('tutNext', 'page_next', '▶');
   // 標題畫面按鈕的圖示：一本書（之後有 ui/btn_tutorial 就用圖）
   const setIco = () => { const u = ASSETS.img('ui/btn_tutorial'); $('bookIcoTut').innerHTML = u ? `<img class="pic" src="${u}" alt="">` : '<span class="emo">📖</span>'; };
   setIco();

@@ -37,5 +37,10 @@
  ],
  "tutorial": [
   "btn_tutorial"
+ ],
+ "tutorial_nav": [
+  "tut_arrow",
+  "page_prev",
+  "page_next"
  ]
 }

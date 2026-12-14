@@ -29,7 +29,7 @@ function TUT_SPREADS(){
   const firstTreasure = Object.keys(TREASURE)[0], firstCard = CARDS[0].id, firstFlow = Object.keys(FLOW)[0];
   const lineup = ids => `<div class="tut-lineup">${ids.map(id => `<div class="tl-ch">${charPic(id, 'idle', 'tl-pic')}<span>${esc(CHAR[id].name)}</span></div>`).join('')}</div>`;
   const step = (icon, label, sub) => `<div class="tut-step">${icon}<b class="px">${label}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const arrow = '<span class="tut-arrow px">▶</span>';
+  const arrow = iconImg('ui/tut_arrow', 'tut-arrow-img') || '<span class="tut-arrow px">▶</span>';
   // 截圖＋編號框：marks = [[區塊名稱, 編號], ...]
   const shot = (name, marks) => {
     const s = TUT_SHOTS[name], url = s && ASSETS.img(s.img);
@@ -60,14 +60,6 @@ function TUT_SPREADS(){
       ] },
 
     // ---------------- 第 2 章：一局的流程
-    { ch: 'flow', left: `<div class="tut-steps">${step(uiIco('settings', 'tut-ico'), '選難度', '標題畫面')}${arrow}${step(charPic(CHARACTERS[0].id, 'avatar', 'tut-ico'), '選角色', '角色畫面')}${arrow}${step(uiIco('fast', 'tut-ico'), '開始遊戲')}</div>`,
-      title: '開局：難度與角色',
-      body: [
-        '在標題畫面選 **難度**，再挑一個 **角色**，按「開始遊戲」。',
-        ...diffs,
-        '每個角色都有自己的數值、**天生技能** 和 **主動技能**，可以先在「角色」圖鑑裡比較。',
-        `開局時：生命 **${C.startLife}**、金幣 **${C.startGold}**。`,
-      ] },
     { ch: 'flow', left: `<div class="tut-cycle">${step(ico('treasure/' + firstTreasure, '🎁'), '選寶物', `第 ${Object.keys(C.pickRounds).join('、')} 回合`)}${arrow}${step(uiIco('gold', 'tut-ico'), '整備', `${C.prepTime} 秒`)}${arrow}${step(uiIco('dmg', 'tut-ico'), '戰鬥', `${C.battleTime}＋${C.otTime} 秒`)}${arrow}${step(uiIco('life', 'tut-ico'), '結算', '扣生命、拿金幣')}</div><div class="tut-loop px">↻ 重複，直到剩最後一人</div>`,
       title: '每一回合的循環',
       body: [

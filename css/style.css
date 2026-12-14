@@ -907,7 +907,7 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 .tut-book.art .tut-page { padding-bottom: 56px; }
 /* 書本比較小（小螢幕）時，內文縮小 */
 .tut-book { container: tutbook / inline-size; }
-@container tutbook (max-width: 1250px) {
+@container tutbook (max-width: 1050px) {
   .tut-body { font-size: 17px; line-height: 1.55; }
   .tut-body p { margin-bottom: 6px; }
   .tut-title { margin-bottom: 8px; padding-bottom: 6px; }
@@ -940,3 +940,11 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 #title .menu-btn.art-btn img { width: 300px; height: auto; display: block; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 #title .menu-btn.art-btn:hover { transform: translateY(-3px); filter: brightness(1.1) drop-shadow(0 0 10px rgba(255,215,106,.8)); }
 #title .menu-btn.art-btn:active { transform: translateY(1px); }
+/* 教學：頁碼放左頁右下角；翻頁與流程箭頭圖示 */
+.tut-pno { left: auto; right: calc(50% + 34px); text-align: right; }
+.tut-book.art .tut-pno { right: calc(50% + 3.5%); }
+.tut-turn.art { background: none; border: none; width: 56px; height: 56px; }
+.tut-turn.art img { width: 56px; height: 56px; image-rendering: pixelated; display: block; }
+.tut-turn.art:hover:not(:disabled) { background: none; filter: brightness(1.2) drop-shadow(0 0 6px rgba(255,215,106,.8)); }
+.tut-book.art .tut-turn.art { background: none; }
+img.tut-arrow-img { width: 32px; height: 32px; image-rendering: pixelated; }
