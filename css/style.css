@@ -936,3 +936,8 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 #title .title-settings.wood-frame { background: none; border-radius: 0; padding: 2px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
 #title .title-settings.wood-frame img { width: 32px; height: 32px; image-rendering: pixelated; }
 #title .title-settings.wood-frame:hover { filter: brightness(1.2) drop-shadow(0 0 8px rgba(255,215,106,.6)); }
+/* 難度按鈕圖（ui/btn_easy 等，150×45 格，顯示 2 倍） */
+#title .menu-btn.art-btn { padding: 0; background: none; border: none; border-radius: 0; align-items: center; transition: transform .12s, filter .12s; }
+#title .menu-btn.art-btn img { width: 300px; height: auto; display: block; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+#title .menu-btn.art-btn:hover { transform: translateY(-3px); filter: brightness(1.1) drop-shadow(0 0 10px rgba(255,215,106,.8)); }
+#title .menu-btn.art-btn:active { transform: translateY(1px); }
