@@ -918,3 +918,17 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
   .tut-step b { font-size: 16px; line-height: 20px; }
   .tut-step small { font-size: 12px; }
 }
+
+/* 2026-12-14 標題畫面按鈕改木框 */
+#title .book-btn.wood-frame { background: none; border-radius: 0; padding: 6px 4px; color: #f3e6c8; text-shadow: 2px 2px 0 #000; }
+#title .book-btn.wood-frame > span:last-child { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; }
+#title .book-btn.wood-frame:hover { filter: brightness(1.2) drop-shadow(0 0 8px rgba(255,215,106,.6)); }
+#title .menu-btn.wood-clean { align-items: center; justify-content: center; text-align: center; background: none; border-radius: 0; padding: 6px 12px; min-height: 76px; color: #3b2410; }
+#title .menu-btn.wood-clean b.px { font-size: 32px; line-height: 40px; color: #3b2410; text-shadow: 0 2px 0 rgba(255,240,210,.5); }
+#title .menu-btn.wood-clean:hover { filter: brightness(1.12) drop-shadow(0 0 10px rgba(255,215,106,.7)); transform: translateY(-2px); }
+#title .menu-btn.continue.wood-clean { filter: hue-rotate(0deg); }
+#title .menu-btn.continue.wood-clean b { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 32px; color: #1d4fa8; }
+#title .menu-btn.continue.wood-clean small { color: #5a3a1c; font-size: 13px; }
+#title .title-settings.wood-clean { background: none; border-radius: 0; padding: 2px 10px; color: #3b2410; font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; display: flex; align-items: center; gap: 6px; }
+#title .title-settings.wood-clean:hover { filter: brightness(1.12); }
+#title .menu-label { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; color: #fff; text-shadow: 2px 2px 0 #000; }

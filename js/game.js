@@ -1344,7 +1344,7 @@ const showScreen = id => ['title', 'lobby', 'game'].forEach(s => $(s).classList.
 
 // ---- 標題畫面 ----
 function renderTitle(){
-  $('diffMenu').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => `<button class="menu-btn" data-diff="${k}"><b>${d.name}</b><small>${DIFF_DESC[k]}</small></button>`).join('');
+  $('diffMenu').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => `<button class="menu-btn wood-clean" data-diff="${k}" title="${DIFF_DESC[k]}"><b class="px">${d.name}</b></button>`).join('');
   const saved = SAVE.data && SAVE.data.game;
   $('btnContinue').classList.toggle('hidden', !saved);
   if (saved) $('btnContinue').innerHTML = `<b>繼續遊戲</b><small>第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}</small>`;
