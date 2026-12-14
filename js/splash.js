@@ -25,7 +25,7 @@ const SPLASH = (() => {
     const ids = CHARACTERS.map(c => c.id);
     actors = ids.map((id, i) => {
       const d = document.createElement('div'); d.className = 'sp-actor';
-      d.innerHTML = `<div class="sp-shadow"></div><img class="sp-spr" alt=""><div class="sp-fx"></div>`;
+      d.innerHTML = `<img class="sp-spr" alt=""><div class="sp-fx"></div>`;
       field.appendChild(d);
       const a = { id, el: d, img: d.querySelector('.sp-spr'),
         x: (i + 0.5) / ids.length, y: rnd(...GROUND), dir: Math.random() < 0.5 ? 1 : -1,
@@ -60,7 +60,7 @@ const SPLASH = (() => {
       } else if (a.t <= 0){ a.state = 'walk'; setFrame(a, 'idle'); a.el.classList.remove('do-attack', 'do-skill', 'do-victory'); newTarget(a); }
       // 越下面（越靠近畫面）越大、越前面
       const depth = (a.y - GROUND[0]) / (GROUND[1] - GROUND[0]);
-      const sc = 1.6 + depth * 0.8;
+      const sc = 0.8 + depth * 0.4;            // 角色圖是 192 格，0.8～1.2 倍
       const bob = a.state === 'walk' ? Math.abs(Math.sin(a.phase * 7)) * -6 : 0;
       a.el.style.transform = `translate(${a.x * w}px, ${a.y * h + bob}px) scale(${sc})`;
       a.el.style.zIndex = Math.round(a.y * 1000);

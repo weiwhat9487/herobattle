@@ -181,6 +181,10 @@ def to_rgba(idx, pal):
 
 
 # ---------------------------------------------------------------- 單張處理
+RES = int(os.environ.get('HB_RES', '2'))   # 戰鬥圖解析度倍率：2＝192 畫布（2026-12-14 起，細節多 2 倍）；1＝舊的 96 畫布
+RES_EXTRA_COLORS = {1: 0, 2: 12, 3: 16}     # 格子變多，顏色上限也多給一些
+
+
 def process(path, kind, cfg):
     fcfg = cfg.get('files', {}).get(kind, {})
     im = Image.open(path)
@@ -220,7 +224,7 @@ def process(path, kind, cfg):
         if kind == 'portrait':
             canvas, foot_y, target = 128, 124, cfg.get('portrait_height', 112)
         else:
-            canvas, foot_y, target = 96, 88, cfg.get('body_height', 64)
+            canvas, foot_y, target = 96 * RES, 88 * RES, cfg.get('body_height', 64) * RES
         # 身體大小量「最大的那一塊」（不含分離的刀光特效）；倒地圖量橫向長度
         if 'height' in fcfg:                              # 直接指定：這張圖裡「站直時的身高」是原圖幾像素
             measure = fcfg['height']
@@ -240,7 +244,9 @@ def process(path, kind, cfg):
     x0 -= fcfg.get('dx', 0) / scale
     y0 -= fcfg.get('dy', 0) / scale
 
-    idx, pal = quantize(rgb, alpha, fcfg.get('colors', cfg.get('colors', 24)))
+    ncol = fcfg.get('colors', cfg.get('colors', 24))
+    if canvas == 96 * RES and not kind.startswith('skill_'): ncol += RES_EXTRA_COLORS.get(RES, 0)
+    idx, pal = quantize(rgb, alpha, ncol)
     H, W = idx.shape
     pad = int(src) + 4
     big = np.full((H + 2 * pad, W + 2 * pad), -1, np.int32)

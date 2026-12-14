@@ -183,6 +183,7 @@ window.ASSET_MANIFEST = [
  "img/char/panda/skill.png",
  "img/char/panda/skill_active.png",
  "img/char/panda/skill_passive.png",
+ "img/char/panda/victory.png",
  "img/char/strong/attack.png",
  "img/char/strong/avatar.png",
  "img/char/strong/death.png",
