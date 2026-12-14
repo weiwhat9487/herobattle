@@ -231,6 +231,13 @@ def eliminated():
     return mix(1.55, (0, fall), (0.42, boom), (0.6, tail), (0.6 + t, last))
 
 
+def page_flip():
+    # 翻書：紙張「唰」一聲（中高頻雜訊先升後降）＋落下時很輕的「啪」
+    swish = noise(0.22, 0.6, rate=1800, slide=7000, attack=0.05, decay=0.08, release=0.06)
+    tap = noise(0.04, 0.35, rate=3000, slide=1200, decay=0.012, release=0.01)
+    return mix(0.3, (0, swish), (0.19, tap))
+
+
 # 名稱 → (合成函式, 目標響度 dBFS RMS)；點擊和倒數這種常常響的放小聲一點
 SOUNDS = {
     'ui_click': (ui_click, -17), 'buy_card': (buy_card, -15), 'refresh': (refresh, -16),
@@ -239,6 +246,7 @@ SOUNDS = {
     'pick_treasure': (pick_treasure, -15), 'legend_appear': (legend_appear, -14),
     'flow_levelup': (flow_levelup, -15), 'countdown': (countdown, -19),
     'pause': (pause, -17), 'resume': (resume, -17), 'eliminated': (eliminated, -14),
+    'page_flip': (page_flip, -20),
 }
 
 

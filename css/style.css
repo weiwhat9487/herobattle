@@ -801,3 +801,94 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
 #pickOverlay .pick-tools { top: 8px; right: 4px; }
 /* 圖鑑寶物頁：「Ⅰ（初階）」固定一行，不被說明擠成兩行 */
 .book-page .bp-row > b.bp-tier, .bp-row > b.bp-tier { flex: none; white-space: nowrap; min-width: 0; width: 5.4em; }
+
+/* =====================================================================
+   啟始畫面（js/splash.js）
+   ===================================================================== */
+#splash { position: absolute; inset: 0; z-index: 900; overflow: hidden; background: #0b0d12 center / cover no-repeat; image-rendering: pixelated;
+  cursor: url('../assets/img/ui/cursor_hand.png') 10 1, pointer; transition: opacity .45s; }
+#splash.leaving { opacity: 0; pointer-events: none; }
+#splash::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.45)); }
+.splash-field { position: absolute; inset: 0; }
+.sp-actor { position: absolute; left: 0; top: 0; width: 96px; height: 96px; margin: -96px 0 0 -48px; transform-origin: 50% 100%; will-change: transform; }
+.sp-spr { position: relative; width: 96px; height: 96px; display: block; image-rendering: pixelated; }
+.sp-shadow { position: absolute; left: 22px; right: 22px; bottom: -3px; height: 8px; border-radius: 50%; background: rgba(0,0,0,.38); }
+.sp-fx { position: absolute; left: 50%; top: 55%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; opacity: 0; pointer-events: none; }
+.do-attack .sp-spr { animation: spLunge .7s ease-out; }
+.do-skill .sp-spr { animation: spCast 1.1s ease-out; }
+.do-skill .sp-fx { animation: spRing 1.1s ease-out; }
+.do-victory .sp-spr { animation: spJump 1s ease-out; }
+@keyframes spLunge { 0% { translate: 0 0; } 25% { translate: calc(var(--dir, 1) * -6px) 0; } 45% { translate: calc(var(--dir, 1) * 18px) 0; } 100% { translate: 0 0; } }
+@keyframes spCast { 0%, 100% { filter: none; translate: 0 0; } 30%, 60% { filter: drop-shadow(0 0 6px #ffe27a) brightness(1.35); translate: 0 -6px; } }
+@keyframes spRing { 0% { opacity: .9; transform: scale(1); box-shadow: 0 0 0 3px #ffe27a, 0 0 18px 6px rgba(255,200,80,.7); }
+  100% { opacity: 0; transform: scale(9); box-shadow: 0 0 0 1px #ffe27a, 0 0 18px 6px rgba(255,200,80,0); } }
+@keyframes spJump { 0%, 100% { translate: 0 0; } 30% { translate: 0 -26px; } 55% { translate: 0 0; } 70% { translate: 0 -10px; } }
+.splash-logo { position: absolute; left: 0; right: 0; top: 6%; display: flex; justify-content: center; pointer-events: none; z-index: 2000; animation: logoFloat 4.5s ease-in-out infinite; transform-origin: 50% 50%; }
+.splash-logo img { max-width: 62%; max-height: 38vh; image-rendering: pixelated; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+@keyframes logoFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-14px) scale(1.045); } }
+.splash-logo-txt { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.splash-logo-txt .zh { font-size: 160px; line-height: 1; color: #ffd76a; text-shadow: 0 6px 0 #7a3b0c, 4px 4px 0 #2a1406, -4px -4px 0 #2a1406, 4px -4px 0 #2a1406, -4px 4px 0 #2a1406; }
+.splash-logo-txt .en { font: 900 44px/1 'Arial Black', sans-serif; letter-spacing: 14px; color: #fff4d0; text-shadow: 3px 3px 0 #2a1406; }
+.splash-hint { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 32px; color: #c8c8c8; text-shadow: 2px 2px 0 rgba(0,0,0,.6); z-index: 2000; pointer-events: none; animation: hintBlink 2.6s ease-in-out infinite; }
+@keyframes hintBlink { 0%, 100% { opacity: .35; } 50% { opacity: .8; } }
+.title-logo img { max-height: 150px; max-width: 100%; image-rendering: pixelated; }
+
+/* =====================================================================
+   新手教學書本（js/tutorial.js）
+   ===================================================================== */
+#tutOverlay { background: rgba(5,6,10,.78); }
+.tut-wrap { position: relative; width: min(1480px, 86%); display: flex; align-items: stretch; }
+.tut-book { position: relative; flex: 1; aspect-ratio: 16 / 10; max-height: 88vh; display: grid; grid-template-columns: 1fr 1fr; perspective: 5000px;
+  background: #f3e6c8; border: 12px solid #6b4220; border-radius: 6px; box-shadow: 0 0 0 4px #2a170a, 0 18px 40px rgba(0,0,0,.6), inset 0 0 40px rgba(120,80,30,.25); }
+.tut-book.art { background: center / 100% 100% no-repeat; border: none; box-shadow: none; image-rendering: pixelated; padding: 3.5% 4.5% 5%; }
+.tut-book.art .tut-spine { display: none; }
+.tut-spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 46px; margin-left: -23px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(90,55,20,.28) 42%, rgba(60,35,10,.45) 50%, rgba(90,55,20,.28) 58%, transparent); }
+.tut-page { position: relative; padding: 38px 46px 54px; overflow: hidden; color: #3a2614; min-height: 0; }
+.tut-pic { width: 100%; height: 100%; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.tut-shot { position: relative; display: inline-block; line-height: 0; }
+.tut-shot img { display: block; max-width: 100cqw; max-height: 100cqh; border: 3px solid #5a3a1c; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+.tut-mark { position: absolute; border: 3px solid #ff5a3c; border-radius: 4px; box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; }
+.tut-mark span { position: absolute; left: -14px; top: -14px; width: 30px; height: 30px; border-radius: 50%; background: #ff5a3c; color: #fff; border: 2px solid #2a1406;
+  font: 700 18px/26px sans-serif; text-align: center; }
+.tut-missing { color: #8a6a4a; font-size: 18px; }
+.tut-chap { font-size: 16px; margin-bottom: 4px; }
+.tut-title { font-size: 32px; line-height: 40px; color: #3a2614; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px dashed #b99a6e; font-weight: 400; }
+.tut-body { font-size: 22px; line-height: 1.65; }
+.tut-body p { margin: 0 0 10px; }
+.tut-hl { color: #b04a12; }
+.tut-turn { position: absolute; bottom: 12px; width: 44px; height: 36px; padding: 0; font-size: 20px; color: #5a3a1c; background: rgba(255,255,255,.35); border: 2px solid #8a6238; border-radius: 6px; z-index: 5; }
+.tut-turn.prev { left: 16px; } .tut-turn.next { right: 16px; }
+.tut-turn:hover:not(:disabled) { background: #ffd76a; }
+.tut-turn:disabled { opacity: .25; }
+.tut-pno { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 16px; color: #7a5a3a; pointer-events: none; z-index: 5; }
+.tut-tabs { display: flex; flex-direction: column; gap: 4px; padding-top: 64px; margin-left: -4px; width: 96px; }
+.tut-tab { width: 74px; padding: 6px 6px 6px 10px; font-size: 16px; text-align: left; color: #fff; background: var(--c); border: 2px solid #2a1406; border-left: none; border-radius: 0 8px 8px 0;
+  box-shadow: 2px 2px 0 rgba(0,0,0,.35); transition: width .12s; }
+.tut-tab.on { width: 92px; filter: brightness(1.15); }
+.tut-tab:hover { width: 88px; }
+.tut-tab.off { background: #6d6458; color: #cfc6b8; opacity: .75; }
+.tut-close { position: absolute; top: -6px; right: 0; z-index: 6; }
+/* 翻頁動畫 */
+.tut-leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; z-index: 4; pointer-events: none; }
+.tut-book.art .tut-leaf { top: 3.5%; bottom: 5%; width: 45.5%; }
+.tut-leaf.fwd { left: 50%; transform-origin: 0 50%; animation: tutFlipF .55s ease-in-out forwards; }
+.tut-leaf.back { left: 0; transform-origin: 100% 50%; animation: tutFlipB .55s ease-in-out forwards; }
+.tut-book.art .tut-leaf.back { left: 4.5%; }
+.tut-leaf .face { position: absolute; inset: 0; backface-visibility: hidden; background: #f3e6c8; box-shadow: inset 0 0 30px rgba(120,80,30,.25); }
+.tut-leaf .backside { transform: rotateY(180deg); }
+@keyframes tutFlipF { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes tutFlipB { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+/* 用現有素材排出來的圖 */
+.tut-lineup { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 6px; width: 100%; }
+.tl-ch { display: flex; flex-direction: column; align-items: center; font-size: clamp(12px, 3cqw, 17px); white-space: nowrap; font-weight: 700; color: #5a3a1c; }
+.tl-ch img.tl-pic { width: min(160px, 18cqw); height: min(160px, 18cqw); margin: max(-24px, -3cqw) 0 max(-14px, -2cqw); image-rendering: pixelated; }
+.tl-ch .emo { font-size: 56px; }
+.tut-steps, .tut-cycle { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.tut-step { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; min-width: 96px; background: rgba(255,255,255,.45); border: 2px solid #b99a6e; border-radius: 8px; }
+.tut-step b { font-size: 32px; line-height: 36px; color: #3a2614; }
+.tut-step small { font-size: 16px; color: #7a5a3a; }
+.tut-step img.tut-ico, .tut-step img.pic { width: 96px; height: 96px; image-rendering: pixelated; object-fit: contain; }
+.tut-step .tut-emo, .tut-step > span:first-child { font-size: 44px; }
+.tut-arrow { color: #b04a12; font-size: 16px; }
+.tut-loop { margin-top: 6px; font-size: 16px; color: #5a3a1c; }

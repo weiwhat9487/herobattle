@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>自走卡牌對戰</title>
+<title>練武室 Auto Dojo</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/bars.css">
@@ -12,16 +12,24 @@
 <body>
 <div id="stage">
 
+<!-- ================= 啟始畫面（js/splash.js） ================= -->
+<div id="splash" class="hidden">
+  <div class="splash-field"></div>
+  <div class="splash-logo"></div>
+  <div class="splash-hint px">點擊任意地方開始</div>
+</div>
+
 <!-- ================= 標題畫面 ================= -->
 <div id="title" class="screen">
   <button class="title-settings" id="btnSettingsTitle"><span data-ui="settings">⚙️</span> 設定</button>
   <div class="title-left">
+    <button class="book-btn tut-btn" id="btnTutorial"><span class="book-ico" id="bookIcoTut"></span><span>新手教學</span></button>
     <button class="book-btn" data-book="char"><span class="book-ico" id="bookIcoChar"></span><span>角色</span></button>
     <button class="book-btn" data-book="treasure"><span class="book-ico" id="bookIcoTre"></span><span>寶物</span></button>
     <button class="book-btn" data-book="flow"><span class="book-ico" id="bookIcoFlow"></span><span>流派</span></button>
   </div>
   <div class="title-center">
-    <h1 class="title-logo">自走卡牌對戰</h1>
+    <h1 class="title-logo" id="titleLogo">練武室</h1>
     <div class="title-hero"><div class="title-hero-sprite" id="titleHero"></div><div class="title-hero-name" id="titleHeroName"></div></div>
   </div>
   <div class="title-right">
@@ -109,6 +117,22 @@
   <div class="btns"><button id="btnExitGame" class="danger">退出遊戲</button><button class="primary" id="settingsClose">關閉</button></div>
 </div></div>
 
+<!-- 新手教學（js/tutorial.js、內容在 js/data/tutorial.js） -->
+<div id="tutOverlay" class="overlay hidden">
+  <div class="tut-wrap">
+    <div class="tut-book" id="tutBook">
+      <div class="tut-page left" id="tutLeft"></div>
+      <div class="tut-page right" id="tutRight"></div>
+      <div class="tut-spine"></div>
+      <button class="tut-turn prev" id="tutPrev" data-sfx="own" title="上一頁（←）">◀</button>
+      <button class="tut-turn next" id="tutNext" data-sfx="own" title="下一頁（→）">▶</button>
+      <div class="tut-pno px" id="tutPno"></div>
+    </div>
+    <div class="tut-tabs" id="tutTabs"></div>
+    <button class="x-close tut-close" id="tutClose" title="關閉（Esc）">✕</button>
+  </div>
+</div>
+
 <div id="bookOverlay" class="overlay hidden"><div class="modal book">
   <div class="book-tabs" id="bookTabs"><button data-book="char"><span class="tab-ico" id="tabIcoChar"></span>角色</button><button data-book="treasure"><span class="tab-ico" id="tabIcoTre"></span>寶物</button><button data-book="flow"><span class="tab-ico" id="tabIcoFlow"></span>流派</button><div class="spacer"></div><button id="bookClose" class="x-close" title="關閉（Esc）">✕</button></div>
   <div class="book-body"><div class="book-list" id="bookList"></div><div class="book-page" id="bookPage"></div></div>
@@ -144,8 +168,13 @@
 <script src="js/data/treasures.js"></script>
 <!-- 素材清單（由 tools/build_manifest.py 自動產生） -->
 <script src="js/data/manifest.js"></script>
+<script src="js/data/tutorial_shots.js"></script>
+<script src="js/data/tutorial.js"></script>
 <script src="js/assets.js"></script>
 <script src="js/npc.js"></script>
 <script src="js/game.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/splash.js"></script>
+<script>SPLASH.show();</script>
 </body>
 </html>

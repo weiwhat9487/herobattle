@@ -1354,6 +1354,9 @@ function renderTitle(){
   ico('bookIcoFlow', iconImg('flow/atk', 'pic') || '📜');
   // 圖鑑分頁按鈕用跟左側選單相同的圖示
   ico('tabIcoChar', $('bookIcoChar').innerHTML); ico('tabIcoTre', $('bookIcoTre').innerHTML); ico('tabIcoFlow', $('bookIcoFlow').innerHTML);
+  // 遊戲名稱：有 LOGO 圖（ui/logo）就用圖
+  const logo = ASSETS.img('ui/logo');
+  $('titleLogo').innerHTML = logo ? `<img src="${logo}" alt="練武室 Auto Dojo">` : '練武室';
   updateSaveStatus();
   startTitleHero();
 }
