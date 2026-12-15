@@ -72,8 +72,14 @@ const SPLASH = (() => {
     if (done) return; done = true;
     cancelAnimationFrame(raf);
     AUDIO.unlock(); AUDIO.sfx('ui_click');
-    el.classList.add('leaving');
-    setTimeout(() => { el.classList.add('hidden'); el.querySelector('.splash-field').innerHTML = ''; }, 450);
+    el.classList.add('leaving');   // 0.5 秒過場：期間啟始畫面還蓋著，擋住連點（手機點一下不會直接點到後面的按鈕）
+    setTimeout(() => {
+      el.classList.add('hidden'); el.querySelector('.splash-field').innerHTML = '';
+      // 再多擋 0.3 秒：手指離開螢幕時補發的 click 不會點到標題畫面
+      const block = e => { e.stopPropagation(); e.preventDefault(); };
+      for (const t of ['click', 'pointerdown', 'pointerup', 'touchend']) document.addEventListener(t, block, true);
+      setTimeout(() => { for (const t of ['click', 'pointerdown', 'pointerup', 'touchend']) document.removeEventListener(t, block, true); }, 300);
+    }, 500);
   }
   return {
     show(){

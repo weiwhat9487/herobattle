@@ -25,7 +25,7 @@ const TUT = (() => {
   function paint(){
     const sp = spreads[idx];
     $('tutLeft').innerHTML = pageHtml(sp, 'left');
-    $('tutRight').innerHTML = pageHtml(sp, 'right');
+    $('tutRight').innerHTML = pageHtml(sp, 'right'); $('tutRight').scrollTop = 0;   // 翻頁後從頂端開始（手機版文字頁可以捲動）
     $('tutPno').textContent = `${idx + 1} / ${spreads.length}`;
     $('tutPrev').disabled = idx === 0; $('tutNext').disabled = idx === spreads.length - 1;
     renderTabs();

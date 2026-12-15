@@ -318,3 +318,8 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .fs-poison b { font-size: 20px; }
 .mobile #stage .fs-poison .px, .mobile #stage .fs-stun { font-size: 16px; }
 .mobile #stage #arena .fighter .fstatus { position: absolute; left: 0; right: 0; top: 58%; min-height: 0; margin: 0; pointer-events: none; z-index: 4; }
+
+/* 新手教學：文字頁內容太多時可以上下捲動 */
+.mobile #stage .tut-page.right { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-bottom: 56px; }
+.mobile #stage .tut-page.right::-webkit-scrollbar { width: 6px; }
+.mobile #stage .tut-page.right::-webkit-scrollbar-thumb { background: rgba(90,58,28,.5); border-radius: 3px; }

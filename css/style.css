@@ -807,7 +807,9 @@ button:not(:disabled), a, [data-pick], [data-reroll], [data-act], [data-book], [
    ===================================================================== */
 #splash { position: absolute; inset: 0; z-index: 900; overflow: hidden; background: #0b0d12 center / cover no-repeat; image-rendering: pixelated;
   cursor: url('../assets/img/ui/cursor_hand.png') 10 1, pointer; transition: opacity .45s; }
-#splash.leaving { opacity: 0; pointer-events: none; }
+#splash.leaving { opacity: 0; transition: opacity .5s ease-in; }
+#splash.leaving .splash-logo { animation: none; transform: scale(1.25); opacity: 0; transition: transform .5s ease-in, opacity .5s ease-in; }
+#splash.leaving .splash-hint { animation: none; opacity: 0; transition: opacity .2s; }
 #splash::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,.45)); }
 .splash-field { position: absolute; inset: 0; }
 .sp-actor { position: absolute; left: 0; top: 0; width: 192px; height: 192px; margin: -192px 0 0 -96px; transform-origin: 50% 100%; will-change: transform; }
