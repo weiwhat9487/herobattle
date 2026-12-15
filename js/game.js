@@ -1313,7 +1313,9 @@ function updateArena(){
 /* tooltip */
 const tipEl = $('tooltip');
 let tipTimer = null, tipFor = null;
+window.LAST_TOUCH = 0;
 document.addEventListener('mouseover', e => {
+  if (Date.now() - window.LAST_TOUCH < 1200) return;   // 觸控點擊後瀏覽器模擬的滑鼠事件：不顯示（手機用長按）
   const t = e.target.closest('[data-tip]');
   if (t === tipFor) return;
   tipFor = t; clearTimeout(tipTimer);
@@ -1329,10 +1331,15 @@ function placeTip(){
   const r = $('stage').getBoundingClientRect(), z = STAGE_SCALE || 1;
   const sw = r.width / z, sh = r.height / z;
   const x = (mouse.x - r.left) / z, y = (mouse.y - r.top) / z;
+  if (tipEl.dataset.touch){   // 長按：放在手指上方，避免被手指擋住；上方放不下才放下方
+    tipEl.style.left = Math.max(8, Math.min(x - w / 2, sw - w - 8)) + 'px';
+    tipEl.style.top = (y - h - 28 >= 8 ? y - h - 28 : Math.min(y + 28, sh - h - 8)) + 'px';
+    return;
+  }
   tipEl.style.left = Math.min(x + 14, sw - w - 8) + 'px';
   tipEl.style.top = Math.max(8, Math.min(y + 14, sh - h - 8)) + 'px';
 }
-document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; placeTip(); });
+document.addEventListener('mousemove', e => { if (Date.now() - window.LAST_TOUCH < 1200) return; mouse.x = e.clientX; mouse.y = e.clientY; placeTip(); });
 
 /* =====================================================================
    標題畫面、選擇角色、遊戲資訊（圖鑑）
@@ -1548,17 +1555,38 @@ let UI_SET = { scale: 1 };
 try { Object.assign(UI_SET, JSON.parse(localStorage.getItem(UI_KEY) || '{}')); } catch (e) {}
 // 畫面固定在「舞台」裡，依視窗大小自動縮放（不會出現瀏覽器捲軸）；文字大小＝整體放大倍率
 const STAGE_MIN = { w: 1280, h: 760 };
+const STAGE_MIN_M = { w: 960, h: 480 };   // 手機橫向版的最小邏輯尺寸（js/mobile.js、css/mobile.css）
 let STAGE_SCALE = 1;
+// 介面模式：auto（觸控＋小螢幕＝手機版）／desktop／mobile
+function isMobileUI(){
+  const m = UI_SET.ui || 'auto';
+  if (m === 'mobile') return true;
+  if (m === 'desktop') return false;
+  return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600;
+}
+// 可用區域（扣掉 iPhone 瀏海、圓角的安全區域）
+function safeRect(){
+  const pr = $('saProbe'), W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+  if (!pr) return { x: 0, y: 0, w: W, h: H };
+  const r = pr.getBoundingClientRect();
+  return r.width > 100 && r.height > 100 ? { x: r.left, y: r.top, w: r.width, h: r.height } : { x: 0, y: 0, w: W, h: H };
+}
 function fitStage(){
-  const st = $('stage'), k = UI_SET.scale || 1;
-  const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
-  const lw = Math.max(STAGE_MIN.w, W / k), lh = Math.max(STAGE_MIN.h, H / k);
+  const mob = isMobileUI();
+  document.body.classList.toggle('mobile', mob);
+  const st = $('stage'), k = UI_SET.scale || 1, min = mob ? STAGE_MIN_M : STAGE_MIN;
+  const sa = mob ? safeRect() : { x: 0, y: 0, w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight };
+  const W = sa.w, H = sa.h;
+  let lw = Math.max(min.w, W / k), lh = Math.max(min.h, H / k);
   STAGE_SCALE = Math.min(W / lw, H / lh);
+  if (mob){ lw = W / STAGE_SCALE; lh = H / STAGE_SCALE; }   // 手機：填滿整個螢幕，不留黑邊
   st.style.width = lw + 'px'; st.style.height = lh + 'px';
   st.style.transform = `scale(${STAGE_SCALE})`;
-  st.style.left = (W - lw * STAGE_SCALE) / 2 + 'px'; st.style.top = (H - lh * STAGE_SCALE) / 2 + 'px';
+  st.style.left = sa.x + (W - lw * STAGE_SCALE) / 2 + 'px'; st.style.top = sa.y + (H - lh * STAGE_SCALE) / 2 + 'px';
 }
 window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fitStage);
 function applyScale(){
   fitStage();
   document.querySelectorAll('#scaleBtns [data-scale]').forEach(b => b.classList.toggle('primary', +b.dataset.scale === UI_SET.scale));

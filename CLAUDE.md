@@ -8,3 +8,4 @@
 - 存檔格式有不相容的改動時，遞增 `js/game.js` 的 `SAVE_VERSION`。
 - 每次修改後要實際在瀏覽器跑過（可用 headless Chrome + Playwright），並告訴使用者 GitHub Pages 網址讓他測試。
 - 使用者習慣：每輪做幾項、回報後再繼續；每輪結束要提供可以實際遊玩的版本。
+- 手機橫向版：排版只寫在 `css/mobile.css`（全部用 `.mobile #stage …` 開頭），觸控與加入主畫面在 `js/mobile.js`。改任何畫面時，電腦版和手機版（設定 → 介面 → 手機版，或 iPhone／Android 橫向尺寸）都要看過；新增需要「滑鼠移過去」才看得到的資訊時，用 `data-tip`，手機會自動變成長按顯示。

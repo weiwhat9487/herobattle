@@ -1,0 +1,276 @@
+/* =====================================================================
+   手機橫向版（只在 body.mobile 時生效；電腦版不受影響）
+   邏輯畫面高度約 480，寬度依手機比例 960～1150
+   ===================================================================== */
+
+/* 量測安全區域（iPhone 瀏海、圓角）用，看不到 */
+#saProbe { position: fixed; left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
+  top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px); pointer-events: none; visibility: hidden; }
+
+/* 直拿手機時的提示 */
+#rotateHint { display: none; }
+body.mobile.portrait #rotateHint { display: flex; position: fixed; inset: 0; z-index: 9999; background: #120d08; color: #f3e6c8;
+  flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+body.mobile.portrait #stage { visibility: hidden; }
+.rh-phone { font-size: 72px; animation: rhRotate 1.8s ease-in-out infinite; }
+.rh-text { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+@keyframes rhRotate { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+
+/* 觸控：不選取文字、長按不跳選單、點擊不延遲 */
+body.mobile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; background: #000; }
+body.mobile img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+body.mobile input, body.mobile select { -webkit-user-select: auto; user-select: auto; }
+/* 觸控沒有滑鼠移過去的效果，避免按完卡片一直浮起來 */
+body.mobile .tcg:hover { transform: none; }
+
+/* 設定裡的「加入主畫面」說明 */
+.install-help { font-size: 12px; line-height: 1.6; max-width: 300px; }
+
+/* =====================================================================
+   標題畫面
+   ===================================================================== */
+.mobile #stage #title { padding: 10px 16px; gap: 12px; }
+.mobile #stage .title-left { width: 104px; gap: 8px; }
+.mobile #stage #title .book-btn { padding: 4px 2px; gap: 2px; }
+.mobile #stage #title .book-btn .book-ico, .mobile #stage #title .book-btn img { width: 48px !important; height: 48px !important; }
+.mobile #stage #title .book-btn.wood-frame > span:last-child { font-size: 15px; }
+.mobile #stage .title-center { padding: 4px 0 6px; }
+.mobile #stage .title-logo img { width: 330px; }
+.mobile #stage .title-hero-sprite, .mobile #stage .title-hero-sprite img.spr { height: 200px; }
+.mobile #stage .title-hero-name { font-size: 16px; padding: 2px 12px; margin-top: 2px; }
+.mobile #stage .title-right { width: 230px; gap: 6px; padding-top: 28px; }
+.mobile #stage #title .menu-btn.art-btn img { width: 220px; }
+.mobile #stage #title .menu-btn.wood-clean { min-height: 52px; padding: 4px 10px; }
+.mobile #stage #title .menu-btn.wood-clean b.px { font-size: 24px; line-height: 30px; }
+.mobile #stage #title .menu-btn.continue.wood-clean b { font-size: 24px; }
+.mobile #stage #title .menu-label { font-size: 14px; margin-top: 0; }
+.mobile #stage .title-settings { top: 8px; right: 12px; }
+.mobile #stage #title .title-settings.wood-frame { width: 48px; height: 48px; }
+
+/* =====================================================================
+   選擇角色
+   ===================================================================== */
+.mobile #stage #lobby { padding: 8px 14px; }
+.mobile #stage .cs-head { gap: 10px; margin-bottom: 8px; padding-right: 110px; }
+.mobile #stage .cs-head h2 { font-size: 24px; white-space: nowrap; }
+.mobile #stage .cs-head #btnBackTitle { font-size: 16px; white-space: nowrap; padding: 6px 10px; }
+.mobile #stage .cs-diff { font-size: 14px; padding: 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mobile #stage #btnSettingsLobby { font-size: 15px; padding: 6px 10px; top: 8px; }
+.mobile #stage .cs-body { gap: 10px; }
+.mobile #stage #lobby .char-grid { gap: 6px; }
+.mobile #stage #lobby .char-card { padding: 4px; border-radius: 8px; }
+.mobile #stage #lobby .char-card .avatar img.pic { max-height: 110px; }
+.mobile #stage #lobby .char-card h3 { font-size: 17px; margin-top: 2px; }
+.mobile #stage #lobby .char-card .tag { font-size: 13px; }
+.mobile #stage .cs-detail { width: 340px; padding: 10px 12px; gap: 6px; }
+.mobile #stage .cs-detail .cd-top { gap: 8px; }
+.mobile #stage .cs-detail .cd-top h2 { font-size: 24px; }
+.mobile #stage .cs-detail .cd-pic, .mobile #stage .cs-detail .cd-pic img.pic { height: 96px; width: auto; }
+.mobile #stage .cs-detail .cd-stats { font-size: 14px; gap: 1px 10px; margin-top: 4px; }
+.mobile #stage .cs-detail .cd-skill { font-size: 14px; padding: 6px; gap: 6px; line-height: 1.45; }
+.mobile #stage .cs-detail .cd-skill .dim { font-size: 13px; }
+.mobile #stage .cs-detail img.cd-sico { width: 36px; height: 36px; }
+.mobile #stage .cs-start { font-size: 22px; padding: 10px; }
+
+/* =====================================================================
+   遊戲畫面：上方列
+   ===================================================================== */
+.mobile #stage #game #topbar { padding: 3px 8px !important; gap: 8px; min-height: 46px; }
+.mobile #stage #topbar .tb-box { gap: 10px; min-height: 0; }
+.mobile #stage #topbar .tb-box .info .px { font-size: 20px; }
+.mobile #stage #topbar .tb-box .info b, .mobile #stage #topbar .info b { font-size: 22px; }
+.mobile #stage #topbar #goldInfo b { font-size: 24px; }
+.mobile #stage #topbar .info img.ui-ico { width: 22px; height: 22px; vertical-align: -5px; }
+.mobile #stage #timer { position: static; transform: none; order: 0; margin: 0 6px; font-size: 34px; }
+.mobile #stage #topbar .tb-round, .mobile #stage #topbar #tStreak { font-size: 20px; }
+.mobile #stage #topbar .tb-round #tRound, .mobile #stage #topbar #tStreak b { font-size: 22px; }
+.mobile #stage #topbar #tStreak img.streak-ico { width: 24px !important; height: 24px !important; }
+.mobile #stage #topbar .spacer, .mobile #stage #topbar .spacer ~ * { order: 0; }
+.mobile #stage #topbar .ctrl.tb-box { gap: 6px; }
+.mobile #stage #topbar .ctrl.tb-box button { padding: 4px 8px; min-width: 44px; min-height: 36px; }
+.mobile #stage #topbar .ctrl .btn-lbl { display: none; }
+
+/* =====================================================================
+   遊戲畫面：左側（技能＋寶物同一列、流派清單）、右側對手
+   ===================================================================== */
+.mobile #stage #game #main { grid-template-columns: 252px 1fr 196px; gap: 6px; padding: 4px 6px 6px; }
+.mobile #stage #game #leftPanel { margin-top: 0; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: 4px; overflow: hidden; }
+.mobile #stage #leftPanel h3.wood-sign { display: none; }
+.mobile #stage #leftPanel .slot-group:last-child { grid-column: 1 / -1; }
+.mobile #stage #leftPanel .wood-frame { padding: 3px; }
+.mobile #stage #leftPanel .slots { gap: 4px; flex-wrap: nowrap; }
+.mobile #stage #leftPanel #treasureSlots { flex-wrap: wrap; }
+.mobile #stage #leftPanel .slot { width: 46px; height: 46px; font-size: 12px; }
+.mobile #stage #leftPanel img.slot-ico { width: 38px; height: 38px; }
+.mobile #stage #leftPanel .slot.skill-slot .sk-tag { font-size: 10px; padding: 1px 3px; }
+.mobile #stage #leftPanel .slot small { font-size: 11px; }
+.mobile #stage #leftPanel .flow-row.c { font-size: 15px; gap: 5px; padding: 2px 6px; margin-bottom: 3px; min-height: 0; max-height: 46px; }
+.mobile #stage #leftPanel .flow-row.c .nm { min-width: 74px; gap: 3px; }
+.mobile #stage #leftPanel .flow-row.c .nm img { width: 20px; height: 20px; }
+.mobile #stage #leftPanel .flow-row.c .pb { height: 18px; }
+.mobile #stage #leftPanel .flow-row.c .pb span { font-size: 14px; line-height: 18px; }
+.mobile #stage #leftPanel .flow-row.c .lv { font-size: 14px; min-width: 32px; }
+.mobile #stage #leftPanel #flowSlots > .dim { font-size: 14px !important; }
+
+.mobile #stage #oppPanel { overflow: hidden; }
+.mobile #stage #oppPanel h3 { display: none; }
+.mobile #stage #oppPanel .opp { padding: 3px 6px; margin-bottom: 4px; }
+.mobile #stage img.pic.opp-ava, .mobile #stage .opp-row .emo.opp-ava { width: 36px; height: 36px; font-size: 26px; }
+.mobile #stage .opp-row { gap: 6px; }
+.mobile #stage .opp-name { font-size: 13px; }
+.mobile #stage .opp-sub { font-size: 12px; }
+.mobile #stage .opp-lv { font-size: 13px; }
+.mobile #stage .opp .lifebar { height: 4px; margin-top: 3px; }
+
+/* =====================================================================
+   遊戲畫面：中間場地（整備：角色＋卡牌商店；戰鬥）
+   ===================================================================== */
+.mobile #stage #arena .prep-me { width: 30%; top: calc(62% - 130px - 40px); }
+.mobile #stage #arena .prep-me .avatar, .mobile #stage #arena .prep-me img.spr { height: 130px; }
+.mobile #stage #arena .prep-shop { left: 28%; padding: 2px; gap: 4px; }
+.mobile #stage #arena .prep-shop.many { left: 22%; }
+.mobile #stage #arena .prep-shop #shopCards { gap: 6px; }
+.mobile #stage .tcg { width: 118px; padding: 3px; border-radius: 9px; }
+.mobile #stage .tcg-art { height: 74px; }
+.mobile #stage .tcg-img { width: 70px; height: 70px; }
+.mobile #stage .tcg-fico { width: 20px; height: 20px; }
+.mobile #stage .tcg-rar { font-size: 10px; padding: 1px 4px; }
+.mobile #stage .tcg-name { font-size: 15px; padding: 1px 3px; }
+.mobile #stage .tcg-sub { font-size: 10px; }
+.mobile #stage .tcg-desc { font-size: 12px; line-height: 1.4; min-height: 70px; padding: 3px 5px; }
+.mobile #stage .tcg-foot { min-height: 22px; }
+.mobile #stage .tcg-foot > span:first-child { font-size: 10px; }
+.mobile #stage .tcg-cost { font-size: 15px; padding: 1px 8px; }
+.mobile #stage .tcg-cost img.ui-ico { width: 15px; height: 15px; }
+.mobile #stage .tcg.rc-rare, .mobile #stage .tcg.rc-legend { border-width: 4px; }
+.mobile #stage .shop-tools { gap: 6px; }
+.mobile #stage .tool-btn { width: 76px; padding: 4px 2px; gap: 1px; border-radius: 10px; border-width: 2px; }
+.mobile #stage .tool-ico { width: 34px; height: 34px; }
+.mobile #stage .tool-emo { font-size: 26px; line-height: 34px; height: 34px; }
+.mobile #stage .tool-lb { font-size: 15px; }
+.mobile #stage .tool-sub { font-size: 12px; }
+.mobile #stage .tool-sub img.ui-ico { width: 12px; height: 12px; }
+.mobile #stage .tool-btn[data-act="lock"] .tool-sub { font-size: 12px; }
+.mobile #stage .shop-hint { font-size: 12px; }
+
+/* 角色名稱、血條、數值 */
+.mobile #stage #arena .fighter .name { font-size: 12px; margin: 0; }
+.mobile #stage #arena .fighter .cname { font-size: 20px; }
+.mobile #stage #arena .fighter .cname .lv { margin-left: 8px; }
+.mobile #stage #arena .fighter .bar2.hp.framed { height: 28px; }
+.mobile #stage #arena .fighter .bar2.hp.framed span, .mobile #stage #arena .fighter .bar2.hp span { font-size: 14px; line-height: 18px; }
+.mobile #stage #arena .fighter .bar2.hp:not(.framed) { height: 20px; }
+.mobile #stage #arena .fighter .bar2.mp { height: 9px; }
+.mobile #stage #arena .fighter .bar2.hp, .mobile #stage #arena .fighter .bar2.mp { width: 85%; }
+.mobile #stage #arena .fighter .fstats { gap: 0 10px; margin-top: 2px; }
+.mobile #stage #arena .fighter .fstats b { font-size: 15px; min-width: 32px; }
+.mobile #stage #arena .fighter .fstats img { width: 16px !important; height: 16px !important; }
+.mobile #stage #arena .fighter .sp .bar2 { height: 18px; border-width: 2px; }
+.mobile #stage #arena .fighter .sp .bar2 span { font-size: 11px; line-height: 14px; }
+/* 戰鬥中的角色 */
+.mobile #stage #arena .fighters { margin-top: 0; }
+.mobile #stage #arena .fighter .avatar, .mobile #stage #arena .fighter .avatar img.spr { height: 210px; }
+.mobile #stage #arena .fighter .avatar .emo { font-size: 110px; }
+.mobile #stage #arena #battleClock { min-height: 22px; font-size: 18px; margin-bottom: 0; }
+
+/* =====================================================================
+   浮層（選寶物、結算、設定、圖鑑、結果…）：以舞台為準，超出可捲動
+   ===================================================================== */
+.mobile #stage .overlay { position: absolute; padding: 6px; align-items: center; }
+.mobile #stage .modal { max-width: calc(100% - 12px); max-height: calc(100% - 4px); padding: 12px 16px; border-radius: 10px; }
+.mobile #stage .modal h2 { margin-bottom: 6px; font-size: 22px; }
+.mobile #stage .modal .btns { margin-top: 10px; }
+.mobile #stage .modal .btns button { min-height: 40px; padding: 6px 16px; }
+
+/* 選寶物 */
+.mobile #stage #pickTitle { font-size: 26px; }
+.mobile #stage .pick-row { gap: 10px; margin-top: 6px; }
+.mobile #stage .pick-card { width: 230px; padding: 8px 10px; gap: 4px; }
+.mobile #stage .pick-card .nm { font-size: 22px; }
+.mobile #stage .pick-card .ds { font-size: 15px; line-height: 1.45; min-height: 0; }
+.mobile #stage .pick-card button { font-size: 16px; min-height: 36px; }
+.mobile #stage .pick-card img.pic { width: 72px; height: 72px; }
+
+/* 結算 */
+.mobile #stage #settleOverlay .modal { min-width: 0 !important; width: calc(100% - 20px); }
+.mobile #stage .settle-table { font-size: 13px; }
+.mobile #stage .settle-table td, .mobile #stage .settle-table th { padding: 3px 6px; }
+.mobile #stage #settleOverlay .modal .btns { bottom: -12px; }
+
+/* 遊戲結果 */
+.mobile #stage #result .modal { min-width: 0; }
+.mobile #stage #resultBody { font-size: 16px; }
+.mobile #stage .res-txt { font-size: 40px; }
+.mobile #stage .res-rank { font-size: 30px; }
+.mobile #stage .res-char img.pic, .mobile #stage .res-char .emo { width: 80px !important; height: 80px !important; font-size: 50px; }
+.mobile #stage .res-cname, .mobile #stage .res-lv { font-size: 22px; }
+.mobile #stage img.res-ico { width: 56px; height: 56px; }
+
+/* 設定 */
+.mobile #stage .modal.settings { min-width: 0; width: 560px; }
+.mobile #stage .set-row { gap: 10px; margin: 6px 0; }
+.mobile #stage .scale-btns button { min-height: 36px; }
+
+/* 圖鑑 */
+.mobile #stage .modal.book { width: calc(100% - 12px); height: calc(100% - 8px); padding: 8px 10px; }
+.mobile #stage .book-tabs { margin-bottom: 6px; }
+.mobile #stage .book-list { width: 190px; }
+.mobile #stage .bl-item { padding: 4px 6px; }
+.mobile #stage .book-page { padding: 12px 16px; font-size: 15px; }
+
+/* 長按說明 */
+.mobile #tooltip { max-width: 460px; font-size: 15px; }
+
+/* ---- 修正：寶物格橫排、倒數位置、整備時角色欄寬度 ---- */
+.mobile #stage #game #leftPanel { grid-template-columns: auto auto; justify-content: start; }
+.mobile #stage #leftPanel #treasureSlots { flex-wrap: nowrap; }
+.mobile #stage #topbar .tb-box:not(.ctrl) { order: 0; }
+.mobile #stage #topbar #tStreak { order: 1; }
+.mobile #stage #timer { order: 2; margin: 0 10px; }
+.mobile #stage #topbar .spacer { order: 3; }
+.mobile #stage #topbar .spacer ~ * { order: 4; }
+.mobile #stage #arena .fighters.prep { justify-content: flex-start; }
+.mobile #stage #arena .fighters.prep .fighter.left { width: 27%; transform: none; }
+.mobile #stage #arena .fighters.prep .fighter.right { display: none; }
+.mobile #stage #arena .fighters.prep .fighter .avatar, .mobile #stage #arena .fighters.prep .fighter .avatar img.spr { height: 150px; }
+.mobile #stage #arena .fighters.prep .fighter .cname { font-size: 17px; }
+.mobile #stage #arena .fighters.prep .fighter .fstats { grid-template-columns: auto auto; gap: 0 6px; }
+.mobile #stage #arena .fighters.prep .fighter .fstats b { font-size: 14px; min-width: 28px; }
+.mobile #stage #arena .prep-shop, .mobile #stage #arena .prep-shop.many { left: 27%; }
+.mobile #stage #game #main { grid-template-columns: 268px 1fr 196px; }
+.mobile #stage #leftPanel .slot { width: 44px; height: 44px; }
+.mobile #stage #leftPanel img.slot-ico { width: 36px; height: 36px; }
+
+/* ---- 選寶物（布告欄）縮小 ---- */
+.mobile #stage #pickOverlay .modal.pick-board { padding: 0 6px 6px; max-height: none; }
+.mobile #stage #pickOverlay #pickTitle { font-size: 30px; line-height: 36px; margin: -18px auto 4px; padding: 2px 30px 0; }
+.mobile #stage #pickOverlay .pick-tools { top: 4px; right: 4px; gap: 6px; }
+.mobile #stage #pickOverlay #pickTimer { font-size: 28px !important; }
+.mobile #stage #pickOverlay #pickPause { min-height: 36px; }
+.mobile #stage #pickOverlay .modal > .dim { font-size: 14px; margin: 2px 0; }
+.mobile #stage #pickOverlay .pick-row { gap: 12px; margin-top: 4px; }
+.mobile #stage .pick-col { width: 240px; gap: 6px; }
+.mobile #stage #pickOverlay .pick-card { padding: 8px 10px 10px; }
+.mobile #stage #pickOverlay .pick-card img.pick-ico { width: 64px; height: 64px; }
+.mobile #stage #pickOverlay .pick-card .nm { font-size: 22px; line-height: 26px; }
+.mobile #stage #pickOverlay .pick-card .ds { font-size: 15px; line-height: 1.45; }
+.mobile #stage .pick-reroll { height: 40px; }
+.mobile #stage .pick-reroll .px { font-size: 20px; }
+.mobile #stage .pick-reroll img.reroll-ico { width: 22px; height: 22px; }
+.mobile #stage .cs-detail .tag { font-size: 16px; }
+.mobile #stage #game #main { grid-template-columns: 300px 1fr 190px; }
+
+/* ---- 新手教學（書本） ---- */
+.mobile #stage #tutOverlay { padding: 4px; }
+.mobile #stage .tut-wrap { width: auto; height: calc(100% - 8px); justify-content: center; }
+.mobile #stage .tut-book { flex: none; height: 100%; max-height: none; }
+.mobile #stage .tut-page { padding: 22px 28px 40px; }
+.mobile #stage .tut-title { font-size: 24px; line-height: 30px; margin-bottom: 8px; padding-bottom: 6px; }
+.mobile #stage .tut-body { font-size: 17px; line-height: 1.55; }
+.mobile #stage .tut-chap { font-size: 14px; }
+.mobile #stage .tut-tabs { padding-top: 40px; gap: 3px; }
+.mobile #stage .tut-tab { font-size: 14px; padding: 4px 6px 4px 8px; min-height: 30px; }
+.mobile #stage .tut-lineup { gap: 6px 2px; }
+.mobile #stage .tut-step { padding: 6px; min-width: 70px; }
+.mobile #stage .tut-step b { font-size: 22px; line-height: 26px; }
+.mobile #stage .tut-step small { font-size: 12px; }
