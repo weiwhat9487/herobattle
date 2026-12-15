@@ -1457,10 +1457,10 @@ function renderSlot(){
   const st = SLOT.state, art = SLOT_ART();
   $('slotMachine').classList.toggle('art', art);
   if (art) $('slotMachine').style.backgroundImage = `url('${ASSETS.img('ui/slot_machine')}')`;
-  const rbArt = SLOT_ART();   // 機台有美術圖時：重選只放刷新圖示，貼在窗格下方的金牌上
+  const rbArt = SLOT_ART();   // 機台有美術圖時：金牌上已畫好刷新圖示，重選按鈕是蓋在金牌上的透明按鈕
   $('slotReels').innerHTML = SLOT.reels.map((id, i) => {
     const off = st !== 'done' || SLOT.rerolled[i];
-    const rb = rbArt ? (iconImg('ui/btn_refresh', 'reroll-ico') || '🔄') : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
+    const rb = rbArt ? '' : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
     return `
     <div class="slot-col">
       <div class="slot-name px" ${id ? `style="--n:${[...CHAR[id].name].length}"` : ''}>${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>

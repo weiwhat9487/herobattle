@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_sprite import ROOT, remove_background, quantize, downsample, to_rgba
 
 RAW = os.path.join(ROOT, 'art_raw', 'ui')
+NAME_GAP, NAME_H = 5.2, 5.6   # 名牌：窗格上緣往上多少（機台高度 %）、名牌高度
 OUT = os.path.join(ROOT, 'assets', 'img', 'ui')
 CSS = []
 
@@ -62,7 +63,7 @@ def slot_machine():
     rgb, a = load('slot_machine')
     a = ndimage.binary_fill_holes(a) & a          # 窗格是洞，保持透明
     ys, xs = np.where(a); w = xs.max() - xs.min() + 1
-    im = pix(rgb, a, w / 190, 32)
+    im = pix(rgb, a, w / 240, 32)   # v2 機台比較寬：240 格
     save(im, 'slot_machine')
     al = im[..., 3] > 0
     holes = ndimage.binary_fill_holes(al) & ~al
@@ -70,18 +71,29 @@ def slot_machine():
     objs = ndimage.find_objects(lab)
     wins = sorted([objs[i - 1] for i in range(1, n + 1) if (lab == i).sum() > 200], key=lambda s: s[1].start)
     H, W = al.shape
-    rule = [f'.slot-machine.art {{ aspect-ratio: {W} / {H}; }}']
+    rule = [f'.slot-machine.art {{ aspect-ratio: {W} / {H}; --ar: {W / H:.4f}; }}']
     for k, (sy, sx) in enumerate(wins[:3]):
         rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-window {{ left: {sx.start / W * 100:.2f}%; top: {sy.start / H * 100:.2f}%; '
                     f'width: {(sx.stop - sx.start) / W * 100:.2f}%; height: {(sy.stop - sy.start) / H * 100:.2f}%; }}')
         # 窗格下方的金牌：窗格底下往下找第一段金黃色
         r, g, b = im[..., 0].astype(int), im[..., 1].astype(int), im[..., 2].astype(int)
-        gold = (r > 170) & (g > 120) & (b < 110) & al
+        gold = (r > 150) & (g > 100) & (b < 120) & (r - b > 60) & al
         cx0, cx1 = sx.start + 2, sx.stop - 2
-        rows = [y for y in range(sy.stop + 3, H) if gold[y, cx0:cx1].mean() > 0.5]
+        cc = (sx.start + sx.stop) // 2
+        band = gold[:, cc - 6:cc + 6].mean(1)
+        runs, y = [], sy.stop + 2
+        while y < H:                                  # 找窗格下方「金色連續列」的區段：第 1 段是金框，第 2 段是金牌
+            if band[y] > 0.4:
+                y0r = y
+                while y < H and band[y] > 0.4: y += 1
+                runs.append((y0r, y - 1))
+            y += 1
+        runs = [r for r in runs if r[1] - r[0] >= 3]      # 金牌至少 4 列高（金框在中間那幾欄不是金色，會被濾掉）
+        rows = list(range(runs[0][0], runs[0][1] + 1)) if runs else []
+        cx0, cx1 = cc - 30, cc + 30
         if rows:
             y0 = rows[0]; y1 = y0
-            while y1 + 1 < H and gold[y1 + 1, cx0:cx1].mean() > 0.5: y1 += 1
+            while y1 + 1 < H and gold[y1 + 1, cx0:cx1].mean() > 0.3: y1 += 1
             cols = np.where(gold[y0:y1 + 1].any(0))[0]
             cols = cols[(cols > sx.start - 10) & (cols < sx.stop + 10)]
             rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-plate {{ left: {cols.min() / W * 100:.2f}%; top: {y0 / H * 100:.2f}%; '
@@ -94,11 +106,13 @@ def slot_machine():
     for k, (sy, sx) in enumerate(wins[:3]):
         wl, wt, ww = sx.start / W * 100, sy.start / H * 100, (sx.stop - sx.start) / W * 100
         # 名牌：窗格上方（窗格金框與上方招牌之間）
-        rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-name {{ left: {wl - 2:.2f}%; width: {ww + 4:.2f}%; top: {wt - 13.4:.2f}%; height: 5.6%; }}')
+        if k == 0:   # 捲軸一格的高度＝窗格高度（以機台寬度的 cqw 表示）、角色圖大小
+            rule.append(f'.slot-machine.art {{ --tile-h: {(sy.stop - sy.start) / W * 100:.2f}cqw; --win-w: {ww:.2f}cqw; }}')
+        rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-name {{ left: {wl - 1:.2f}%; width: {ww + 2:.2f}%; top: {wt - NAME_GAP:.2f}%; height: {NAME_H}%; }}')
         # 重選：原本窗格下方金牌的位置（寬度＝金牌寬）
         if p0:
             dx = (sx.start - w0[1].start) / W * 100
-            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {wl + ww / 2:.2f}%; width: {p0[2] + 3:.2f}%; top: {p0[1] + 1.2:.2f}%; }}')
+            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {wl + ww / 2:.2f}%; width: {p0[2]:.2f}%; top: {p0[1]:.2f}%; height: {p0[3]:.2f}%; }}')
     CSS.extend(rule)
     print('  窗格', len(wins))
 

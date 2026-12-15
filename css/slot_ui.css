@@ -1,14 +1,15 @@
 /* 自動產生：python3 tools/process_slot_ui.py（拉霸機窗格位置、卷軸九宮格） */
-.slot-machine.art { aspect-ratio: 190 / 219; }
-.slot-machine.art .slot-col:nth-child(1) .slot-window { left: 14.21%; top: 38.81%; width: 16.84%; height: 35.16%; }
-.slot-machine.art .slot-col:nth-child(2) .slot-window { left: 41.58%; top: 38.81%; width: 16.84%; height: 35.16%; }
-.slot-machine.art .slot-col:nth-child(3) .slot-window { left: 68.95%; top: 38.81%; width: 16.84%; height: 35.16%; }
-.slot-machine.art .slot-col:nth-child(1) .slot-name { left: 12.21%; width: 20.84%; top: 25.41%; height: 5.6%; }
-.slot-machine.art .slot-col:nth-child(1) .slot-reroll { left: 22.63%; width: 14.05%; top: 82.48%; }
-.slot-machine.art .slot-col:nth-child(2) .slot-name { left: 39.58%; width: 20.84%; top: 25.41%; height: 5.6%; }
-.slot-machine.art .slot-col:nth-child(2) .slot-reroll { left: 50.00%; width: 14.05%; top: 82.48%; }
-.slot-machine.art .slot-col:nth-child(3) .slot-name { left: 66.95%; width: 20.84%; top: 25.41%; height: 5.6%; }
-.slot-machine.art .slot-col:nth-child(3) .slot-reroll { left: 77.37%; width: 14.05%; top: 82.48%; }
+.slot-machine.art { aspect-ratio: 240 / 195; --ar: 1.2308; }
+.slot-machine.art .slot-col:nth-child(1) .slot-window { left: 11.25%; top: 37.95%; width: 19.58%; height: 35.38%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-window { left: 40.00%; top: 37.95%; width: 20.00%; height: 35.38%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-window { left: 69.17%; top: 37.95%; width: 19.58%; height: 35.38%; }
+.slot-machine.art { --tile-h: 28.75cqw; --win-w: 19.58cqw; }
+.slot-machine.art .slot-col:nth-child(1) .slot-name { left: 10.25%; width: 21.58%; top: 32.75%; height: 5.6%; }
+.slot-machine.art .slot-col:nth-child(1) .slot-reroll { left: 21.04%; width: 10.42%; top: 80.00%; height: 3.59%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-name { left: 39.00%; width: 22.00%; top: 32.75%; height: 5.6%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-reroll { left: 50.00%; width: 10.42%; top: 80.00%; height: 3.59%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-name { left: 68.17%; width: 21.58%; top: 32.75%; height: 5.6%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-reroll { left: 78.96%; width: 10.42%; top: 80.00%; height: 3.59%; }
 .scroll-paper { border-style: solid; border-width: 80px 76px 84px 76px;
   border-image: url('../assets/img/ui/scroll_paper.png') 20 19 21 19 fill / 80px 76px 84px 76px stretch;
   background: none; border-radius: 0; image-rendering: pixelated; box-shadow: none; }
