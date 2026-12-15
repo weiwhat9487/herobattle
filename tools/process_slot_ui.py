@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_sprite import ROOT, remove_background, quantize, downsample, to_rgba
 
 RAW = os.path.join(ROOT, 'art_raw', 'ui')
-HIRES_MACHINE = 1200   # 拉霸機用清晰版（像素寬）；設 0 改回像素格版
+HIRES_MACHINE = -1     # 拉霸機清晰版：-1＝原圖解析度（高解析度螢幕也清楚）；正數＝縮成幾像素寬；0＝像素格版
 NAME_GAP, NAME_H = 5.2, 5.6   # 名牌：窗格上緣往上多少（機台高度 %）、名牌高度
 OUT = os.path.join(ROOT, 'assets', 'img', 'ui')
 CSS = []
@@ -73,13 +73,21 @@ def slot_machine():
         # 透明像素的顏色換成旁邊不透明像素的顏色，縮小時邊緣才不會透出洋紅
         idx = ndimage.distance_transform_edt(~al[y0:y1, x0:x1], return_distances=False, return_indices=True)
         rgba[..., :3] = rgba[..., :3][idx[0], idx[1]]
-        sc = HIRES_MACHINE / (x1 - x0)
-        img = Image.fromarray(rgba).resize((HIRES_MACHINE, round((y1 - y0) * sc)), Image.LANCZOS)
+        img = Image.fromarray(rgba)
+        if HIRES_MACHINE > 0:
+            sc = HIRES_MACHINE / (x1 - x0)
+            img = img.resize((HIRES_MACHINE, round((y1 - y0) * sc)), Image.LANCZOS)
         im = np.array(img)
         im[..., 3] = np.where(im[..., 3] > 128, 255, 0)
     else:
         im = pix(rgb, a, w / 240, 32)   # 像素格版：240 格
-    save(im, 'slot_machine')
+    if HIRES_MACHINE:
+        old = os.path.join(OUT, 'slot_machine.png')
+        if os.path.exists(old): os.remove(old)
+        Image.fromarray(im).save(os.path.join(OUT, 'slot_machine.webp'), lossless=True, method=6)
+        print(f'slot_machine.webp  {im.shape[1]}×{im.shape[0]}  {os.path.getsize(os.path.join(OUT, "slot_machine.webp")) // 1024} KB')
+    else:
+        save(im, 'slot_machine')
     al = im[..., 3] > 0
     holes = ndimage.binary_fill_holes(al) & ~al
     lab, n = ndimage.label(holes)

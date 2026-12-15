@@ -291,7 +291,7 @@ window.ASSET_MANIFEST = [
  "img/ui/settings.png",
  "img/ui/slot_lever_down.png",
  "img/ui/slot_lever_up.png",
- "img/ui/slot_machine.png",
+ "img/ui/slot_machine.webp",
  "img/ui/slot_reroll.png",
  "img/ui/slot_reroll_off.png",
  "img/ui/stat_as.png",
