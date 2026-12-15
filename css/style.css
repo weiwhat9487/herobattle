@@ -1174,3 +1174,4 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .slot-machine.art .slot-reroll[disabled] { background: rgba(40,20,10,.55); }
 .slot-machine.art .slot-lever { left: 96.5%; top: 22%; width: 13cqw; height: 43cqw; }
 .slot-machine.art .slot-reroll { transform: translateX(-50%); background: transparent; border-radius: 3px; }
+.slot-machine.art { image-rendering: auto; }   /* 清晰版機台圖：平滑縮放 */

@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_sprite import ROOT, remove_background, quantize, downsample, to_rgba
 
 RAW = os.path.join(ROOT, 'art_raw', 'ui')
+HIRES_MACHINE = 1200   # 拉霸機用清晰版（像素寬）；設 0 改回像素格版
 NAME_GAP, NAME_H = 5.2, 5.6   # 名牌：窗格上緣往上多少（機台高度 %）、名牌高度
 OUT = os.path.join(ROOT, 'assets', 'img', 'ui')
 CSS = []
@@ -63,13 +64,27 @@ def slot_machine():
     rgb, a = load('slot_machine')
     a = ndimage.binary_fill_holes(a) & a          # 窗格是洞，保持透明
     ys, xs = np.where(a); w = xs.max() - xs.min() + 1
-    im = pix(rgb, a, w / 240, 32)   # v2 機台比較寬：240 格
+    if HIRES_MACHINE:
+        # 清晰版：不轉像素格，直接去背後縮成 HIRES_MACHINE 像素寬（顯示時平滑縮放）
+        ys2, xs2 = np.where(a)
+        y0, y1, x0, x1 = ys2.min(), ys2.max() + 1, xs2.min(), xs2.max() + 1
+        al = ndimage.binary_erosion(a, iterations=2)          # 往內縮 2 像素，去掉洋紅色的邊
+        rgba = np.dstack([rgb, (al * 255).astype(np.uint8)])[y0:y1, x0:x1]
+        # 透明像素的顏色換成旁邊不透明像素的顏色，縮小時邊緣才不會透出洋紅
+        idx = ndimage.distance_transform_edt(~al[y0:y1, x0:x1], return_distances=False, return_indices=True)
+        rgba[..., :3] = rgba[..., :3][idx[0], idx[1]]
+        sc = HIRES_MACHINE / (x1 - x0)
+        img = Image.fromarray(rgba).resize((HIRES_MACHINE, round((y1 - y0) * sc)), Image.LANCZOS)
+        im = np.array(img)
+        im[..., 3] = np.where(im[..., 3] > 128, 255, 0)
+    else:
+        im = pix(rgb, a, w / 240, 32)   # 像素格版：240 格
     save(im, 'slot_machine')
     al = im[..., 3] > 0
     holes = ndimage.binary_fill_holes(al) & ~al
     lab, n = ndimage.label(holes)
     objs = ndimage.find_objects(lab)
-    wins = sorted([objs[i - 1] for i in range(1, n + 1) if (lab == i).sum() > 200], key=lambda s: s[1].start)
+    wins = sorted([objs[i - 1] for i in range(1, n + 1) if (lab == i).sum() > (200 if not HIRES_MACHINE else 5000)], key=lambda s: s[1].start)
     H, W = al.shape
     rule = [f'.slot-machine.art {{ aspect-ratio: {W} / {H}; --ar: {W / H:.4f}; }}']
     for k, (sy, sx) in enumerate(wins[:3]):
@@ -80,17 +95,18 @@ def slot_machine():
         gold = (r > 150) & (g > 100) & (b < 120) & (r - b > 60) & al
         cx0, cx1 = sx.start + 2, sx.stop - 2
         cc = (sx.start + sx.stop) // 2
-        band = gold[:, cc - 6:cc + 6].mean(1)
-        runs, y = [], sy.stop + 2
+        K = W / 240                                   # 以 240 格寬為基準的比例（清晰版會大很多）
+        band = gold[:, cc - int(6 * K):cc + int(6 * K)].mean(1)
+        runs, y = [], sy.stop + int(2 * K)
         while y < H:                                  # 找窗格下方「金色連續列」的區段：第 1 段是金框，第 2 段是金牌
             if band[y] > 0.4:
                 y0r = y
                 while y < H and band[y] > 0.4: y += 1
                 runs.append((y0r, y - 1))
             y += 1
-        runs = [r for r in runs if r[1] - r[0] >= 3]      # 金牌至少 4 列高（金框在中間那幾欄不是金色，會被濾掉）
+        runs = [r for r in runs if r[1] - r[0] >= 3 * K]      # 金牌至少 4 列高（金框在中間那幾欄不是金色，會被濾掉）
         rows = list(range(runs[0][0], runs[0][1] + 1)) if runs else []
-        cx0, cx1 = cc - 30, cc + 30
+        cx0, cx1 = cc - int(30 * K), cc + int(30 * K)
         if rows:
             y0 = rows[0]; y1 = y0
             while y1 + 1 < H and gold[y1 + 1, cx0:cx1].mean() > 0.3: y1 += 1
@@ -112,7 +128,7 @@ def slot_machine():
         # 重選：原本窗格下方金牌的位置（寬度＝金牌寬）
         if p0:
             dx = (sx.start - w0[1].start) / W * 100
-            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {wl + ww / 2:.2f}%; width: {p0[2]:.2f}%; top: {p0[1]:.2f}%; height: {p0[3]:.2f}%; }}')
+            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {wl + ww / 2:.2f}%; width: {p0[2]:.2f}%; top: {p0[1]:.2f}%; height: {max(p0[3], 3.6):.2f}%; }}')
     CSS.extend(rule)
     print('  窗格', len(wins))
 
