@@ -774,12 +774,12 @@ function onBattleEvent(e){
   const side = f => f === RT.battle.A ? 'L' : 'R';
   if (e.type === 'attack'){ fx(RT.arenaEls[side(e.src)].avatar, 'atkfx', 300); setAnim(side(e.src), 'attack', 300); }
   else if (e.type === 'dmg'){
-    floatText(side(e.target), (e.kind === 'crit' ? '暴擊 ' : '') + e.amount, e.kind);
+    floatText(side(e.target), (e.kind === 'crit' ? '暴擊 ' : '') + e.amount, e.kind === 'skill' ? 'skdmg' : e.kind, e.kind === 'poison' ? 'R' : 'L');
     if (e.kind !== 'poison'){ setAnim(side(e.target), 'hurt', 200); const av = RT.arenaEls[side(e.target)].avatar; av.classList.remove('hurtfx'); void av.offsetWidth; av.classList.add('hurtfx'); }
     AUDIO.sfx(e.kind === 'crit' ? 'crit' : e.kind === 'norm' ? 'hit' : e.kind === 'poison' ? 'poison' : 'hit', e.kind === 'poison' ? 250 : 40);
   }
   else if (e.type === 'miss'){ floatText(side(e.target), '閃避', 'miss'); AUDIO.sfx('miss'); }
-  else if (e.type === 'heal'){ floatText(side(e.target), '+' + e.amount, 'heal'); AUDIO.sfx('heal', 300); }
+  else if (e.type === 'heal'){ floatText(side(e.target), '+' + e.amount, 'heal', 'M'); AUDIO.sfx('heal', 300); }
   else if (e.type === 'cast'){ floatText(side(e.src), e.name, 'skill'); setAnim(side(e.src), 'skill', 500); fx(RT.arenaEls[side(e.src)].avatar, 'skillfx', 650); AUDIO.has('sfx_skill_' + e.src.charId) ? AUDIO.sfx('skill_' + e.src.charId) : AUDIO.sfx('skill_cast'); }
   else if (e.type === 'poison') floatText(side(e.target), '中毒 +' + e.stacks, 'poison');
   else if (e.type === 'stun'){ floatText(side(e.target), '暈眩', 'stun'); AUDIO.sfx('stun'); }
@@ -792,10 +792,20 @@ function onBattleEvent(e){
     else { const w = e.result === 'A' ? 'L' : 'R'; setAnim(w, 'victory'); setAnim(w === 'L' ? 'R' : 'L', 'death'); AUDIO.sfx(e.result === 'A' ? 'battle_win' : 'battle_lose'); }
   }
 }
-function floatText(s, text, cls){
-  const box = RT.arenaEls[s].box;
-  const d = document.createElement('div'); d.className = 'float ' + cls; d.textContent = text;
-  d.style.marginLeft = (randInt(60) - 30) + 'px';
+// 跳字：col＝'L'（普攻＋技能傷害）、'M'（治癒）、'R'（中毒傷害）三行；沒給 col 的提示字（閃避、技能名稱…）在中間上方
+const FLOAT_COL = { L: -0.26, M: 0, R: 0.26 };   // 相對角色框寬度的水平位置
+function floatText(s, text, cls, col){
+  const E = RT.arenaEls[s], box = E.box, av = E.avatar;
+  const d = document.createElement('div'); d.className = 'float ' + cls + (col ? ' col' : '');
+  d.textContent = text;
+  if (col){
+    const k = s + col; RT.floatN = RT.floatN || {}; const n = RT.floatN[k] = ((RT.floatN[k] || 0) + 1) % 4;   // 同一行連續跳字往下錯開
+    d.style.left = `calc(50% + ${FLOAT_COL[col] * box.clientWidth}px)`;
+    d.style.top = (av.offsetTop + av.offsetHeight * 0.18 + n * 26) + 'px';
+  } else {
+    d.style.marginLeft = (randInt(60) - 30) + 'px';
+    d.style.top = (av.offsetTop - 10) + 'px';
+  }
   box.appendChild(d); setTimeout(() => d.remove(), cls === 'legend' ? 1300 : 900);
 }
 function tickBattle(realDt){
@@ -1312,10 +1322,11 @@ function updateArena(){
     // 每 500 血一大格、每 50 血一小格；所有角色血條一樣長，血越多格子越密
     if (el.hpMax !== f.maxHp){ el.hpMax = f.maxHp; el.hpBar.style.setProperty('--seg', (500 / f.maxHp * 100) + '%'); el.hpBar.style.setProperty('--sub', (50 / f.maxHp * 100) + '%'); }
     el.hpt.textContent = `${Math.max(0, Math.ceil(f.hp))} / ${fmt(f.maxHp)}`;
-    const sp = f.spirits.filter(x => x.hp > 0);
-    el.sp.innerHTML = sp.map(x => `<div class="sp">${iconImg('flow/spirit', 'sp-ico') || '🧚'}<div class="bar2"><i style="width:${x.hp / x.max * 100}%"></i><span>${Math.ceil(x.hp)}/${x.max}</span></div></div>`).join('');
+    const sp = f.spirits;                                     // 陣亡的精靈也保留位置（隱藏），角色才不會上下移動
+    el.sp.innerHTML = sp.map(x => `<div class="sp${x.hp > 0 ? '' : ' gone'}">${iconImg('flow/spirit', 'sp-ico') || '🧚'}<div class="bar2"><i style="width:${x.hp / x.max * 100}%"></i><span>${Math.ceil(x.hp)}/${x.max}</span></div></div>`).join('');
     el.fs.innerHTML = statsHtml(Math.round(curAtk(f, b.t)), curAs(f, b.t).toFixed(2), Math.round(curCrit(f, b.t)) + '%', Math.round(curDodge(f, b.t)) + '%');
-    el.st.textContent = [f.poison > 0 ? `☠️ ${f.poison} 層` : '', stunned(f, b.t) ? '💫 暈眩' : ''].filter(Boolean).join('　');
+    const stTxt = (f.poison > 0 ? `<span class="fs-poison">${iconImg('ui/status_poison', 'fs-ico') || iconImg('flow/poison', 'fs-ico') || '☠️'}<b>${f.poison}</b><span class="px">層</span></span>` : '') + (stunned(f, b.t) ? '<span class="fs-stun px">💫 暈眩</span>' : '');
+    if (el.stHtml !== stTxt){ el.stHtml = stTxt; el.st.innerHTML = stTxt; }
     el.mp.style.width = (f.mana / CONFIG.maxMana * 100) + '%';
     el.box.classList.toggle('dead', f.hp <= 0);
   }

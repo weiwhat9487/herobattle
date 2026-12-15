@@ -42,5 +42,8 @@
   "tut_arrow",
   "page_prev",
   "page_next"
+ ],
+ "status": [
+  "status_poison"
  ]
 }

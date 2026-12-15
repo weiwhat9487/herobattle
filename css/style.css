@@ -1125,3 +1125,19 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 #result .modal.banner-art #resultBack.wood-clean { color: #3b2410; padding: 0 18px; font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; }
 .rf-row { background: rgba(0,0,0,.22); padding: 2px 6px; border-radius: 4px; }
 .rf-name { text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 1px 0 0 #000; }
+
+/* ---- 戰鬥：精靈陣亡保留位置、跳字三行、中毒層數 ---- */
+.spirits .sp.gone { visibility: hidden; }
+#arena .float.col { font-weight: 900; z-index: 5; -webkit-text-stroke: 1px rgba(0,0,0,.6); }
+#arena .float.norm { font-size: 28px; color: #fff; }
+#arena .float.crit { font-size: 36px; color: #ffb020; }
+#arena .float.skdmg { font-size: 32px; color: #d2a8ff; }
+#arena .float.card, #arena .float.extra { font-size: 26px; color: #ffa198; }
+#arena .float.heal { font-size: 28px; color: #5ee87a; }
+#arena .float.poison { font-size: 26px; color: #b6f06a; }
+#arena .fighter .fstatus { min-height: 52px; margin-top: 6px; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.fs-poison { display: inline-flex; align-items: center; gap: 4px; color: #b6f06a; }
+.fs-poison img.fs-ico { width: 48px; height: 48px; image-rendering: pixelated; }
+.fs-poison b { font: 30px/1 'HBNum', monospace; color: #c8ff7a; text-shadow: 2px 2px 0 #10300a, -1px -1px 0 #10300a; }
+.fs-poison .px { font-size: 32px; line-height: 1; color: #b6f06a; text-shadow: 2px 2px 0 #10300a; }
+.fs-stun { font-size: 32px; color: #f0e68c; }
