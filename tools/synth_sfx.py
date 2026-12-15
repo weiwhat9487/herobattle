@@ -238,6 +238,33 @@ def page_flip():
     return mix(0.3, (0, swish), (0.19, tap))
 
 
+def slot_lever():
+    # 拉霸：金屬棘輪「喀喀喀」往下＋底部「鏗」一聲
+    parts = [(i * 0.045, noise(0.025, 0.55, rate=5200 - i * 300, decay=0.008, release=0.005)) for i in range(6)]
+    parts.append((0.29, tone(180, 0.18, 'square', 0.3, vol=0.6, slide=90, decay=0.05)))
+    parts.append((0.29, noise(0.08, 0.5, rate=2500, slide=600, decay=0.03)))
+    return mix(0.5, *parts)
+
+
+def slot_tick():
+    # 捲軸轉動時一格一格的「嗒」（程式會連續播放，越轉越慢）
+    return mix(0.06, (0, tone(1320, 0.035, 'pulse', 0.25, vol=0.45, slide=990, decay=0.01)), (0, noise(0.02, 0.25, rate=7000, decay=0.006)))
+
+
+def slot_stop():
+    # 一格停下：「咚」＋短短的鈴聲
+    return mix(0.45, (0, tone(140, 0.16, 'square', 0.4, vol=0.7, slide=70, decay=0.05)), (0, noise(0.05, 0.4, rate=1800, decay=0.02)),
+               (0.05, tone(1568, 0.3, 'square', 0.5, vol=0.28, decay=0.09)), (0.05, tone(2093, 0.3, 'square', 0.5, vol=0.16, decay=0.07)))
+
+
+def slot_win():
+    # 三格都停：拉霸機的「叮叮叮～」小號角
+    notes = [523, 659, 784, 1047, 784, 1047, 1319]
+    parts = [(i * 0.075, tone(f, 0.13 if i < 6 else 0.5, 'square', 0.5, vol=0.42, decay=0.06 if i < 6 else 0.25)) for i, f in enumerate(notes)]
+    parts += [(0.45 + i * 0.05, tone(2637 + i * 220, 0.08, 'triangle', vol=0.18, decay=0.03)) for i in range(5)]
+    return mix(1.1, *parts)
+
+
 # 名稱 → (合成函式, 目標響度 dBFS RMS)；點擊和倒數這種常常響的放小聲一點
 SOUNDS = {
     'ui_click': (ui_click, -17), 'buy_card': (buy_card, -15), 'refresh': (refresh, -16),
@@ -247,6 +274,10 @@ SOUNDS = {
     'flow_levelup': (flow_levelup, -15), 'countdown': (countdown, -19),
     'pause': (pause, -17), 'resume': (resume, -17), 'eliminated': (eliminated, -14),
     'page_flip': (page_flip, -20),
+    'slot_lever': (slot_lever, -16),
+    'slot_tick': (slot_tick, -22),
+    'slot_stop': (slot_stop, -17),
+    'slot_win': (slot_win, -16),
 }
 
 

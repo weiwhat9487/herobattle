@@ -1015,5 +1015,113 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .cs-empty { margin: auto; text-align: center; font-size: 20px; line-height: 1.6; padding: 20px; }
 .slot-body .cs-detail { flex: none; align-self: stretch; }
 @media (max-width: 1700px) { .slot-wrap { zoom: .85; } }
-@media (max-width: 1500px) { .slot-wrap { zoom: .72; } .slot-body .cs-detail { width: 360px; } }
+@media (max-width: 1500px) { .slot-wrap { zoom: .72; } .slot-body .cs-detail { width: 440px; } }
 @media (min-width: 1800px) { .slot-wrap { zoom: 1.2; } }
+
+/* ---- 拉霸機：美術圖版本（css/slot_ui.css 有窗格／金牌／重選的位置） ---- */
+.slot-plate { display: none; }
+.slot-machine.art { width: 760px; padding: 0; border: none; border-radius: 0; box-shadow: none; background: center / 100% 100% no-repeat; image-rendering: pixelated; }
+.slot-machine.art::before { display: none; }
+.slot-machine.art .slot-top { top: 12.5%; font-size: 32px; color: #ffe27a; }
+.slot-machine.art .slot-reels { position: absolute; inset: 0; display: block; }
+.slot-machine.art .slot-col { display: contents; }
+.slot-machine.art .slot-window { position: absolute; border: none; border-radius: 0; background: linear-gradient(#e9dcc0, #fff8e6 25%, #fff8e6 75%, #e9dcc0);
+  box-shadow: inset 0 18px 18px -10px rgba(0,0,0,.6), inset 0 -18px 18px -10px rgba(0,0,0,.6); }
+.slot-machine.art { isolation: isolate; }
+.slot-machine.art .slot-window.sel { box-shadow: 0 0 0 4px #ffd76a, 0 0 26px 8px rgba(255,215,106,.85), inset 0 18px 18px -10px rgba(0,0,0,.45); z-index: 1; }
+.slot-machine.art .slot-tile { height: 308px; justify-content: center; padding: 0; }
+.slot-machine.art .slot-tile b { display: none; }
+.slot-machine.art .slot-tile img.slot-spr { width: 160px; height: 160px; margin: 0 -16px; }
+.slot-machine.art .slot-tile.empty span { font-size: 64px; }
+.slot-machine.art .slot-plate { display: flex; position: absolute; top: 81.1% !important; height: 3.9% !important; align-items: center; justify-content: center;
+  font-size: 16px; color: #3a1a08; white-space: nowrap; text-shadow: 0 1px 0 rgba(255,240,200,.6); }
+.slot-machine.art .slot-reroll { position: absolute; top: 101.5%; transform: translateX(-50%); width: auto; height: auto; padding: 0; background: none; border: none; }
+.slot-machine.art .slot-reroll img { width: 160px; height: auto; display: block; image-rendering: pixelated; }
+.slot-machine.art .slot-reroll:hover:not([disabled]) { filter: brightness(1.12) drop-shadow(0 0 8px rgba(255,215,106,.8)); }
+.slot-machine.art .slot-reroll[disabled] { filter: none; }
+.slot-machine.art ~ .slot-lever { align-self: center; margin: -60px 0 0 -8px; }
+.slot-machine.art + .slot-lever, .slot-machine.art ~ .slot-hint { }
+.slot-lever.art { width: 116px; height: 384px; }
+.slot-lever.art img { position: absolute; left: 0; top: 0; width: 116px; height: 384px; image-rendering: pixelated; }
+.slot-lever.art .lv-down { visibility: hidden; }
+.slot-lever.art.pulled .lv-up { visibility: hidden; }
+.slot-lever.art.pulled .lv-down { visibility: visible; }
+.slot-lever.art.ready .lv-up { animation: leverArtHint 1.2s ease-in-out infinite; }
+@keyframes leverArtHint { 50% { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255,215,106,.9)); } }
+.slot-machine.art .slot-hint { position: absolute; left: 0; right: 0; top: 20.5%; margin: 0; color: #fff3c4; }
+.slot-body:has(.slot-machine.art) .slot-wrap { padding-bottom: 90px; }
+@media (min-width: 1800px) { .slot-body:has(.slot-machine.art) .slot-wrap { zoom: 1; } }
+
+/* =====================================================================
+   設定選單：牛皮紙卷軸（ui/scroll_paper 九宮格，在 css/slot_ui.css）
+   ===================================================================== */
+#settingsOverlay .modal.settings.scroll-paper { min-width: 600px; max-width: 680px; max-height: calc(100% - 30px); padding: 0 26px; color: #3a2614; overflow: auto; }
+#settingsOverlay .scroll-paper h2 { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 32px; text-align: center; color: #3a2614; margin: 0 0 6px; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-font-smoothing: none; }
+#settingsOverlay .scroll-paper h2 img { width: 32px; height: 32px; }
+#settingsOverlay .scroll-paper .set-row > span:first-child { width: 96px; flex: none; color: #5a3a1c; font-family: 'HBPix', sans-serif; font-size: 16px; -webkit-font-smoothing: none; }
+#settingsOverlay .scroll-paper label { display: flex; align-items: center; gap: 8px; color: #3a2614; }
+#settingsOverlay .scroll-paper .dim, #settingsOverlay .scroll-paper .set-note { color: #6b4a2a; }
+#settingsOverlay .set-note { font-size: 12px; margin-top: 2px; }
+#settingsOverlay #saveStatus { line-height: 1.7; font-size: 13px; }
+#settingsOverlay .set-h3 { margin: 14px 0 2px; font-size: 16px; color: #3a2614; font-weight: 400; border-top: 2px dashed rgba(90,58,28,.4); padding-top: 10px; }
+#settingsOverlay .scroll-paper button.wood-clean { padding: 0 10px; min-height: 0; height: auto; color: #3b2410; font-size: 15px; font-weight: 700; }
+#settingsOverlay .scroll-paper button.wood-clean:hover { filter: brightness(1.1); }
+#settingsOverlay .scroll-paper button.wood-clean.primary { color: #1d4fa8; filter: brightness(1.12) drop-shadow(0 0 4px rgba(255,215,106,.9)); }
+#settingsOverlay .scroll-paper button.wood-clean.danger { color: #a3271a; }
+#settingsOverlay .scroll-paper .btns { justify-content: center; margin: 14px 0 4px; }
+/* 音量滑桿：木頭軌道＋金幣把手 */
+#settingsOverlay input[type=range] { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; cursor: url('../assets/img/ui/cursor_hand.png') 10 1, pointer; }
+#settingsOverlay input[type=range]::-webkit-slider-runnable-track { height: 24px; background: url('../assets/img/ui/ui_slider_track.png') center / 100% 100% no-repeat; image-rendering: pixelated; }
+#settingsOverlay input[type=range]::-moz-range-track { height: 24px; background: url('../assets/img/ui/ui_slider_track.png') center / 100% 100% no-repeat; image-rendering: pixelated; }
+#settingsOverlay input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -4px; background: url('../assets/img/ui/ui_slider_knob.png') center / 100% 100%; image-rendering: pixelated; border: none; }
+#settingsOverlay input[type=range]::-moz-range-thumb { width: 32px; height: 32px; background: url('../assets/img/ui/ui_slider_knob.png') center / 100% 100%; image-rendering: pixelated; border: none; }
+/* 勾選框 */
+#settingsOverlay input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 32px; height: 32px; margin: 0; background: url('../assets/img/ui/ui_check_off.png') center / 100% 100%; image-rendering: pixelated; cursor: url('../assets/img/ui/cursor_hand.png') 10 1, pointer; }
+#settingsOverlay input[type=checkbox]:checked { background-image: url('../assets/img/ui/ui_check_on.png'); }
+
+/* =====================================================================
+   結算畫面：錦標旗幟（ui/result_banner 九宮格：上＝木桿＋金邊花紋、下＝燕尾流蘇）
+   ===================================================================== */
+#result .modal.banner-art { border-style: solid; border-width: 120px 54px 186px 54px;
+  border-image-slice: 40 18 62 18 fill; border-image-width: 120px 54px 186px 54px; border-image-repeat: stretch;
+  background: none !important; border-radius: 0; box-shadow: none; image-rendering: pixelated; min-width: 0; width: 760px; max-height: none; overflow: visible;
+  padding: 0 12px; margin-top: -40px; color: #fff1d0; }
+#result .modal.banner-art #resultTitle { justify-content: center; margin: -36px 0 6px; }
+#result .modal.banner-art .res-txt { font-size: 32px; }
+#result .modal.banner-art .res-rank { font-size: 32px; color: #ffd76a; }
+#result .modal.banner-art img.res-ico { width: 96px; height: 96px; }
+#result .modal.banner-art #resultBody { font-size: 18px; }
+#result .modal.banner-art .res-char { margin: 4px 0 8px; gap: 14px; }
+#result .modal.banner-art .res-char img.pic { width: 80px; height: 80px; background: rgba(0,0,0,.18); border: 2px solid #e6b54a; border-radius: 6px; }
+#result .modal.banner-art .res-cname { font-size: 32px; }
+#result .modal.banner-art .res-lv { font-size: 16px; color: #ffd76a; }
+.res-nums { margin-left: auto; display: flex; gap: 14px; }
+.res-nums > div { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; background: rgba(0,0,0,.22); border: 2px solid rgba(230,181,74,.7); border-radius: 6px; min-width: 110px; }
+.res-nums span { font-size: 16px; color: #f3d9a0; }
+.res-nums b { font: 30px/1.2 'HBNum', monospace; color: #fff; }
+.res-sec { font-size: 16px; color: #ffd76a; margin: 8px 0 4px; border-bottom: 2px dashed rgba(230,181,74,.5); padding-bottom: 2px; }
+.res-tr { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.res-tri { display: flex; flex-direction: column; align-items: center; width: 92px; text-align: center; }
+.res-tri img.rt-ico { width: 48px; height: 48px; image-rendering: pixelated; background: rgba(0,0,0,.2); border-radius: 6px; }
+.res-tri small { font-size: 13px; line-height: 1.2; color: #fff1d0; }
+.res-flows { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+.rf-row { display: grid; grid-template-columns: auto auto auto 1fr; align-items: center; gap: 6px; font-size: 16px; }
+.rf-row img.rf-ico { width: 24px; height: 24px; image-rendering: pixelated; }
+.rf-name { font-weight: 800; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.rf-lv { color: #ffd76a; font-weight: 700; }
+.rf-bar { position: relative; height: 18px; background: rgba(0,0,0,.4); border: 1px solid #e6b54a; border-radius: 3px; overflow: hidden; }
+.rf-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+.rf-bar b { position: absolute; inset: 0; text-align: center; font: 14px/18px 'HBNum', monospace; color: #fff; text-shadow: 1px 1px 0 #000; }
+.res-diff { margin-top: 8px; font-size: 14px; color: #f3d9a0 !important; text-align: center; }
+#result .modal.banner-art .btns { justify-content: center; margin: 12px 0 -60px; position: relative; z-index: 2; }
+@media (max-height: 900px) {
+  #result .modal.banner-art { border-width: 80px 36px 124px 36px; border-image-width: 80px 36px 124px 36px; width: 700px; margin-top: -20px; }
+  #result .modal.banner-art #resultTitle { margin-top: -20px; }
+  #result .modal.banner-art img.res-ico { width: 64px; height: 64px; }
+  #result .modal.banner-art .res-char img.pic { width: 56px; height: 56px; }
+  #result .modal.banner-art .btns { margin-bottom: -40px; }
+}
+#result .modal.banner-art { padding: 0 26px; }
+#result .modal.banner-art #resultBack.wood-clean { color: #3b2410; padding: 0 18px; font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; }
+.rf-row { background: rgba(0,0,0,.22); padding: 2px 6px; border-radius: 4px; }
+.rf-name { text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 1px 0 0 #000; }

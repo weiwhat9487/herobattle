@@ -1,0 +1,15 @@
+/* 自動產生：python3 tools/process_slot_ui.py（拉霸機窗格位置、卷軸九宮格） */
+.slot-machine.art { aspect-ratio: 190 / 219; }
+.slot-machine.art .slot-col:nth-child(1) .slot-window { left: 14.21%; top: 38.81%; width: 16.84%; height: 35.16%; }
+.slot-machine.art .slot-col:nth-child(1) .slot-plate { left: 16.32%; top: 81.28%; width: 11.05%; height: 2.28%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-window { left: 41.58%; top: 38.81%; width: 16.84%; height: 35.16%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-plate { left: 43.16%; top: 81.28%; width: 11.58%; height: 1.37%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-window { left: 68.95%; top: 38.81%; width: 16.84%; height: 35.16%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-plate { left: 71.06%; top: 81.28%; width: 11.05%; height: 2.28%; }
+.slot-machine.art .slot-col:nth-child(1) .slot-reroll { left: 22.63%; }
+.slot-machine.art .slot-col:nth-child(2) .slot-reroll { left: 50.00%; }
+.slot-machine.art .slot-col:nth-child(3) .slot-reroll { left: 77.37%; }
+.scroll-paper { border-style: solid; border-width: 80px 76px 84px 76px;
+  border-image: url('../assets/img/ui/scroll_paper.png') 20 19 21 19 fill / 80px 76px 84px 76px stretch;
+  background: none; border-radius: 0; image-rendering: pixelated; box-shadow: none; }
+/* 滑桿軌道 96×12，左右兩端各 12 格不拉伸 */

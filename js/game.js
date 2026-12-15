@@ -763,7 +763,7 @@ function startBattle(){
     if (m.a.isHuman || m.b.isHuman){ if (m.b.isHuman) [m.a, m.b] = [m.b, m.a]; mine = m; }
     else m.result = simulateInstant(m.a, m.b); // NPC 之間在背景計算
   }
-  RT.myMatch = mine;
+  RT.myMatch = mine; RT.dmgCounted = false;
   RT.opponentId = mine.b.id;
   RT.battle = createBattle(mine.a, mine.b, onBattleEvent);
   RT.simAcc = 0;
@@ -828,6 +828,10 @@ function showKO(result){
 function startSettle(){
   if (AUDIO.has('bgm_settle')) AUDIO.bgm('settle'); // 有結算音樂才切換，沒有就延續戰鬥音樂
   RT.phase = 'settle'; RT.timeLeft = CONFIG.settleTime;
+  if (RT.battle && RT.battle.A && !RT.dmgCounted){   // 結算畫面的「造成傷害」：整場累計（普攻＋技能＋中毒＋卡片）
+    const st = RT.battle.A.st; me().dmgDealt = (me().dmgDealt || 0) + Math.round(st.norm + st.skill + st.poison + st.card);
+    RT.dmgCounted = true;
+  }
   const out = {}; // 每位真實玩家的結果
   const lines = [];
   for (const m of RT.matches){
@@ -948,13 +952,26 @@ async function finishGame(win){
   const rk = win ? 1 : p.rank;
   const trophy = win ? 'trophy' : rk === 2 ? 'medal_silver' : rk === 3 ? 'medal_bronze' : 'defeat';
   const tIco = ASSETS.img('ui/' + trophy) ? `<img class="res-ico" src="${ASSETS.img('ui/' + trophy)}" alt="">` : `<span class="res-emo">${win ? '🏆' : rk <= 3 ? '🏅' : '💀'}</span>`;
+  // 錦旗（ui/result_banner）：名次、角色、回合、造成傷害、寶物、流派
+  const art = ASSETS.img('ui/result_banner');
+  $('result').querySelector('.modal').classList.toggle('banner-art', !!art);
+  if (art) $('result').querySelector('.modal').style.borderImageSource = `url('${art}')`;   // 寫在 inline：路徑相對於網頁
   $('resultTitle').innerHTML = `${tIco}<span class="res-txt ${win ? 'win' : ''}">${win ? '勝利！' : '遊戲結束'}</span><span class="res-rank">第 ${rk} 名</span>`;
+  const flows = sortedFlows(p).filter(f => flowPoints(p, f.id) > 0);
+  const flowRow = f => {
+    const pts = flowPoints(p, f.id), lv = flowLevel(p, f.id), next = LEVEL_PTS[lv], prev = lv ? LEVEL_PTS[lv - 1] : 0;
+    const pct = next ? (pts - prev) / (next - prev) * 100 : 100;
+    return `<div class="rf-row">${iconImg('flow/' + f.id, 'rf-ico')}<span class="rf-name" style="color:${f.color}">${esc(f.name)}</span><span class="rf-lv">Lv${lv}</span>
+      <span class="rf-bar"><i style="width:${pct}%;background:${next ? f.color : '#f5c542'}"></i><b>${next ? `${pts}/${next}` : pts}</b></span></div>`;
+  };
   $('resultBody').innerHTML = `
-    <div class="res-char">${charPic(p.charId, 'avatar')}<div><div class="res-cname">${esc(c.name)}</div><div class="res-lv">Lv<b>${charLevel(p)}</b></div></div></div>
-    <div style="line-height:2">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}<br>
-    存活到第 ${G.round} 回合<br>
-    寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<br>
-    流派：${sortedFlows(p).map(f => `${f.name} Lv${flowLevel(p, f.id)}（${flowPoints(p, f.id)} 點）`).join('、') || '無'}</div>`;
+    <div class="res-char">${charPic(p.charId, 'avatar')}<div><div class="res-cname">${esc(c.name)}</div><div class="res-lv">Lv<b>${charLevel(p)}</b></div></div>
+      <div class="res-nums"><div><span class="px">遊戲回合</span><b>${G.round}</b></div><div><span class="px">造成傷害</span><b>${(p.dmgDealt || 0).toLocaleString()}</b></div></div></div>
+    <div class="res-sec px">寶物</div>
+    <div class="res-tr">${p.treasures.map(t => `<span class="res-tri" data-tip="${esc(tName(t))}">${iconImg('treasure/' + (t.id || t), 'rt-ico') || '🎁'}<small>${esc(tName(t))}</small></span>`).join('') || '<span class="dim">無</span>'}</div>
+    <div class="res-sec px">流派</div>
+    <div class="res-flows">${flows.map(flowRow).join('') || '<span class="dim">無</span>'}</div>
+    <div class="res-diff dim">難度：${(DIFFICULTIES[G.difficulty] || DIFFICULTIES.normal).name}</div>`;
   $('result').classList.remove('hidden');
   G = null; await autoSave(); // 結束後清除進行中的存檔
 }
@@ -1424,16 +1441,40 @@ function slotTile(id){
   if (!id) return `<div class="slot-tile empty"><span class="px">？</span></div>`;
   return `<div class="slot-tile" data-tile="${id}">${charPic(id, 'idle', 'slot-spr')}<b class="px">${esc(CHAR[id].name)}</b></div>`;
 }
+const SLOT_ART = () => !!ASSETS.img('ui/slot_machine');
 function renderSlot(){
-  const st = SLOT.state;
-  $('slotReels').innerHTML = SLOT.reels.map((id, i) => `
+  const st = SLOT.state, art = SLOT_ART();
+  $('slotMachine').classList.toggle('art', art);
+  if (art) $('slotMachine').style.backgroundImage = `url('${ASSETS.img('ui/slot_machine')}')`;
+  const rbArt = ASSETS.img('ui/slot_reroll');
+  $('slotReels').innerHTML = SLOT.reels.map((id, i) => {
+    const off = st !== 'done' || SLOT.rerolled[i];
+    const rb = rbArt ? `<img src="${ASSETS.img(off ? 'ui/slot_reroll_off' : 'ui/slot_reroll')}" alt="重選">` : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
+    return `
     <div class="slot-col">
       <div class="slot-window ${SLOT.sel === i ? 'sel' : ''}" data-reel="${i}"><div class="slot-strip">${slotTile(id)}</div></div>
-      <button class="slot-reroll wood-clean" data-reroll="${i}" ${st !== 'done' || SLOT.rerolled[i] ? 'disabled' : ''}>${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span></button>
-    </div>`).join('');
-  $('slotLever').disabled = st !== 'idle';
-  $('slotLever').classList.toggle('ready', st === 'idle');
+      <div class="slot-plate px">${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>
+      <button class="slot-reroll ${rbArt ? 'art' : 'wood-clean'}" data-reroll="${i}" ${off ? 'disabled' : ''} title="${SLOT.rerolled[i] ? '已重選' : '重選這一格（1 次）'}">${rb}</button>
+    </div>`; }).join('');
+  const lv = $('slotLever');
+  if (ASSETS.img('ui/slot_lever_up') && !lv.classList.contains('art')){
+    lv.classList.add('art');
+    lv.innerHTML = `<img class="lv-up" src="${ASSETS.img('ui/slot_lever_up')}" alt=""><img class="lv-down" src="${ASSETS.img('ui/slot_lever_down')}" alt="">`;
+  }
+  lv.disabled = st !== 'idle';
+  lv.classList.toggle('ready', st === 'idle');
   $('slotHint').textContent = st === 'idle' ? '點右邊的拉霸（或按空白鍵）' : st === 'spin' ? '點任何地方立刻停下' : SLOT.sel < 0 ? '點一格，選擇你的角色' : '';
+}
+// 轉動時的「嗒嗒嗒」：越接近停下越慢
+function slotTicks(total){
+  const t0 = performance.now();
+  const step = () => {
+    if (SLOT.state !== 'spin' && SLOT.state !== 'reroll') return;
+    const k = (performance.now() - t0) / total; if (k >= 1) return;
+    AUDIO.sfx('slot_tick');
+    SLOT.timers.push(setTimeout(step, 70 + 230 * k * k));
+  };
+  step();
 }
 function renderLobby(){
   $('csDiff').innerHTML = `難度：<b>${DIFFICULTIES[selectedDiff].name}</b>　<span class="dim">${DIFF_DESC[selectedDiff]}</span>`;
@@ -1461,8 +1502,9 @@ function slotRoll(i, ids, ms, ease){
 }
 function slotStart(){
   if (SLOT.state !== 'idle') return;
-  SLOT.state = 'spin'; AUDIO.sfx('battle_start');
-  $('slotLever').classList.add('pulled'); setTimeout(() => $('slotLever').classList.remove('pulled'), 450);
+  SLOT.state = 'spin'; AUDIO.sfx('slot_lever');
+  $('slotLever').classList.add('pulled'); setTimeout(() => $('slotLever').classList.remove('pulled'), 500);
+  setTimeout(() => slotTicks(SLOT_TIME[2]), 250);
   const final = [];
   for (let i = 0; i < 3; i++) final.push(slotPick(final));
   renderSlot();
@@ -1471,7 +1513,7 @@ function slotStart(){
     for (let k = 0; k < n; k++) ids.push(pick(CHARACTERS).id);
     ids.push(id);
     slotRoll(i, ids, SLOT_TIME[i], 'cubic-bezier(.15,.6,.2,1.04)');
-    SLOT.timers.push(setTimeout(() => { $('slotReels').querySelector(`[data-reel="${i}"]`).classList.remove('blur'); AUDIO.sfx('ui_click'); }, SLOT_TIME[i] - 350));
+    SLOT.timers.push(setTimeout(() => { $('slotReels').querySelector(`[data-reel="${i}"]`).classList.remove('blur'); AUDIO.sfx('slot_stop'); }, SLOT_TIME[i] - 350));
   });
   SLOT.reels = final;
   SLOT.timers.push(setTimeout(slotFinish, SLOT_TIME[2] + 50));
@@ -1479,18 +1521,20 @@ function slotStart(){
 function slotFinish(){
   if (SLOT.state !== 'spin') return;
   SLOT.timers.forEach(clearTimeout); SLOT.timers = [];
-  SLOT.state = 'done'; AUDIO.sfx('pick_treasure');
+  SLOT.state = 'done'; AUDIO.sfx('slot_win');
   renderLobby();
 }
 function slotReroll(i){
   if (SLOT.state !== 'done' || SLOT.rerolled[i]) return;
   const old = SLOT.reels[i], nid = slotPick(SLOT.reels);
-  SLOT.rerolled[i] = true; AUDIO.sfx('refresh');
+  SLOT.rerolled[i] = true; AUDIO.sfx('slot_tick');
   if (SLOT.sel === i){ SLOT.sel = -1; selectedChar = null; }
   SLOT.reels[i] = nid;
   SLOT.state = 'reroll';
   renderSlot();
   slotRoll(i, [old, slotPick([old, nid]), nid], 900, 'cubic-bezier(.3,.7,.3,1.15)');   // 往上捲 2 格
+  slotTicks(800);
+  setTimeout(() => { AUDIO.sfx('slot_stop'); }, 760);
   setTimeout(() => { SLOT.state = 'done'; renderLobby(); }, 950);
 }
 $('slotLever').onclick = slotStart;

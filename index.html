@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/bars.css">
 <link rel="stylesheet" href="css/wood.css">
+<link rel="stylesheet" href="css/slot_ui.css">
 <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
@@ -123,20 +124,20 @@
   <div class="btns"><span class="dim" id="settleTimer" style="align-self:center"></span><button id="settlePause" data-sfx="own">⏸ 暫停</button><button class="primary" id="settleNext">繼續</button></div>
 </div></div>
 
-<div id="settingsOverlay" class="overlay hidden"><div class="modal settings">
+<div id="settingsOverlay" class="overlay hidden"><div class="modal settings scroll-paper">
   <h2><span data-ui="settings">⚙️</span> 設定</h2>
   <div class="set-row"><span>背景音樂</span><input type="range" id="volBgm" min="0" max="1" step="0.05"></div>
   <div class="set-row"><span>音效</span><input type="range" id="volSfx" min="0" max="1" step="0.05"></div>
   <div class="set-row"><span>靜音</span><label><input type="checkbox" id="muteChk"> 關閉所有聲音</label></div>
-  <div class="set-row"><span>介面</span><div id="uiModeBtns" class="scale-btns"><button data-ui-mode="auto">自動</button><button data-ui-mode="desktop">電腦版</button><button data-ui-mode="mobile">手機版</button></div></div>
-  <div class="set-row hidden" id="fsRow"><span>全螢幕</span><button id="btnFullscreen">進入全螢幕</button></div>
-  <div class="set-row hidden" id="installRow"><span>加入主畫面</span><div><button id="btnInstall" class="hidden">安裝到主畫面</button><div class="dim install-help" id="installHelp"></div></div></div>
-  <div class="set-row"><span>文字大小</span><div id="scaleBtns" class="scale-btns"><button data-scale="0.9">小</button><button data-scale="1">標準</button><button data-scale="1.15">大</button><button data-scale="1.3">特大</button></div></div>
-  <div class="dim" style="font-size:12px;margin-top:4px">畫面會自動縮放到剛好符合視窗大小。</div>
-  <h3 style="margin:18px 0 4px">存檔</h3>
-  <div class="dim" id="saveStatus" style="line-height:1.7;font-size:13px"></div>
-  <div class="set-row"><button id="btnExport">⬇ 匯出存檔</button><button id="btnImport">⬆ 匯入存檔</button><input type="file" id="importInput" accept=".json" class="hidden"></div>
-  <div class="btns"><button id="btnExitGame" class="danger">退出遊戲</button><button class="primary" id="settingsClose">關閉</button></div>
+  <div class="set-row"><span>介面</span><div id="uiModeBtns" class="scale-btns"><button class="wood-clean" data-ui-mode="auto">自動</button><button class="wood-clean" data-ui-mode="desktop">電腦版</button><button class="wood-clean" data-ui-mode="mobile">手機版</button></div></div>
+  <div class="set-row hidden" id="fsRow"><span>全螢幕</span><button class="wood-clean" id="btnFullscreen">進入全螢幕</button></div>
+  <div class="set-row hidden" id="installRow"><span>加入主畫面</span><div><button id="btnInstall" class="hidden wood-clean">安裝到主畫面</button><div class="dim install-help" id="installHelp"></div></div></div>
+  <div class="set-row"><span>文字大小</span><div id="scaleBtns" class="scale-btns"><button class="wood-clean" data-scale="0.9">小</button><button class="wood-clean" data-scale="1">標準</button><button class="wood-clean" data-scale="1.15">大</button><button class="wood-clean" data-scale="1.3">特大</button></div></div>
+  <div class="dim set-note">畫面會自動縮放到剛好符合視窗大小。</div>
+  <h3 class="set-h3 px">存檔</h3>
+  <div class="dim" id="saveStatus"></div>
+  <div class="set-row"><button class="wood-clean" id="btnExport">⬇ 匯出存檔</button><button class="wood-clean" id="btnImport">⬆ 匯入存檔</button><input type="file" id="importInput" accept=".json" class="hidden"></div>
+  <div class="btns"><button id="btnExitGame" class="danger wood-clean">退出遊戲</button><button class="primary wood-clean" id="settingsClose">關閉</button></div>
 </div></div>
 
 <!-- 新手教學（js/tutorial.js、內容在 js/data/tutorial.js） -->
@@ -176,7 +177,7 @@
 <div id="result" class="overlay hidden"><div class="modal">
   <h2 id="resultTitle">遊戲結束</h2>
   <div id="resultBody"></div>
-  <div class="btns"><button class="primary" id="resultBack">回到標題畫面</button></div>
+  <div class="btns"><button class="primary wood-clean" id="resultBack">回到標題畫面</button></div>
 </div></div>
 
 <div id="tooltip" class="hidden"></div>

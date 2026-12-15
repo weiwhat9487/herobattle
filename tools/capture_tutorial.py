@@ -52,7 +52,10 @@ async def capture():
         await pg.goto(f'http://localhost:{PORT}/index.html?v={int(time.time())}')
         await pg.wait_for_timeout(900)
         await pg.mouse.click(10, 10); await pg.wait_for_timeout(600)            # 啟始畫面
-        await pg.click('#diffMenu [data-diff="normal"]'); await pg.click('#btnStart'); await pg.wait_for_timeout(600)
+        await pg.click('#diffMenu [data-diff="normal"]'); await pg.wait_for_timeout(400)
+        await pg.click('#slotLever'); await pg.wait_for_timeout(300); await pg.mouse.click(300, 300); await pg.wait_for_timeout(300)   # 拉霸機：拉下後立刻停
+        await pg.click('[data-reel="0"]'); await pg.wait_for_timeout(300)
+        await pg.click('#btnStart'); await pg.wait_for_timeout(600)
         pick = pg.locator('#pickRow [data-pick]').first
         if await pick.count(): await pick.click(); await pg.wait_for_timeout(900)
         await pg.evaluate(SETUP); await pg.wait_for_timeout(500)
