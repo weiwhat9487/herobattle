@@ -1175,3 +1175,9 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .slot-machine.art .slot-lever { left: 96.5%; top: 22%; width: 13cqw; height: 43cqw; }
 .slot-machine.art .slot-reroll { transform: translateX(-50%); background: transparent; border-radius: 3px; }
 .slot-machine.art { image-rendering: auto; }   /* 清晰版機台圖：平滑縮放 */
+/* 圖片按鈕（拉霸桿、重選金牌、木板／木框按鈕）：滑鼠移上去不要出現預設的深色底框 */
+.slot-lever, .slot-lever:hover:not(:disabled), .slot-lever:focus, .slot-lever:active,
+.slot-machine.art .slot-reroll:hover:not(:disabled), .slot-machine.art .slot-reroll:focus,
+button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled), button.art-btn:hover:not(:disabled) { background: none; border-color: transparent; outline: none; }
+.slot-lever { border: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled) { border-color: initial; }
