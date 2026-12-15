@@ -1143,3 +1143,4 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .fs-poison b { font: 30px/1 'HBNum', monospace; color: #c8ff7a; text-shadow: 2px 2px 0 #10300a, -1px -1px 0 #10300a; }
 .fs-poison .px { font-size: 32px; line-height: 1; color: #b6f06a; text-shadow: 2px 2px 0 #10300a; }
 .fs-stun { font-size: 32px; color: #f0e68c; }
+#arena #battleClock { height: 38px; line-height: 38px; min-height: 0; }   /* 固定高度：出現「加速回合／勝利」時角色不會往下移 */
