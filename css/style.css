@@ -1147,3 +1147,20 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .slot-start .cs-start { width: auto; margin: 0; padding: 0 28px; height: 56px; font-size: 32px; color: #3b2410; }
 .slot-start .cs-start[disabled] { filter: grayscale(.4) brightness(.85); font-size: 16px; }
 .slot-start .cs-start:hover:not([disabled]) { filter: brightness(1.12) drop-shadow(0 0 10px rgba(255,215,106,.8)); }
+/* 拉霸機：招牌文字置中在招牌框內並放大、問號置中、重選只留圖示、上方按鈕木框 */
+.slot-machine.art .slot-top { left: 25.3%; right: auto; width: 49.5%; top: 10.6%; height: 9%; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  font-size: max(16px, round(nearest, 8.2cqw, 16px)); letter-spacing: -0.04em; line-height: 1; text-shadow: 3px 3px 0 #4a1205; }
+.slot-machine.art .slot-tile.empty span { font: 900 max(32px, 8cqw)/1 'Arial Black', sans-serif; color: #c9b48c; text-align: center; width: auto; display: block; }
+.slot-machine.art .slot-reroll { display: flex; align-items: center; justify-content: center; height: 4.2cqw; transform: translate(-50%, -12%); }
+.slot-machine.art .slot-reroll img.reroll-ico { width: 4.2cqw; height: 4.2cqw; min-width: 24px; min-height: 24px; image-rendering: pixelated; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)); }
+.slot-machine.art .slot-reroll[disabled] img.reroll-ico { filter: grayscale(1) brightness(.75); opacity: .7; }
+.slot-machine.art .slot-reroll:hover:not([disabled]) img.reroll-ico { filter: brightness(1.2) drop-shadow(0 0 6px rgba(255,215,106,.9)); }
+#lobby .cs-head #btnBackTitle.wood-clean { background: none; border-radius: 0; padding: 0 14px; height: auto; color: #3b2410; font-size: 16px; }
+#lobby .cs-head #btnSettingsLobby.wood-frame { background: none; border-radius: 0; padding: 2px; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+#lobby .cs-head #btnSettingsLobby.wood-frame img { width: 32px; height: 32px; image-rendering: pixelated; }
+#lobby .cs-head button.wood-clean:hover, #lobby .cs-head button.wood-frame:hover { filter: brightness(1.15) drop-shadow(0 0 8px rgba(255,215,106,.6)); }
+.slot-machine.art .slot-reroll { top: 83.1% !important; transform: translate(-50%, -50%); }
+.slot-machine.art .slot-reroll img.reroll-ico { width: 5cqw; height: 5cqw; }
+/* 名字太長（5 個字以上）時縮小，名牌放得下 */
+.slot-machine.art .slot-name { font-size: max(12px, min(round(down, 4.3cqw, 16px), calc(19cqw / var(--n, 4)))); }
+#lobby .cs-head #btnBackTitle.wood-clean { font-size: 32px; line-height: 1; min-height: 56px; padding: 0 18px; display: flex; align-items: center; }

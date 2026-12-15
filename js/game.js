@@ -1449,7 +1449,7 @@ function showCharSelect(){
   renderLobby();
 }
 function slotTile(id){
-  if (!id) return `<div class="slot-tile empty"><span class="px">？</span></div>`;
+  if (!id) return `<div class="slot-tile empty"><span>?</span></div>`;
   return `<div class="slot-tile" data-tile="${id}">${charPic(id, 'idle', 'slot-spr')}<b class="px">${esc(CHAR[id].name)}</b></div>`;
 }
 const SLOT_ART = () => !!ASSETS.img('ui/slot_machine');
@@ -1457,13 +1457,13 @@ function renderSlot(){
   const st = SLOT.state, art = SLOT_ART();
   $('slotMachine').classList.toggle('art', art);
   if (art) $('slotMachine').style.backgroundImage = `url('${ASSETS.img('ui/slot_machine')}')`;
-  const rbArt = ASSETS.img('ui/slot_reroll');
+  const rbArt = SLOT_ART();   // 機台有美術圖時：重選只放刷新圖示，貼在窗格下方的金牌上
   $('slotReels').innerHTML = SLOT.reels.map((id, i) => {
     const off = st !== 'done' || SLOT.rerolled[i];
-    const rb = rbArt ? `<img src="${ASSETS.img(off ? 'ui/slot_reroll_off' : 'ui/slot_reroll')}" alt="重選">` : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
+    const rb = rbArt ? (iconImg('ui/btn_refresh', 'reroll-ico') || '🔄') : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
     return `
     <div class="slot-col">
-      <div class="slot-name px">${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>
+      <div class="slot-name px" ${id ? `style="--n:${[...CHAR[id].name].length}"` : ''}>${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>
       <div class="slot-window ${SLOT.sel === i ? 'sel' : ''}" data-reel="${i}" ${id && st === 'done' ? `data-tip-cls="big" ${tipAttr(slotTip(id))}` : ''}><div class="slot-strip">${slotTile(id)}</div></div>
       <button class="slot-reroll ${rbArt ? 'art' : 'wood-clean'}" data-reroll="${i}" ${off ? 'disabled' : ''} title="${SLOT.rerolled[i] ? '已重選' : '重選這一格（1 次）'}">${rb}</button>
     </div>`; }).join('');

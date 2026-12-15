@@ -324,4 +324,6 @@ body.mobile .tcg:hover { transform: none; }
 
 .mobile #stage .slot-start, .mobile #stage .slot-start .cs-start { height: 40px; }
 .mobile #stage .slot-start .cs-start { font-size: 16px; padding: 0 16px; }
-.mobile #stage .slot-machine.art .slot-name { font-size: 12px; border-width: 2px; }
+.mobile #stage .slot-machine.art .slot-name { font-size: min(12px, calc(19cqw / var(--n, 4))); border-width: 2px; }
+.mobile #stage #lobby .cs-head #btnBackTitle.wood-clean { font-size: 16px; min-height: 40px; padding: 0 10px; }
+.mobile #stage #lobby .cs-head #btnSettingsLobby.wood-frame { width: 48px; height: 48px; }

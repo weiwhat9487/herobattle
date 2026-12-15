@@ -55,16 +55,16 @@
 <!-- ================= 選擇角色 ================= -->
 <div id="lobby" class="screen hidden">
   <div class="cs-head">
-    <button id="btnBackTitle">← 返回</button>
+    <button id="btnBackTitle" class="wood-clean px">← 返回</button>
     <h2>選擇角色</h2>
     <div class="spacer"></div>
-    <button id="btnSettingsLobby"><span data-ui="settings">⚙️</span> 設定</button>
+    <button id="btnSettingsLobby" class="wood-frame" title="設定"><span data-ui="settings">⚙️</span></button>
   </div>
   <div class="cs-body slot-body">
     <!-- 拉霸機選角（js/game.js「選擇角色」）：3 格各隨機 1 個角色，每格可重選 1 次 -->
     <div class="slot-wrap">
       <div class="slot-machine" id="slotMachine">
-        <div class="slot-top px">抽出你的角色！</div>
+        <div class="slot-top px">抽出你的角色</div>
         <div class="slot-reels" id="slotReels"></div>
         <button class="slot-lever" id="slotLever" data-sfx="own" title="拉下拉霸（空白鍵）"><span class="lever-stick"></span><span class="lever-ball"></span><span class="lever-base"></span></button>
       </div>
