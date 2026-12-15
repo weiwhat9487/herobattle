@@ -160,7 +160,7 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage #arena .fighter .bar2.hp.framed { height: 28px; }
 .mobile #stage #arena .fighter .bar2.hp.framed span, .mobile #stage #arena .fighter .bar2.hp span { font-size: 14px; line-height: 18px; }
 .mobile #stage #arena .fighter .bar2.hp:not(.framed) { height: 20px; }
-.mobile #stage #arena .fighter .bar2.mp { height: 9px; }
+.mobile #stage #arena .fighter .bar2.mp { height: 18px; }   /* 有木框時上下框各 4px，填色剩 10px 才看得清楚 */
 .mobile #stage #arena .fighter .bar2.hp, .mobile #stage #arena .fighter .bar2.mp { width: 85%; }
 .mobile #stage #arena .fighter .fstats { gap: 0 10px; margin-top: 2px; }
 .mobile #stage #arena .fighter .fstats b { font-size: 15px; min-width: 32px; }
@@ -327,3 +327,12 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .slot-machine.art .slot-name { font-size: min(12px, calc(19cqw / var(--n, 4))); border-width: 2px; }
 .mobile #stage #lobby .cs-head #btnBackTitle.wood-clean { font-size: 16px; min-height: 40px; padding: 0 10px; }
 .mobile #stage #lobby .cs-head #btnSettingsLobby.wood-frame { width: 48px; height: 48px; }
+
+/* 戰鬥：魔力條加亮；精靈列固定在自己角色的範圍內（不會跨到對面） */
+.mobile #stage #arena .fighter .bar2.mp i { background: linear-gradient(#bfe0ff 0, #5aa6ff 40%, #2b6fe0 100%); box-shadow: 0 0 6px rgba(90,166,255,.8); }
+.mobile #stage #arena .fighter .bar2.mp.framed { border-width: 3px 5px 3px 8px; border-image-width: 3px 5px 3px 8px; }
+.mobile #stage #arena .fighter .spirits { width: 100%; overflow: hidden; }
+.mobile #stage #arena .fighter .sp { width: min(170px, 100%); gap: 3px; }
+.mobile #stage #arena .fighter .sp-ico { width: 28px; height: 28px; }
+.mobile #stage #arena .fighter .sp .bar2 { height: 16px; border-width: 2px; }
+.mobile #stage #arena .fighter .sp .bar2 span { font-size: 10px; line-height: 12px; }
