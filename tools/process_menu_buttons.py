@@ -21,7 +21,7 @@ BASE = 'btn_custom'          # 共同底板用哪一張（圖示顏色跟木頭�
 PLANK = (1680, 500)          # 高解析度工作尺寸（寬、高）
 INSET = (0.07, 0.17)         # 木板內框（左右、上下比例）：這裡面才找字和圖示
 ICON = (0.20, 0.60)          # 圖示：中心 x 位置（木板寬的比例）、高度（木板高的比例）
-TEXT = (0.58, 0.50)          # 文字：中心 x 位置、高度
+TEXT = (0.58, 0.66, 0.40)    # 文字：中心 x 位置、最大高度、寬度（兩個字的寬度統一，字看起來才一樣大）
 W_CELLS = 150                # 最後縮成幾格寬（顯示 2 倍）
 COLORS = 28
 RAW = os.path.join(ROOT, 'art_raw', 'ui')
@@ -79,12 +79,14 @@ def main():
         gaps = [(xs[i + 1] - xs[i], xs[i], xs[i + 1]) for i in range(len(xs) - 1)]
         g = max(gaps)
         out = clean.copy()
-        for (x0, x1), (cx, hh) in (((xs[0], g[1] + 1), ICON), ((g[2], xs[-1] + 1), TEXT)):
+        for (x0, x1), spec in (((xs[0], g[1] + 1), ICON), ((g[2], xs[-1] + 1), TEXT)):
+            cx, hh = spec[0], spec[1]
             part = np.zeros_like(m); part[:, x0:x1] = m[:, x0:x1]
             ys2, xs2 = np.where(part)
             c = img[ys2.min():ys2.max() + 1, xs2.min():xs2.max() + 1]
             cm = part[ys2.min():ys2.max() + 1, xs2.min():xs2.max() + 1].astype(np.uint8) * 255
             sc = H * hh / c.shape[0]
+            if len(spec) > 2: sc = min(sc, Wd * spec[2] / c.shape[1])   # 文字：寬度對齊，高度不超過上限
             nw, nh = int(c.shape[1] * sc), int(c.shape[0] * sc)
             c = cv2.resize(c, (nw, nh), interpolation=cv2.INTER_AREA)
             cm = cv2.resize(cm, (nw, nh), interpolation=cv2.INTER_AREA)

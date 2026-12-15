@@ -274,3 +274,8 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .tut-step { padding: 6px; min-width: 70px; }
 .mobile #stage .tut-step b { font-size: 22px; line-height: 26px; }
 .mobile #stage .tut-step small { font-size: 12px; }
+
+/* 選擇角色：拉霸機（手機縮小，右側說明欄窄一點） */
+.mobile #stage .slot-wrap { zoom: .6; }
+.mobile #stage .slot-body .cs-detail { width: 320px; }
+.mobile #stage .cs-empty { font-size: 16px; }

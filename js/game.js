@@ -1409,20 +1409,101 @@ $('customCancel').onclick = () => $('customOverlay').classList.add('hidden');
 $('customOk').onclick = () => { $('customOverlay').classList.add('hidden'); showCharSelect(); };
 $('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
 
-// ---- 選擇角色 ----
-function showCharSelect(){ showScreen('lobby'); renderLobby(); }
+// ---- 選擇角色：拉霸機 ----
+// 玩家拉下拉霸 → 3 格轉 5 秒（第 1、2、3 格依序停下；轉的時候點任何地方立刻出結果）
+// 3 格各出現 1 個不重複的角色；每格可以「重選」1 次（那一格往上捲 2 格，換成新角色）；點一格選定，再按開始遊戲
+const SLOT = { state: 'idle', reels: [null, null, null], rerolled: [false, false, false], sel: -1, timers: [] };
+const SLOT_TIME = [3000, 4000, 5000];      // 三格各自停下的時間（毫秒）
+function showCharSelect(){
+  showScreen('lobby');
+  Object.assign(SLOT, { state: 'idle', reels: [null, null, null], rerolled: [false, false, false], sel: -1 });
+  selectedChar = null;
+  renderLobby();
+}
+function slotTile(id){
+  if (!id) return `<div class="slot-tile empty"><span class="px">？</span></div>`;
+  return `<div class="slot-tile" data-tile="${id}">${charPic(id, 'idle', 'slot-spr')}<b class="px">${esc(CHAR[id].name)}</b></div>`;
+}
+function renderSlot(){
+  const st = SLOT.state;
+  $('slotReels').innerHTML = SLOT.reels.map((id, i) => `
+    <div class="slot-col">
+      <div class="slot-window ${SLOT.sel === i ? 'sel' : ''}" data-reel="${i}"><div class="slot-strip">${slotTile(id)}</div></div>
+      <button class="slot-reroll wood-clean" data-reroll="${i}" ${st !== 'done' || SLOT.rerolled[i] ? 'disabled' : ''}>${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span></button>
+    </div>`).join('');
+  $('slotLever').disabled = st !== 'idle';
+  $('slotLever').classList.toggle('ready', st === 'idle');
+  $('slotHint').textContent = st === 'idle' ? '點右邊的拉霸（或按空白鍵）' : st === 'spin' ? '點任何地方立刻停下' : SLOT.sel < 0 ? '點一格，選擇你的角色' : '';
+}
 function renderLobby(){
   $('csDiff').innerHTML = `難度：<b>${DIFFICULTIES[selectedDiff].name}</b>　<span class="dim">${DIFF_DESC[selectedDiff]}</span>`;
-  $('charGrid').innerHTML = CHARACTERS.map(c => `
-    <div class="char-card ${c.id === selectedChar ? 'sel' : ''}" data-char="${c.id}">
-      <div class="avatar">${charPic(c.id, 'portrait')}</div><h3>${esc(c.name)}</h3><div class="tag">${suggestFlowsHtml(c)}</div>
-    </div>`).join('');
-  $('csDetail').innerHTML = charDetailHtml(selectedChar) + `<button class="primary cs-start" id="btnStart">開始遊戲</button>`;
-  $('btnStart').onclick = () => {
+  renderSlot();
+  $('csDetail').innerHTML = selectedChar
+    ? charDetailHtml(selectedChar) + `<button class="primary cs-start" id="btnStart">開始遊戲</button>`
+    : `<div class="cs-empty dim">${SLOT.state === 'done' ? '點選拉霸機裡的一個角色，這裡會顯示他的數值與技能。' : '先拉下拉霸，抽出 3 個角色。'}</div>`;
+  if ($('btnStart')) $('btnStart').onclick = () => {
     if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
     enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
   };
 }
+// 隨機挑角色：exclude 裡的不要
+const slotPick = exclude => pick(CHARACTERS.map(c => c.id).filter(id => !exclude.includes(id)));
+// 讓第 i 格的捲軸從目前畫面捲到最後一張（ids＝從上到下的角色；捲完停在最後一個）
+function slotRoll(i, ids, ms, ease){
+  const win = $('slotReels').querySelector(`[data-reel="${i}"]`), strip = win.querySelector('.slot-strip');
+  strip.innerHTML = ids.map(slotTile).join('');
+  strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+  void strip.offsetHeight;
+  const h = win.clientHeight;
+  strip.style.transition = `transform ${ms}ms ${ease}`;
+  strip.style.transform = `translateY(${-(ids.length - 1) * h}px)`;
+  win.classList.toggle('blur', ms > 1500);
+}
+function slotStart(){
+  if (SLOT.state !== 'idle') return;
+  SLOT.state = 'spin'; AUDIO.sfx('battle_start');
+  $('slotLever').classList.add('pulled'); setTimeout(() => $('slotLever').classList.remove('pulled'), 450);
+  const final = [];
+  for (let i = 0; i < 3; i++) final.push(slotPick(final));
+  renderSlot();
+  final.forEach((id, i) => {
+    const n = 18 + i * 6, ids = [null];                 // 轉越久的那格，捲軸越長
+    for (let k = 0; k < n; k++) ids.push(pick(CHARACTERS).id);
+    ids.push(id);
+    slotRoll(i, ids, SLOT_TIME[i], 'cubic-bezier(.15,.6,.2,1.04)');
+    SLOT.timers.push(setTimeout(() => { $('slotReels').querySelector(`[data-reel="${i}"]`).classList.remove('blur'); AUDIO.sfx('ui_click'); }, SLOT_TIME[i] - 350));
+  });
+  SLOT.reels = final;
+  SLOT.timers.push(setTimeout(slotFinish, SLOT_TIME[2] + 50));
+}
+function slotFinish(){
+  if (SLOT.state !== 'spin') return;
+  SLOT.timers.forEach(clearTimeout); SLOT.timers = [];
+  SLOT.state = 'done'; AUDIO.sfx('pick_treasure');
+  renderLobby();
+}
+function slotReroll(i){
+  if (SLOT.state !== 'done' || SLOT.rerolled[i]) return;
+  const old = SLOT.reels[i], nid = slotPick(SLOT.reels);
+  SLOT.rerolled[i] = true; AUDIO.sfx('refresh');
+  if (SLOT.sel === i){ SLOT.sel = -1; selectedChar = null; }
+  SLOT.reels[i] = nid;
+  SLOT.state = 'reroll';
+  renderSlot();
+  slotRoll(i, [old, slotPick([old, nid]), nid], 900, 'cubic-bezier(.3,.7,.3,1.15)');   // 往上捲 2 格
+  setTimeout(() => { SLOT.state = 'done'; renderLobby(); }, 950);
+}
+$('slotLever').onclick = slotStart;
+$('lobby').addEventListener('pointerdown', e => { if (SLOT.state === 'spin' && !e.target.closest('#slotLever')) slotFinish(); }, true);
+$('slotReels').addEventListener('click', e => {
+  const rb = e.target.closest('[data-reroll]'); if (rb){ slotReroll(+rb.dataset.reroll); return; }
+  const w = e.target.closest('[data-reel]');
+  if (w && SLOT.state === 'done'){ SLOT.sel = +w.dataset.reel; selectedChar = SLOT.reels[SLOT.sel]; AUDIO.sfx('ui_click'); renderLobby(); }
+});
+document.addEventListener('keydown', e => {
+  if ($('lobby').classList.contains('hidden')) return;
+  if (e.code === 'Space'){ e.preventDefault(); SLOT.state === 'idle' ? slotStart() : slotFinish(); }
+});
 // 建議流派：每個流派前面加流派圖示、文字用流派顏色
 function suggestFlowsHtml(c){
   return c.flow.split(/[、,，]/).map(n => n.trim()).filter(Boolean).map(n => {
@@ -1439,10 +1520,10 @@ function charDetailHtml(id){
       <span>魔力回復 <b>${c.mregen}/秒</b></span><span>暴擊率 <b>${c.crit}%</b></span><span>閃避率 <b>${c.dodge}%</b></span></div></div></div>
     ${sk('passive', c.passive, '天生技能')}${sk('active', c.active, '主動技能')}`;
 }
-$('charGrid').addEventListener('click', e => { const c = e.target.closest('[data-char]'); if (c){ selectedChar = c.dataset.char; renderLobby(); } });
 $('btnBackTitle').onclick = () => showLobby();
 // 「回到大廳」＝回到標題畫面
-function showLobby(){ AUDIO.bgm('lobby'); G = null; RT = {}; showScreen('title'); renderTitle(); }
+// 標題畫面音樂：有 bgm_title（聖誕風，從啟始畫面點擊後開始播）就用它，沒有就用 bgm_lobby
+function showLobby(){ AUDIO.bgm(ASSETS.audio('bgm_title') ? 'title' : 'lobby'); G = null; RT = {}; showScreen('title'); renderTitle(); }
 
 // ---- 遊戲資訊（圖鑑）：角色、寶物、流派 ----
 let bookTab = 'char', bookSel = null;
