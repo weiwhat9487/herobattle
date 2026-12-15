@@ -1015,44 +1015,6 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .slot-lever.pulled .lever-ball { transform: translateY(300px); animation: none; }
 .slot-lever:disabled { opacity: 1; cursor: default; }
 .cs-empty { margin: auto; text-align: center; font-size: 20px; line-height: 1.6; padding: 20px; }
-.slot-body .cs-detail { flex: none; align-self: stretch; }
-@media (max-width: 1700px) { .slot-wrap { zoom: .85; } }
-@media (max-width: 1500px) { .slot-wrap { zoom: .72; } .slot-body .cs-detail { width: 440px; } }
-@media (min-width: 1800px) { .slot-wrap { zoom: 1.2; } }
-
-/* ---- 拉霸機：美術圖版本（css/slot_ui.css 有窗格／金牌／重選的位置） ---- */
-.slot-plate { display: none; }
-.slot-machine.art { width: 760px; padding: 0; border: none; border-radius: 0; box-shadow: none; background: center / 100% 100% no-repeat; image-rendering: pixelated; }
-.slot-machine.art::before { display: none; }
-.slot-machine.art .slot-top { top: 12.5%; font-size: 32px; color: #ffe27a; }
-.slot-machine.art .slot-reels { position: absolute; inset: 0; display: block; }
-.slot-machine.art .slot-col { display: contents; }
-.slot-machine.art .slot-window { position: absolute; border: none; border-radius: 0; background: linear-gradient(#e9dcc0, #fff8e6 25%, #fff8e6 75%, #e9dcc0);
-  box-shadow: inset 0 18px 18px -10px rgba(0,0,0,.6), inset 0 -18px 18px -10px rgba(0,0,0,.6); }
-.slot-machine.art { isolation: isolate; }
-.slot-machine.art .slot-window.sel { box-shadow: 0 0 0 4px #ffd76a, 0 0 26px 8px rgba(255,215,106,.85), inset 0 18px 18px -10px rgba(0,0,0,.45); z-index: 1; }
-.slot-machine.art .slot-tile { height: 308px; justify-content: center; padding: 0; }
-.slot-machine.art .slot-tile b { display: none; }
-.slot-machine.art .slot-tile img.slot-spr { width: 160px; height: 160px; margin: 0 -16px; }
-.slot-machine.art .slot-tile.empty span { font-size: 64px; }
-.slot-machine.art .slot-plate { display: flex; position: absolute; top: 81.1% !important; height: 3.9% !important; align-items: center; justify-content: center;
-  font-size: 16px; color: #3a1a08; white-space: nowrap; text-shadow: 0 1px 0 rgba(255,240,200,.6); }
-.slot-machine.art .slot-reroll { position: absolute; top: 101.5%; transform: translateX(-50%); width: auto; height: auto; padding: 0; background: none; border: none; }
-.slot-machine.art .slot-reroll img { width: 160px; height: auto; display: block; image-rendering: pixelated; }
-.slot-machine.art .slot-reroll:hover:not([disabled]) { filter: brightness(1.12) drop-shadow(0 0 8px rgba(255,215,106,.8)); }
-.slot-machine.art .slot-reroll[disabled] { filter: none; }
-.slot-machine.art ~ .slot-lever { align-self: center; margin: -60px 0 0 -8px; }
-.slot-machine.art + .slot-lever, .slot-machine.art ~ .slot-hint { }
-.slot-lever.art { width: 116px; height: 384px; }
-.slot-lever.art img { position: absolute; left: 0; top: 0; width: 116px; height: 384px; image-rendering: pixelated; }
-.slot-lever.art .lv-down { visibility: hidden; }
-.slot-lever.art.pulled .lv-up { visibility: hidden; }
-.slot-lever.art.pulled .lv-down { visibility: visible; }
-.slot-lever.art.ready .lv-up { animation: leverArtHint 1.2s ease-in-out infinite; }
-@keyframes leverArtHint { 50% { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255,215,106,.9)); } }
-.slot-machine.art .slot-hint { position: absolute; left: 0; right: 0; top: 20.5%; margin: 0; color: #fff3c4; }
-.slot-body:has(.slot-machine.art) .slot-wrap { padding-bottom: 90px; }
-@media (min-width: 1800px) { .slot-body:has(.slot-machine.art) .slot-wrap { zoom: 1; } }
 
 /* =====================================================================
    設定選單：牛皮紙卷軸（ui/scroll_paper 九宮格，在 css/slot_ui.css）
@@ -1144,3 +1106,44 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 .fs-poison .px { font-size: 32px; line-height: 1; color: #b6f06a; text-shadow: 2px 2px 0 #10300a; }
 .fs-stun { font-size: 32px; color: #f0e68c; }
 #arena #battleClock { height: 38px; line-height: 38px; min-height: 0; }   /* 固定高度：出現「加速回合／勝利」時角色不會往下移 */
+
+/* ---- 拉霸機：美術圖版本（窗格／名牌／重選位置在 css/slot_ui.css）。整台機器依畫面大小縮放，永遠完整顯示 ---- */
+.slot-body { container: slotbody / size; justify-content: center; }
+.slot-wrap { flex: none; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqh; }
+.slot-machine.art { --mw: min(900px, calc((100cqh - 80px) * 190 / 219), 72cqw); width: var(--mw); flex: none; container: slotm / inline-size;
+  padding: 0; border: none; border-radius: 0; box-shadow: none; background: center / 100% 100% no-repeat; image-rendering: pixelated; isolation: isolate; }
+.slot-machine.art::before { display: none; }
+.slot-machine.art .slot-top { top: 11%; font-size: max(16px, round(down, 4.3cqw, 16px)); line-height: 1.2; color: #ffe27a; }
+.slot-machine.art .slot-reels { position: absolute; inset: 0; display: block; }
+.slot-machine.art .slot-col { display: contents; }
+.slot-machine.art .slot-window { position: absolute; border: none; border-radius: 0; background: linear-gradient(#e9dcc0, #fff8e6 25%, #fff8e6 75%, #e9dcc0);
+  box-shadow: inset 0 2.4cqw 2.4cqw -1.3cqw rgba(0,0,0,.6), inset 0 -2.4cqw 2.4cqw -1.3cqw rgba(0,0,0,.6); }
+.slot-machine.art .slot-window.sel { box-shadow: 0 0 0 4px #ffd76a, 0 0 26px 8px rgba(255,215,106,.85), inset 0 2.4cqw 2.4cqw -1.3cqw rgba(0,0,0,.45); z-index: 1; }
+.slot-machine.art .slot-tile { height: 40.53cqw; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+.slot-machine.art .slot-tile b { display: none; }
+.slot-machine.art .slot-tile img.slot-spr { width: 27cqw; height: 27cqw; margin: 0 -5cqw; }
+.slot-machine.art .slot-tile.empty span { display: block; width: 100%; text-align: center; font-size: max(32px, round(down, 8.4cqw, 16px)); line-height: 1; color: #c9b48c; }
+/* 名牌（窗格上方）：金色牌子＋2 倍像素字，水平置中 */
+.slot-machine.art .slot-name { position: absolute; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
+  background: linear-gradient(#ffe9a8, #e8b53a 55%, #b9801c); border: 3px solid #5a2a08; border-radius: 4px; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 3px 0 rgba(0,0,0,.35);
+  font-size: max(16px, round(down, 4.3cqw, 16px)); line-height: 1; color: #3a1a08; text-shadow: 0 1px 0 rgba(255,240,200,.6); }
+.slot-machine.art .slot-name:empty::after { content: '？'; color: #8a5a1c; }
+/* 重選（窗格下方，原本金牌的位置） */
+.slot-machine.art .slot-reroll { position: absolute; transform: translateX(-50%); height: auto; padding: 0; background: none; border: none; }
+.slot-machine.art .slot-reroll img { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.slot-machine.art .slot-reroll:hover:not([disabled]) { filter: brightness(1.12) drop-shadow(0 0 6px rgba(255,215,106,.8)); }
+.slot-machine.art .slot-reroll[disabled] { filter: none; }
+/* 拉霸桿：掛在機台右側 */
+.slot-machine.art .slot-lever { position: absolute; left: 97%; top: 27%; width: 15.3cqw; height: 50.5cqw; margin: 0; }
+.slot-machine.art .slot-lever.art img { width: 100%; height: 100%; }
+.slot-lever.art img { position: absolute; left: 0; top: 0; width: 116px; height: 384px; image-rendering: pixelated; }
+.slot-lever.art .lv-down { visibility: hidden; }
+.slot-lever.art.pulled .lv-up { visibility: hidden; }
+.slot-lever.art.pulled .lv-down { visibility: visible; }
+.slot-lever.art.ready .lv-up { animation: leverArtHint 1.2s ease-in-out infinite; }
+@keyframes leverArtHint { 50% { filter: brightness(1.15) drop-shadow(0 0 10px rgba(255,215,106,.9)); } }
+/* 開始遊戲 */
+.slot-start { flex: none; height: 56px; display: flex; align-items: center; }
+.slot-start .cs-start { width: auto; margin: 0; padding: 0 28px; height: 56px; font-size: 32px; color: #3b2410; }
+.slot-start .cs-start[disabled] { filter: grayscale(.4) brightness(.85); font-size: 16px; }
+.slot-start .cs-start:hover:not([disabled]) { filter: brightness(1.12) drop-shadow(0 0 10px rgba(255,215,106,.8)); }

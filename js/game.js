@@ -1463,8 +1463,8 @@ function renderSlot(){
     const rb = rbArt ? `<img src="${ASSETS.img(off ? 'ui/slot_reroll_off' : 'ui/slot_reroll')}" alt="重選">` : `${iconImg('ui/btn_refresh', 'reroll-ico')}<span class="px">${SLOT.rerolled[i] ? '已重選' : '重選'}</span>`;
     return `
     <div class="slot-col">
-      <div class="slot-window ${SLOT.sel === i ? 'sel' : ''}" data-reel="${i}"><div class="slot-strip">${slotTile(id)}</div></div>
-      <div class="slot-plate px">${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>
+      <div class="slot-name px">${id && st !== 'spin' ? esc(CHAR[id].name) : ''}</div>
+      <div class="slot-window ${SLOT.sel === i ? 'sel' : ''}" data-reel="${i}" ${id && st === 'done' ? `data-tip-cls="big" ${tipAttr(slotTip(id))}` : ''}><div class="slot-strip">${slotTile(id)}</div></div>
       <button class="slot-reroll ${rbArt ? 'art' : 'wood-clean'}" data-reroll="${i}" ${off ? 'disabled' : ''} title="${SLOT.rerolled[i] ? '已重選' : '重選這一格（1 次）'}">${rb}</button>
     </div>`; }).join('');
   const lv = $('slotLever');
@@ -1474,7 +1474,11 @@ function renderSlot(){
   }
   lv.disabled = st !== 'idle';
   lv.classList.toggle('ready', st === 'idle');
-  $('slotHint').textContent = st === 'idle' ? '點右邊的拉霸（或按空白鍵）' : st === 'spin' ? '點任何地方立刻停下' : SLOT.sel < 0 ? '點一格，選擇你的角色' : '';
+}
+// 窗格的滑鼠提示（手機長按）：角色名稱、天生與主動技能
+function slotTip(id){
+  const c = CHAR[id], sk = (s, label) => `<div style="margin-top:6px"><b>${esc(s.name)}</b>（${label}）<br>${hlNum(s.desc)}</div>`;
+  return `<b>${esc(c.name)}</b>${sk(c.passive, '天生')}${sk(c.active, '主動')}`;
 }
 // 轉動時的「嗒嗒嗒」：越接近停下越慢
 function slotTicks(total){
@@ -1488,12 +1492,11 @@ function slotTicks(total){
   step();
 }
 function renderLobby(){
-  $('csDiff').innerHTML = `難度：<b>${DIFFICULTIES[selectedDiff].name}</b>　<span class="dim">${DIFF_DESC[selectedDiff]}</span>`;
   renderSlot();
-  $('csDetail').innerHTML = selectedChar
-    ? charDetailHtml(selectedChar) + `<button class="primary cs-start" id="btnStart">開始遊戲</button>`
-    : `<div class="cs-empty dim">${SLOT.state === 'done' ? '點選拉霸機裡的一個角色，這裡會顯示他的數值與技能。' : '先拉下拉霸，抽出 3 個角色。'}</div>`;
+  $('slotStartRow').innerHTML = SLOT.state === 'done' || SLOT.state === 'reroll'
+    ? `<button class="wood-clean cs-start px" id="btnStart" ${selectedChar ? '' : 'disabled'}>${selectedChar ? `用「${esc(CHAR[selectedChar].name)}」開始遊戲` : '點一格選擇角色'}</button>` : '';
   if ($('btnStart')) $('btnStart').onclick = () => {
+    if (!selectedChar) return;
     if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
     enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
   };
@@ -1549,7 +1552,7 @@ function slotReroll(i){
   setTimeout(() => { SLOT.state = 'done'; renderLobby(); }, 950);
 }
 $('slotLever').onclick = slotStart;
-$('lobby').addEventListener('pointerdown', e => { if (SLOT.state === 'spin' && !e.target.closest('#slotLever')) slotFinish(); }, true);
+$('lobby').addEventListener('pointerdown', e => { if (SLOT.state === 'spin' && !e.target.closest('#slotLever, #btnBackTitle, #btnSettingsLobby')) slotFinish(); }, true);
 $('slotReels').addEventListener('click', e => {
   const rb = e.target.closest('[data-reroll]'); if (rb){ slotReroll(+rb.dataset.reroll); return; }
   const w = e.target.closest('[data-reel]');
@@ -1575,7 +1578,7 @@ function charDetailHtml(id){
       <span>魔力回復 <b>${c.mregen}/秒</b></span><span>暴擊率 <b>${c.crit}%</b></span><span>閃避率 <b>${c.dodge}%</b></span></div></div></div>
     ${sk('passive', c.passive, '天生技能')}${sk('active', c.active, '主動技能')}`;
 }
-$('btnBackTitle').onclick = () => showLobby();
+$('btnBackTitle').onclick = () => { SLOT.timers.forEach(clearTimeout); SLOT.timers = []; SLOT.state = 'idle'; showLobby(); };
 // 「回到大廳」＝回到標題畫面
 // 標題畫面音樂：有 bgm_title（聖誕風，從啟始畫面點擊後開始播）就用它，沒有就用 bgm_lobby
 function showLobby(){ AUDIO.bgm(ASSETS.audio('bgm_title') ? 'title' : 'lobby'); G = null; RT = {}; showScreen('title'); renderTitle(); }

@@ -276,9 +276,6 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .tut-step small { font-size: 12px; }
 
 /* 選擇角色：拉霸機（手機縮小，右側說明欄窄一點） */
-.mobile #stage .slot-wrap { zoom: .6; }
-.mobile #stage .slot-body:has(.slot-machine.art) .slot-wrap { zoom: .44; padding-bottom: 80px; }
-.mobile #stage .slot-body .cs-detail { width: 320px; }
 .mobile #stage .cs-empty { font-size: 16px; }
 
 /* 設定卷軸：手機上木軸與紙邊縮成一半 */
@@ -324,3 +321,7 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .tut-page.right::-webkit-scrollbar { width: 6px; }
 .mobile #stage .tut-page.right::-webkit-scrollbar-thumb { background: rgba(90,58,28,.5); border-radius: 3px; }
 .mobile #stage #arena #battleClock { height: 24px; line-height: 24px; min-height: 0; }
+
+.mobile #stage .slot-start, .mobile #stage .slot-start .cs-start { height: 40px; }
+.mobile #stage .slot-start .cs-start { font-size: 16px; padding: 0 16px; }
+.mobile #stage .slot-machine.art .slot-name { font-size: 12px; border-width: 2px; }

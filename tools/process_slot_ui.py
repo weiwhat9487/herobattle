@@ -87,16 +87,18 @@ def slot_machine():
             rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-plate {{ left: {cols.min() / W * 100:.2f}%; top: {y0 / H * 100:.2f}%; '
                         f'width: {(cols.max() + 1 - cols.min()) / W * 100:.2f}%; height: {(y1 + 1 - y0) / H * 100:.2f}%; }}')
     plates = [r for r in rule if 'slot-plate' in r]
-    if len(plates) < 3 and plates:
-        import re
-        p0 = [float(v) for v in re.findall(r'([\d.]+)%', plates[0])]
-        w0 = wins[0]
-        for k, (sy, sx) in enumerate(wins[:3]):
-            if any(f'nth-child({k + 1}) .slot-plate' in r for r in rule): continue
-            dx = (sx.start - w0[1].start) / W * 100
-            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-plate {{ left: {p0[0] + dx:.2f}%; top: {p0[1]:.2f}%; width: {p0[2]:.2f}%; height: {p0[3]:.2f}%; }}')
+    import re
+    p0 = [float(v) for v in re.findall(r'([\d.]+)%', plates[0])] if plates else None
+    w0 = wins[0]
+    rule = [r for r in rule if 'slot-plate' not in r]
     for k, (sy, sx) in enumerate(wins[:3]):
-        rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {(sx.start + sx.stop) / 2 / W * 100:.2f}%; }}')
+        wl, wt, ww = sx.start / W * 100, sy.start / H * 100, (sx.stop - sx.start) / W * 100
+        # 名牌：窗格上方（窗格金框與上方招牌之間）
+        rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-name {{ left: {wl - 2:.2f}%; width: {ww + 4:.2f}%; top: {wt - 13.4:.2f}%; height: 5.6%; }}')
+        # 重選：原本窗格下方金牌的位置（寬度＝金牌寬）
+        if p0:
+            dx = (sx.start - w0[1].start) / W * 100
+            rule.append(f'.slot-machine.art .slot-col:nth-child({k + 1}) .slot-reroll {{ left: {wl + ww / 2:.2f}%; width: {p0[2] + 3:.2f}%; top: {p0[1] + 1.2:.2f}%; }}')
     CSS.extend(rule)
     print('  窗格', len(wins))
 
