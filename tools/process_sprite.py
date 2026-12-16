@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # 圖片種類 → (畫布大小, 腳底 y, 怎麼量身體大小)
 BATTLE = ['idle', 'attack', 'hurt', 'skill', 'victory', 'death']
+SKILL_CANVAS = 128                     # 技能圖示大小（高解析度，畫面用平滑縮放）
 SKIP = {'sheet'}                       # 設定圖只當參考
 
 
@@ -214,10 +215,10 @@ def process(path, kind, cfg):
 
     ys, xs = np.where(alpha)
     by, bx = np.where(body)
-    if kind.startswith('skill_'):                         # 技能圖示 32×32：整個圖示塞滿
-        canvas = 32
+    if kind.startswith('skill_'):                         # 技能圖示 SKILL_CANVAS×SKILL_CANVAS：整個圖示塞滿（config 的 dx、dy 仍以 32 格為單位）
+        canvas = SKILL_CANVAS
         size = max(np.ptp(ys), np.ptp(xs)) + 1
-        scale = (canvas - 2) / size * fcfg.get('scale', 1)
+        scale = (canvas - 2 * canvas / 32) / size * fcfg.get('scale', 1)
         cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
         foot = None
     else:
@@ -241,11 +242,13 @@ def process(path, kind, cfg):
     else:
         x0 = cx - src / 2
         y0 = foot - foot_y / scale
-    x0 -= fcfg.get('dx', 0) / scale
-    y0 -= fcfg.get('dy', 0) / scale
+    unit = canvas / 32 if kind.startswith('skill_') else 1
+    x0 -= fcfg.get('dx', 0) * unit / scale
+    y0 -= fcfg.get('dy', 0) * unit / scale
 
     ncol = fcfg.get('colors', cfg.get('colors', 24))
     if canvas == 96 * RES and not kind.startswith('skill_'): ncol += RES_EXTRA_COLORS.get(RES, 0)
+    if kind.startswith('skill_'): ncol += 24                # 高解析度技能圖示多給一些顏色
     idx, pal = quantize(rgb, alpha, ncol)
     H, W = idx.shape
     pad = int(src) + 4

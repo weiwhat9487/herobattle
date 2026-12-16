@@ -1306,3 +1306,5 @@ img[src*="img/ui/btn_"] { image-rendering: auto !important; }
 #topbar .tb-box { align-self: stretch; }
 #topbar #goldInfo { display: flex; align-items: center; gap: 4px; line-height: 1; }
 #topbar #goldInfo img { display: block; }
+/* 流派卡插圖（128 格）、流派圖示（64 格）、角色技能圖示（128 格）：高解析度，用平滑縮放 */
+img[src*="img/card/"], img[src*="img/flow/"], img[src*="/skill_active"], img[src*="/skill_passive"] { image-rendering: auto !important; }
