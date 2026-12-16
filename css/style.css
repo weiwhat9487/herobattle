@@ -772,8 +772,6 @@ img.pic.opp-ava, .opp-row .emo.opp-ava { width: 48px; height: 48px; flex: none; 
 .pick-reroll img.reroll-ico { width: 32px; height: 32px; image-rendering: pixelated; }
 .pick-reroll:hover:not([disabled]) { filter: brightness(1.15); }
 .pick-reroll[disabled] { filter: grayscale(.8) brightness(.7); cursor:url('../assets/img/ui/cursor_arrow.png') 3 1, default; }
-/* 商店「鎖定」下方文字像素字 */
-.tool-btn[data-act="lock"] .tool-sub { font-family: 'HBPix', sans-serif; font-weight: 400; font-size: 16px; -webkit-font-smoothing: none; }
 /* 本回合對手底框透明度 70% */
 #oppPanel .opp.cur { background: rgba(80,20,24,.7); }
 /* 主動技能文字放大 2 倍 */
@@ -1253,7 +1251,7 @@ button.img-btn.has-art:active { transform: translateY(1px); }
 #settleOverlay .modal.settle-paper { width: min(1440px, calc(100vw - 24px)); max-width: none; min-width: 0 !important; max-height: calc(100vh - 24px); box-sizing: border-box;
   border-style: solid; border-width: 40px; border-image: url('../assets/img/ui/parchment_panel.png') 20 fill / 40px round; background: none; border-radius: 0; padding: 4px 18px 0; image-rendering: pixelated;
   color: #3b2410; font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; display: flex; flex-direction: column; overflow: clip; }
-#settleOverlay .settle-title { margin: -12px 0 0; text-align: center; font-size: 40px; font-weight: 400; color: #5a1e10; text-shadow: 2px 2px 0 rgba(255,240,200,.8); }
+#settleOverlay .settle-title { margin: 0; line-height: 1.25; padding-top: 2px; text-align: center; font-size: 40px; font-weight: 400; color: #5a1e10; text-shadow: 2px 2px 0 rgba(255,240,200,.8); }
 #settleOverlay .settle-divider { height: 28px; background: url('../assets/img/ui/parch_divider.png') center / 640px 100% no-repeat; image-rendering: pixelated; margin: 0 0 6px; }
 #settleOverlay #settleBody { overflow: auto; min-height: 0; flex: 1; }
 #settleOverlay .settle-grid { display: grid; grid-template-columns: 1fr 1.5fr 1.25fr; gap: 0 32px; }
@@ -1300,3 +1298,11 @@ button.img-btn.has-art:active { transform: translateY(1px); }
 #settleOverlay .settle-timer { margin-right: auto; font-size: 20px; color: #6b4524; }
 #settleOverlay .mt-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 #customOverlay .recruit-grid { row-gap: 0.8cqw; top: 34.5%; }
+
+/* 寶物圖示（128 格高解析度）與木牌按鈕（300 格）：用平滑縮放，任何大小都清楚 */
+img[src*="img/treasure/"] { image-rendering: auto !important; }
+img[src*="img/ui/btn_"] { image-rendering: auto !important; }
+/* 上方資訊列：金幣框和旁邊的框一樣高，圖示與數字垂直置中 */
+#topbar .tb-box { align-self: stretch; }
+#topbar #goldInfo { display: flex; align-items: center; gap: 4px; line-height: 1; }
+#topbar #goldInfo img { display: block; }

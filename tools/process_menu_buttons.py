@@ -26,8 +26,8 @@ ICON = (0.20, 0.60)          # 圖示：中心 x 位置（木板寬的比例）�
 TEXT = (0.60, 0.62, 0.20)    # 文字：中心 x 位置、最大高度、每個字的寬度（字數×每字寬，上限 TEXT_MAXW；字看起來才一樣大）
 TEXT_MAXW = 0.56
 ICON4, TEXT4X = (0.155, 0.50), 0.585   # 4 個字的：圖示靠左一點、縮小一點
-W_CELLS = 150                # 最後縮成幾格寬（顯示 2 倍）
-COLORS = 28
+W_CELLS = 300                # 最後縮成幾格寬（約等於顯示大小，畫面用平滑縮放，字才清楚）
+COLORS = 64
 RAW = os.path.join(ROOT, 'art_raw', 'ui')
 OUT = os.path.join(ROOT, 'assets', 'img', 'ui')
 

@@ -20,7 +20,7 @@ from process_sprite import ROOT, remove_background, remove_backdrop, quantize, d
 DESPILL_IDS = {'shield', 'dice'}
 
 # 類別 → (輸出大小, 顏色數)
-KINDS = {'treasure': (32, 24), 'flow': (32, 16), 'card': (64, 32), 'ui': (32, 16)}
+KINDS = {'treasure': (128, 48), 'flow': (32, 16), 'card': (64, 32), 'ui': (32, 16)}
 
 
 def load(path):

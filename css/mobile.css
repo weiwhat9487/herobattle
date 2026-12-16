@@ -150,7 +150,6 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .tool-lb { font-size: 15px; }
 .mobile #stage .tool-sub { font-size: 12px; }
 .mobile #stage .tool-sub img.ui-ico { width: 12px; height: 12px; }
-.mobile #stage .tool-btn[data-act="lock"] .tool-sub { font-size: 12px; }
 .mobile #stage .shop-hint { font-size: 12px; }
 
 /* 角色名稱、血條、數值 */
