@@ -1292,9 +1292,9 @@ function renderOpps(){
   const list = G.players.filter(p => !p.isHuman).sort((a, b) => (b.alive - a.alive) || (b.life - a.life));
   $('oppList').innerHTML = list.map(p => {
     const c = CHAR[p.charId];
-    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" data-tip-cls="big" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${sortedFlows(p).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
+    return `<div class="opp ${p.alive ? '' : 'out'} ${RT.opponentId === p.id ? 'cur' : ''}" data-tip-cls="big" ${tipAttr(`<b>${esc(p.name)}</b>｜${esc(c.name)}｜等級 ${charLevel(p)}<br>生命 ${p.life}｜傷害值 ${totalDmgValue(p)}<br>寶物：${p.treasures.map(t => esc(tName(t))).join('、') || '無'}<hr style="border-color:#333">${sortedFlows(p).map(f => `${flowTag(f.id)} ${lvTag(flowLevel(p, f.id))}（${flowPoints(p, f.id)} 點）`).join('<br>') || '尚未擁有流派'}`)}>
       <div class="opp-row">${charPic(p.charId, 'avatar', 'opp-ava')}
-        <div class="opp-mid"><div class="opp-name">${esc(p.name)}</div><div class="opp-sub">${p.alive ? uiIco('dmg') + ' ' + totalDmgValue(p) + '　' + uiIco('life') + ' ' + p.life : '第 ' + p.rank + ' 名'}</div>${RT.opponentId === p.id ? '<div class="loss opp-cur">本回合對手</div>' : ''}</div>
+        <div class="opp-mid"><div class="opp-name">${esc(p.name)}</div><div class="opp-sub">${p.alive ? `<span class="od">${uiIco('dmg')} ${totalDmgValue(p)}　</span>${uiIco('life')} ${p.life}` : '第 ' + p.rank + ' 名'}</div>${RT.opponentId === p.id ? '<div class="loss opp-cur">本回合對手</div>' : ''}</div>
         <div class="opp-lv">Lv<b>${charLevel(p)}</b></div></div>
       <div class="lifebar"><i style="width:${Math.max(0, p.life) / CONFIG.startLife * 100}%"></i></div></div>`;
   }).join('') + (RT.opponentId === 'ghost' ? `<div class="opp cur"><div class="top"><span>👻 ${esc(RT.myMatch.b.name)}</span></div><div class="dim">本回合對手（幽靈）</div></div>` : '');
