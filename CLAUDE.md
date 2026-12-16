@@ -5,6 +5,7 @@
 - 美術與音樂：照 `docs/美術風格指南.md`（日式像素風）。使用者用 Gemini 產生原圖、上傳到 `art_raw/角色ID/`；Claude 負責去背（洋紅背景 #FF00FF）、轉成真正的像素格、統一畫布與腳底、輸出到 `assets/img/`、更新 manifest。
 - 文字資料：`js/data/`（config、characters、cards、treasures）；設計來源 Excel 在 `design/`。
 - 新增或更換 `assets/` 裡的圖片、聲音後，執行 `python3 tools/build_manifest.py` 更新 `js/data/manifest.js`，否則遊戲讀不到。
+- 每次推上 GitHub 前執行 `python3 tools/stamp_version.py`（build_manifest 也會自動跑）：index.html 的 css／js 加上版本號，玩家才不會拿到舊的快取。
 - 存檔格式有不相容的改動時，遞增 `js/game.js` 的 `SAVE_VERSION`。
 - 每次修改後要實際在瀏覽器跑過（可用 headless Chrome + Playwright），並告訴使用者 GitHub Pages 網址讓他測試。
 - 使用者習慣：每輪做幾項、回報後再繼續；每輪結束要提供可以實際遊玩的版本。

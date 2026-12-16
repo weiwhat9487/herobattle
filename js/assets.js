@@ -7,7 +7,8 @@
 const ASSETS = (() => {
   const files = (window.ASSET_MANIFEST || []);
   const map = {};               // 'img/char/blade/portrait' -> 'assets/img/char/blade/portrait.png'
-  for (const f of files){ const base = f.replace(/\.[a-z0-9]+$/i, ''); if (!map[base]) map[base] = 'assets/' + f; }
+  const ver = window.ASSET_VER || {};   // 版本號：同檔名換了新圖，瀏覽器也會重新下載
+  for (const f of files){ const base = f.replace(/\.[a-z0-9]+$/i, ''); if (!map[base]) map[base] = 'assets/' + f + (ver[f] ? '?v=' + ver[f] : ''); }
   const img = base => map['img/' + base] || null;
   const audio = base => map['audio/' + base] || null;
   // 連續畫格：base_01, base_02, ...
