@@ -929,34 +929,43 @@ function startSettle(){
   renderSettle(); $('settleOverlay').classList.remove('hidden');
   renderAll();
 }
+// 戰鬥統計：左右對照（只列有數字的項目），中間是項目名稱，兩側長條比大小
 function battleStatsHtml(){
   const b = RT.battle; if (!b) return '';
-  const rows = [['造成普通傷害', 'norm'], ['主動技能傷害', 'skill'], ['技能施放次數', 'casts'], ['回復魔力', 'mana'], ['暴擊次數', 'crits'], ['閃避次數', 'dodges'], ['血量回復量', 'heal'], ['中毒傷害', 'poison'], ['流派卡傷害', 'card'], ['控場次數（暈眩）', 'cc'], ['控場時間（秒）', 'ccTime']];
-  const tbl = rs => `<table class="settle-table compact"><tr><th></th><th>${esc(b.A.name)}</th><th>${esc(b.B.name)}</th></tr>
-    ${rs.map(([n, k]) => { const f = v => k === 'ccTime' ? v.toFixed(1) : Math.round(v); return `<tr><td>${n}</td><td>${f(b.A.st[k])}</td><td>${f(b.B.st[k])}</td></tr>`; }).join('')}</table>`;
-  const half = Math.ceil(rows.length / 2);
-  return `<h3 style="margin:10px 0 4px;font-size:14px" class="dim">戰鬥統計｜${esc(b.A.name)}（${esc(CHAR[b.A.charId].name)}） vs ${esc(b.B.name)}（${esc(CHAR[b.B.charId].name)}）</h3>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${tbl(rows.slice(0, half))}${tbl(rows.slice(half))}</div>`;
+  const rows = [['普通傷害', 'norm'], ['技能傷害', 'skill'], ['施放次數', 'casts'], ['回復魔力', 'mana'], ['暴擊次數', 'crits'], ['閃避次數', 'dodges'], ['回復血量', 'heal'], ['中毒傷害', 'poison'], ['流派卡傷害', 'card'], ['暈眩次數', 'cc'], ['暈眩時間', 'ccTime']];
+  const f = (k, v) => k === 'ccTime' ? v.toFixed(1) + ' 秒' : Math.round(v).toLocaleString();
+  const side = (x, cls) => `<div class="sb-side ${cls}">${charPic(x.charId, 'avatar', 'sb-ava')}<span>${esc(x.name)}</span></div>`;
+  const body = rows.filter(([, k]) => b.A.st[k] || b.B.st[k]).map(([n, k]) => {
+    const a = b.A.st[k], c = b.B.st[k], m = Math.max(a, c) || 1;
+    return `<div class="sb-row"><span class="sb-v l ${a > c ? 'hi' : ''}">${f(k, a)}</span><span class="sb-bar l"><i style="width:${a / m * 100}%"></i></span>
+      <span class="sb-n">${n}</span><span class="sb-bar r"><i style="width:${c / m * 100}%"></i></span><span class="sb-v r ${c > a ? 'hi' : ''}">${f(k, c)}</span></div>`;
+  }).join('');
+  return `<div class="sb-head">${side(b.A, 'l')}<span class="sb-vs">VS</span>${side(b.B, 'r')}</div>${body || '<div class="sb-none">沒有戰鬥紀錄</div>'}`;
 }
 function renderSettle(){
   const { lines, myGold, newlyOut } = RT.settleInfo;
   $('settleTitle').textContent = `第 ${G.round} 回合結算`;
+  const g = myGold, total = g.base + g.interest + g.result + g.tGold;
+  const resText = { win: '勝利', loss: '失敗', draw: '和局' }[g.res];
+  const gl = (n, v) => `<div class="rc-line"><span>${n}</span><i></i><b>${v}</b></div>`;
   const rowHtml = l => {
-    const isMe = l.a.isHuman || l.b.isHuman;
-    const cls = l.text === '和局' ? 'draw' : (isMe ? (l.winner.isHuman ? 'win' : 'loss') : '');
-    return `<tr class="${isMe ? 'me' : ''}"><td>${esc(l.a.name)}</td><td>vs</td><td>${esc(l.b.name)}</td>
-      <td class="${cls}">${esc(l.text)}</td><td>${l.text === '和局' ? '雙方 -' + l.dmg : (l.dmg ? '-' + l.dmg + ' 生命' : '—')}${l.note ? `（${l.note}）` : ''}</td></tr>`;
+    const isMe = l.a.isHuman || l.b.isHuman, draw = l.text === '和局';
+    const cls = isMe ? (draw ? 'draw' : l.winner.isHuman ? 'win' : 'loss') : '';
+    const nm = p => `<span class="${!draw && l.winner === p ? 'w' : 'lz'}">${esc(p.name)}</span>`;
+    return `<div class="mt-row ${cls}">${nm(l.a)}<span class="mt-vs">vs</span>${nm(l.b)}<span class="mt-dmg">${draw ? '雙方 -' + l.dmg : (l.dmg ? '-' + l.dmg : '—')}${l.note ? `<small>（${l.note}）</small>` : ''}</span></div>`;
   };
-  const resText = { win: '<span class="win">勝利</span>', loss: '<span class="loss">失敗</span>', draw: '<span class="draw">和局</span>' };
-  const g = myGold;
-  $('settleBody').innerHTML = `
-    <div style="font-size:16px;margin-bottom:8px">你的結果：${resText[g.res]}${g.lost ? `，失去 ${g.lost} 生命` : ''}</div>
-    ${battleStatsHtml()}
-    <table class="settle-table"><tr><th>本金</th><th>利息</th><th>${g.res === 'win' ? '勝利金' : '失敗金'}</th><th>寶物金</th><th>合計</th></tr>
-      <tr><td>${g.base}</td><td>${g.interest}</td><td>${g.result}</td><td>${fmtG(g.tGold)}</td><td class="gold"><b>+${fmtG(g.base + g.interest + g.result + g.tGold)}</b></td></tr></table>
-    <h3 style="margin:16px 0 4px;font-size:14px" class="dim">所有對戰</h3>
-    <table class="settle-table">${lines.map(rowHtml).join('')}</table>
-    ${newlyOut.length ? `<div class="loss" style="margin-top:10px">淘汰：${newlyOut.map(p => esc(p.name) + `（第 ${p.rank} 名）`).join('、')}</div>` : ''}`;
+  $('settleBody').innerHTML = `<div class="settle-grid">
+    <section class="st-me"><h3>你的結果</h3>
+      <div class="st-res ${g.res}">${resText}</div>
+      <div class="st-lost">${g.lost ? `失去 <b>${g.lost}</b> 生命` : '生命沒有損失'}</div>
+      <h3>獲得金幣</h3>
+      <div class="receipt">${gl('本金', g.base)}${gl('利息', g.interest)}${gl(g.res === 'win' ? '勝利金' : '失敗金', g.result)}${gl('寶物金', fmtG(g.tGold))}
+        <div class="rc-total">${uiIco('gold')}<b>+${fmtG(total)}</b></div></div></section>
+    <section class="st-stats"><h3>戰鬥統計</h3>${battleStatsHtml()}</section>
+    <section class="st-all"><h3>所有對戰</h3>${lines.map(rowHtml).join('')}
+      ${newlyOut.length ? `<div class="st-out">淘汰：${newlyOut.map(p => esc(p.name) + `（第 ${p.rank} 名）`).join('、')}</div>` : ''}</section>
+  </div>`;
+  setImgBtn('settleNext', 'btn_go', '繼續');
 }
 async function endSettle(){
   if (RT.phase !== 'settle') return;
@@ -1033,7 +1042,13 @@ requestAnimationFrame(loop);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && ['pick', 'prep', 'battle', 'settle'].includes(RT.phase)){ RT.paused = true; updatePauseBtns(); } });
 
 function togglePause(){ if (!G) return; RT.paused = !RT.paused; AUDIO.sfx(RT.paused ? 'pause' : 'resume'); updatePauseBtns(); renderShop(); }
-function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic}<span class="px"> 繼續倒數</span>` : `${ic}<span class="px"> 暫停</span>`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; $('settlePause').innerHTML = t; }
+function updatePauseBtns(){ const ic = uiIco(RT.paused ? 'resume' : 'pause'), t = RT.paused ? `${ic}<span class="px"> 繼續倒數</span>` : `${ic}<span class="px"> 暫停</span>`; $('btnPause').innerHTML = RT.paused ? `${ic}<span class="btn-lbl"> 繼續</span>` : `${ic}<span class="btn-lbl"> 暫停</span>`; $('pickPause').innerHTML = t; setImgBtn('settlePause', RT.paused ? 'btn_resume' : 'btn_pause', t); }
+// 木牌圖片按鈕（ui/btn_xxx）：有圖用圖，沒有就用原本的文字
+function setImgBtn(id, art, fallback){
+  const u = ASSETS.img('ui/' + art), b = $(id);
+  b.classList.toggle('has-art', !!u);
+  b.innerHTML = u ? `<img src="${u}" alt="">` : fallback;
+}
 $('settlePause').onclick = () => togglePause();
 $('btnPause').onclick = togglePause; $('pickPause').onclick = togglePause;
 // 快進：直接開始戰鬥；暫停中按快進也會解除暫停（戰鬥不會停在暫停狀態）
@@ -1046,10 +1061,22 @@ function openSettings(){
 }
 function closeSettings(){ $('settingsOverlay').classList.add('hidden'); if (G){ RT.paused = RT.pauseBeforeSettings; updatePauseBtns(); } }
 $('btnSettings').onclick = openSettings; $('btnSettingsLobby').onclick = openSettings; $('btnSettingsTitle').onclick = openSettings; $('settingsClose').onclick = closeSettings;
-$('btnExitGame').onclick = () => { if (!G) return; $('settingsOverlay').classList.add('hidden'); RT.pauseBeforeConfirm = RT.pauseBeforeSettings; RT.paused = true; updatePauseBtns(); $('confirmOverlay').classList.remove('hidden'); };
-$('confirmNo').onclick = () => { $('confirmOverlay').classList.add('hidden'); RT.paused = RT.pauseBeforeConfirm; updatePauseBtns(); };
-$('confirmYes').onclick = async () => {
-  $('confirmOverlay').classList.add('hidden'); ['pickOverlay', 'settleOverlay'].forEach(id => $(id).classList.add('hidden'));
+// 確認視窗（木製布告欄 ui/notice_quit）：askConfirm(標題, 說明) → Promise<true/false>
+let confirmCb = null;
+function askConfirm(title, msg){
+  $('confirmTitle').textContent = title; $('confirmMsg').textContent = msg;
+  setImgBtn('confirmNo', 'btn_cancel', '取消'); setImgBtn('confirmYes', 'btn_confirm', '確認');
+  $('confirmOverlay').classList.remove('hidden');
+  return new Promise(res => { confirmCb = res; });
+}
+const closeConfirm = ok => { $('confirmOverlay').classList.add('hidden'); const cb = confirmCb; confirmCb = null; if (cb) cb(ok); };
+$('confirmNo').onclick = () => closeConfirm(false);
+$('confirmYes').onclick = () => closeConfirm(true);
+$('btnExitGame').onclick = async () => {
+  if (!G) return;
+  $('settingsOverlay').classList.add('hidden'); const before = RT.pauseBeforeSettings; RT.paused = true; updatePauseBtns();
+  if (!await askConfirm('確定要退出遊戲嗎？', '退出後這場遊戲會結束，並回到大廳。')){ RT.paused = before; updatePauseBtns(); return; }
+  ['pickOverlay', 'settleOverlay'].forEach(id => $(id).classList.add('hidden'));
   G = null; RT = {}; await autoSave(); showLobby();
 };
 
@@ -1457,14 +1484,41 @@ $('diffMenu').addEventListener('click', e => {
   if (selectedDiff === 'custom'){ renderCustom(); $('customOverlay').classList.remove('hidden'); }
   else showCharSelect();
 });
+// 自訂難度（招募卷軸）：8 格＝玩家＋7 位 NPC；點頭像依序換角色（？＝隨機），下方箭頭切換等級
+let customPlayer = 'random';
+const TIERS = ['novice', 'mid', 'high'];
 function renderCustom(){
-  $('customPanel').innerHTML = customNpcs.map((c, i) => `<div class="custom-row">NPC ${i + 1}
-      <select data-ci="${i}" data-k="charId"><option value="random">隨機角色</option>${CHARACTERS.map(ch => `<option value="${ch.id}" ${c.charId === ch.id ? 'selected' : ''}>${esc(ch.name)}</option>`).join('')}</select>
-      <select data-ci="${i}" data-k="tier">${Object.entries(NPC_TIER_NAME).map(([t, n]) => `<option value="${t}" ${c.tier === t ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`).join('');
+  const cell = (i, c) => {
+    const isP = i < 0, id = isP ? customPlayer : c.charId, rnd = id === 'random';
+    const face = rnd ? (iconImg('ui/recruit_q', 'rc-q') || '<span class="rc-q emo">？</span>') : charPic(id, 'avatar', 'rc-ava');
+    const tier = isP ? `<div class="rc-tier"><span class="tier-tag t-off">你</span></div>`
+      : `<div class="rc-tier"><button class="rc-arr l" data-ci="${i}" data-step="-1"></button><span class="tier-tag t-${c.tier}">${NPC_TIER_NAME[c.tier]}</span><button class="rc-arr" data-ci="${i}" data-step="1"></button></div>`;
+    return `<div class="rc"><div class="rc-lbl">${isP ? '玩家' : 'NPC ' + (i + 1)}</div>
+      <button class="rc-frame ${isP ? 'p' : ''}" data-ci="${i}" data-cycle="1" title="點擊換下一位">${face}<span class="rc-name">${rnd ? '隨機' : esc(CHAR[id].name)}</span></button>${tier}</div>`;
+  };
+  $('customPanel').innerHTML = cell(-1) + customNpcs.map((c, i) => cell(i, c)).join('');
+  setImgBtn('customCancel', 'btn_cancel', '取消');
+  setImgBtn('customOk', 'btn_next', customPlayer === 'random' ? '下一步：抽角色' : '開始遊戲');
 }
-$('customPanel').addEventListener('change', e => { const el = e.target.closest('[data-ci]'); if (el) customNpcs[+el.dataset.ci][el.dataset.k] = el.value; });
+$('customPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-ci]'); if (!b) return;
+  const i = +b.dataset.ci;
+  if (b.dataset.cycle){
+    const ids = ['random', ...CHARACTERS.map(c => c.id)];
+    const cur = i < 0 ? customPlayer : customNpcs[i].charId, nx = ids[(ids.indexOf(cur) + 1) % ids.length];
+    if (i < 0) customPlayer = nx; else customNpcs[i].charId = nx;
+  } else if (b.dataset.step){
+    const t = customNpcs[i];
+    t.tier = TIERS[(TIERS.indexOf(t.tier) + +b.dataset.step + TIERS.length) % TIERS.length];
+  }
+  renderCustom();
+});
 $('customCancel').onclick = () => $('customOverlay').classList.add('hidden');
-$('customOk').onclick = () => { $('customOverlay').classList.add('hidden'); showCharSelect(); };
+// 玩家格選了角色就直接開始；還是「？」就去拉霸機抽
+$('customOk').onclick = () => {
+  $('customOverlay').classList.add('hidden');
+  if (customPlayer === 'random') showCharSelect(); else { selectedChar = customPlayer; startNewGame(customPlayer); }
+};
 $('btnContinue').onclick = () => enterGame(clone(SAVE.data.game));
 
 // ---- 選擇角色：拉霸機 ----
@@ -1525,11 +1579,11 @@ function renderLobby(){
   renderSlot();
   $('slotStartRow').innerHTML = SLOT.state === 'done' || SLOT.state === 'reroll'
     ? `<button class="wood-clean cs-start px" id="btnStart" ${selectedChar ? '' : 'disabled'}>${selectedChar ? `用「${esc(CHAR[selectedChar].name)}」開始遊戲` : '點一格選擇角色'}</button>` : '';
-  if ($('btnStart')) $('btnStart').onclick = () => {
-    if (!selectedChar) return;
-    if (SAVE.data && SAVE.data.game && !confirm('開始新遊戲會覆蓋目前的存檔進度，確定嗎？')) return;
-    enterGame(newGame(selectedChar, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
-  };
+  if ($('btnStart')) $('btnStart').onclick = () => { if (selectedChar) startNewGame(selectedChar); };
+}
+async function startNewGame(charId){
+  if (SAVE.data && SAVE.data.game && !await askConfirm('要開始新遊戲嗎？', '開始新遊戲會覆蓋目前的存檔進度。')) return;
+  enterGame(newGame(charId, selectedDiff, selectedDiff === 'custom' ? customNpcs : null));
 }
 // 隨機挑角色：exclude 裡的不要
 // 拉霸機能抽到的角色（入門模式排除小法師、科學怪人）

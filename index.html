@@ -116,10 +116,11 @@
   <div class="pick-row" id="pickRow"></div>
 </div></div>
 
-<div id="settleOverlay" class="overlay hidden"><div class="modal" style="min-width:720px">
-  <h2 id="settleTitle">結算</h2>
+<div id="settleOverlay" class="overlay hidden"><div class="modal settle-paper">
+  <h2 id="settleTitle" class="settle-title">結算</h2>
+  <div class="settle-divider"></div>
   <div id="settleBody"></div>
-  <div class="btns"><span class="dim" id="settleTimer" style="align-self:center"></span><button id="settlePause" data-sfx="own">⏸ 暫停</button><button class="primary" id="settleNext">繼續</button></div>
+  <div class="btns settle-btns"><span class="settle-timer" id="settleTimer"></span><button id="settlePause" class="img-btn" data-sfx="own">⏸ 暫停</button><button class="primary img-btn" id="settleNext">繼續</button></div>
 </div></div>
 
 <div id="settingsOverlay" class="overlay hidden"><div class="modal settings scroll-paper">
@@ -159,17 +160,20 @@
   <div class="book-body"><div class="book-list" id="bookList"></div><div class="book-page" id="bookPage"></div></div>
 </div></div>
 
-<div id="customOverlay" class="overlay hidden"><div class="modal">
-  <h2>自訂難度</h2>
-  <div class="dim">選擇 7 位 NPC 的角色與等級</div>
-  <div id="customPanel"></div>
-  <div class="btns"><button id="customCancel">取消</button><button class="primary" id="customOk">下一步：選擇角色</button></div>
+<div id="customOverlay" class="overlay hidden"><div class="recruit-wrap">
+  <div class="recruit">
+    <div class="recruit-title">自訂難度</div>
+    <div class="recruit-sub">點頭像換角色，下方箭頭切換等級</div>
+    <div id="customPanel" class="recruit-grid"></div>
+  </div>
+  <div class="recruit-btns"><button id="customCancel" class="img-btn">取消</button><button class="primary img-btn" id="customOk">下一步</button></div>
 </div></div>
 
-<div id="confirmOverlay" class="overlay hidden"><div class="modal">
-  <h2>確定要退出遊戲嗎？</h2>
-  <div class="dim">退出後這場遊戲會結束，並回到大廳。</div>
-  <div class="btns"><button id="confirmNo">取消</button><button class="danger" id="confirmYes">確認</button></div>
+<div id="confirmOverlay" class="overlay hidden"><div class="notice-wrap">
+  <div class="notice-quit">
+    <div class="notice-paper"><h2 id="confirmTitle">確定要退出遊戲嗎？</h2><div id="confirmMsg">退出後這場遊戲會結束，並回到大廳。</div></div>
+  </div>
+  <div class="notice-btns"><button id="confirmNo" class="img-btn">取消</button><button class="danger img-btn" id="confirmYes">確認</button></div>
 </div></div>
 
 <div id="result" class="overlay hidden"><div class="modal">

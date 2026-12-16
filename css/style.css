@@ -1196,3 +1196,107 @@ button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled) {
 #title .menu-btn.continue.art-btn .cont-info { align-self: center; margin-top: 2px; font-family: 'HBPix', sans-serif; font-size: 16px; -webkit-font-smoothing: none; color: #fff; text-shadow: 2px 2px 0 #000; }
 #title .menu-btn.art-btn img { width: auto; height: min(90px, calc((100vh - 270px) / 6)); }
 #title .menu-label { text-align: center; }
+
+/* =====================================================================
+   木牌圖片按鈕（ui/btn_cancel、btn_confirm、btn_next、btn_pause、btn_resume、btn_go）
+   ===================================================================== */
+button.img-btn.has-art, button.img-btn.has-art:hover:not(:disabled) { background: none; border: none; padding: 0; border-radius: 0; box-shadow: none; transition: transform .12s, filter .12s; }
+button.img-btn.has-art img { display: block; height: 60px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+button.img-btn.has-art:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1) drop-shadow(0 0 8px rgba(255,215,106,.8)); }
+button.img-btn.has-art:active { transform: translateY(1px); }
+
+/* =====================================================================
+   自訂難度：招募卷軸（ui/recruit_scroll；格子 recruit_frame／recruit_frame_p；等級牌 tier_*）
+   卷軸裡的位置都用卷軸寬度（cqw）算，任何螢幕大小比例都一樣
+   ===================================================================== */
+#customOverlay .recruit-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#customOverlay .recruit { position: relative; container-type: inline-size; width: min(1240px, 94vw, calc((96vh - 80px) * 320 / 214)); aspect-ratio: 320 / 214;
+  background: url('../assets/img/ui/recruit_scroll.png') center / 100% 100% no-repeat; image-rendering: pixelated; color: #3b2410; }
+#customOverlay .recruit-title { position: absolute; left: 0; right: 0; top: 19.6cqh; text-align: center; font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 3.2cqw; line-height: 1; color: #fff3d6; text-shadow: 0.25cqw 0.25cqw 0 #5a1410; }
+#customOverlay .recruit { container-type: size; }
+#customOverlay .recruit-sub { position: absolute; left: 0; right: 0; top: 30.5cqh; text-align: center; font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 1.5cqw; color: #6b4524; }
+#customOverlay .recruit-grid { position: absolute; left: 15%; right: 18.5%; top: 35.5%; bottom: 19%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 0 1.5cqw; }
+#customOverlay .rc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3cqw; min-height: 0; }
+#customOverlay .rc-lbl { font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 1.45cqw; line-height: 1; color: #5a3416; }
+#customOverlay .rc-frame { position: relative; width: 9.6cqw; height: 9.6cqw; padding: 0; border: none; border-radius: 0; background: url('../assets/img/ui/recruit_frame.png') center / 100% 100% no-repeat; image-rendering: pixelated; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: transform .1s, filter .1s; }
+#customOverlay .rc-frame.p { background-image: url('../assets/img/ui/recruit_frame_p.png'); }
+#customOverlay .rc-frame:hover:not(:disabled) { background-color: transparent; filter: brightness(1.15) drop-shadow(0 0 0.6cqw rgba(255,215,106,.9)); transform: translateY(-0.2cqw); }
+#customOverlay .rc-frame .rc-ava { width: 78%; height: 78%; object-fit: contain; image-rendering: pixelated; margin-bottom: 8%; }
+#customOverlay .rc-frame .rc-q { height: 62%; width: auto; image-rendering: pixelated; margin-bottom: 10%; font-size: 5cqw; color: #ffd76a; }
+#customOverlay .rc-name { position: absolute; left: 9%; right: 9%; bottom: 8%; font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 1.15cqw; line-height: 1.5; color: #fff; background: rgba(0,0,0,.55); text-align: center; white-space: nowrap; overflow: hidden; }
+#customOverlay .rc-tier { display: flex; align-items: center; gap: 0.3cqw; }
+#customOverlay .rc-arr { width: 1.4cqw; height: 2cqw; padding: 0; border: none; border-radius: 0; background: url('../assets/img/ui/recruit_arrow.png') center / contain no-repeat; image-rendering: pixelated; }
+#customOverlay .rc-arr.l { transform: scaleX(-1); }
+#customOverlay .rc-arr:hover:not(:disabled) { background-color: transparent; filter: brightness(1.3); }
+#customOverlay .tier-tag { width: 10cqw; height: 3.2cqw; display: flex; align-items: center; justify-content: center; padding-left: 3.4cqw; box-sizing: border-box; background: center / 100% 100% no-repeat; image-rendering: pixelated;
+  font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 1.4cqw; color: #fff; text-shadow: 0.12cqw 0.12cqw 0 rgba(0,0,0,.6); }
+#customOverlay .tier-tag.t-novice { background-image: url('../assets/img/ui/tier_novice.png'); }
+#customOverlay .tier-tag.t-mid { background-image: url('../assets/img/ui/tier_mid.png'); }
+#customOverlay .tier-tag.t-high { background-image: url('../assets/img/ui/tier_high.png'); }
+#customOverlay .tier-tag.t-off { background-image: url('../assets/img/ui/tier_off.png'); padding-left: 0; margin: 0 1.7cqw; }
+#customOverlay .tier-tag.t-novice { padding-left: 2.2cqw; }
+#customOverlay .recruit-btns { display: flex; gap: 24px; }
+
+/* =====================================================================
+   退出遊戲／確認：木製布告欄（ui/notice_quit；紙張在圖上 x 17.5～82%、y 27～73%）
+   ===================================================================== */
+#confirmOverlay .notice-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#confirmOverlay .notice-quit { position: relative; container-type: inline-size; width: min(600px, 92vw, calc((92vh - 80px) * 200 / 172)); aspect-ratio: 200 / 172; background: url('../assets/img/ui/notice_quit.png') center / 100% 100% no-repeat; image-rendering: pixelated; }
+#confirmOverlay .notice-paper { position: absolute; left: 20%; right: 21%; top: 31%; bottom: 31%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3cqw; color: #4a2c12; }
+#confirmOverlay .notice-paper h2 { margin: 0; font-family: 'HBPix', sans-serif; font-weight: 400; -webkit-font-smoothing: none; font-size: 5.4cqw; line-height: 1.2; color: #8a1d12; }
+#confirmOverlay .notice-paper div { font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; font-size: 3.4cqw; line-height: 1.4; }
+#confirmOverlay .notice-btns { display: flex; gap: 24px; margin-top: -2%; }
+
+/* =====================================================================
+   回合結算：羊皮紙（ui/parchment_panel 九宮格；寬度是原本的 2 倍）
+   ===================================================================== */
+#settleOverlay .modal.settle-paper { width: min(1440px, calc(100vw - 24px)); max-width: none; min-width: 0 !important; max-height: calc(100vh - 24px); box-sizing: border-box;
+  border-style: solid; border-width: 40px; border-image: url('../assets/img/ui/parchment_panel.png') 20 fill / 40px round; background: none; border-radius: 0; padding: 4px 18px 0; image-rendering: pixelated;
+  color: #3b2410; font-family: 'HBPix', sans-serif; -webkit-font-smoothing: none; display: flex; flex-direction: column; overflow: clip; }
+#settleOverlay .settle-title { margin: -12px 0 0; text-align: center; font-size: 40px; font-weight: 400; color: #5a1e10; text-shadow: 2px 2px 0 rgba(255,240,200,.8); }
+#settleOverlay .settle-divider { height: 28px; background: url('../assets/img/ui/parch_divider.png') center / 640px 100% no-repeat; image-rendering: pixelated; margin: 0 0 6px; }
+#settleOverlay #settleBody { overflow: auto; min-height: 0; flex: 1; }
+#settleOverlay .settle-grid { display: grid; grid-template-columns: 1fr 1.5fr 1.25fr; gap: 0 32px; }
+#settleOverlay .settle-grid section { min-width: 0; }
+#settleOverlay .settle-grid section + section { border-left: 2px dashed rgba(90,52,22,.35); padding-left: 28px; }
+#settleOverlay h3 { margin: 4px 0 8px; font-size: 22px; font-weight: 400; color: #7a4a1e; }
+#settleOverlay .st-res { font-size: 64px; line-height: 1.1; text-align: center; margin: 6px 0 2px; text-shadow: 3px 3px 0 rgba(0,0,0,.18); }
+#settleOverlay .st-res.win { color: #b8231a; } #settleOverlay .st-res.loss { color: #24407a; } #settleOverlay .st-res.draw { color: #5e5e5e; }
+#settleOverlay .st-lost { text-align: center; font-size: 20px; margin-bottom: 18px; }
+#settleOverlay .st-lost b { color: #b8231a; }
+#settleOverlay .receipt { font-size: 20px; }
+#settleOverlay .rc-line { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+#settleOverlay .rc-line i { flex: 1; border-bottom: 2px dotted rgba(90,52,22,.45); }
+#settleOverlay .rc-line b { font-weight: 400; min-width: 40px; text-align: right; }
+#settleOverlay .rc-total { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 3px double rgba(90,52,22,.6); font-size: 34px; color: #9a6500; }
+#settleOverlay .rc-total .ui-ico, #settleOverlay .rc-total img { width: 32px; height: 32px; }
+#settleOverlay .rc-total b { font-weight: 400; }
+#settleOverlay .sb-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 6px; }
+#settleOverlay .sb-side { display: flex; align-items: center; gap: 8px; font-size: 20px; min-width: 0; }
+#settleOverlay .sb-side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#settleOverlay .sb-side.r { flex-direction: row-reverse; }
+#settleOverlay .sb-ava { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; background: rgba(90,52,22,.15); border: 2px solid rgba(90,52,22,.5); }
+#settleOverlay .sb-vs { font-size: 26px; color: #b8231a; }
+#settleOverlay .sb-row { display: grid; grid-template-columns: 70px 1fr 104px 1fr 70px; align-items: center; gap: 6px; padding: 3px 4px; font-size: 18px; background: url('../assets/img/ui/parch_row.png') center / 100% 100% no-repeat; margin-bottom: 3px; }
+#settleOverlay .sb-row:nth-child(odd) { background: none; }
+#settleOverlay .sb-v.l { text-align: right; } #settleOverlay .sb-v.hi { color: #b8231a; }
+#settleOverlay .sb-n { text-align: center; font-size: 16px; color: #6b4524; white-space: nowrap; }
+#settleOverlay .sb-bar { height: 10px; background: rgba(90,52,22,.12); display: flex; }
+#settleOverlay .sb-bar.l { justify-content: flex-end; }
+#settleOverlay .sb-bar i { display: block; height: 100%; background: #c0703a; }
+#settleOverlay .sb-bar.r i { background: #4a6fa8; }
+#settleOverlay .sb-none { text-align: center; color: #8a6a4a; padding: 20px; }
+#settleOverlay .mt-row { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 8px; padding: 6px 12px; font-size: 18px; margin-bottom: 4px; background: url('../assets/img/ui/parch_row.png') center / 100% 100% no-repeat; }
+#settleOverlay .mt-row > span:nth-child(3) { text-align: left; }
+#settleOverlay .mt-row > span:first-child { text-align: right; }
+#settleOverlay .mt-row.win { background-image: url('../assets/img/ui/parch_row_win.png'); }
+#settleOverlay .mt-row.loss { background-image: url('../assets/img/ui/parch_row_lose.png'); }
+#settleOverlay .mt-row .w { color: #3b2410; } #settleOverlay .mt-row .lz { color: #9a8166; }
+#settleOverlay .mt-vs { color: #b8231a; font-size: 14px; }
+#settleOverlay .mt-dmg { min-width: 64px; text-align: right; color: #8a1d12; }
+#settleOverlay .mt-dmg small { font-size: 13px; color: #6b4524; }
+#settleOverlay .st-out { margin-top: 8px; color: #8a1d12; font-size: 18px; }
+#settleOverlay .modal .btns.settle-btns { position: static; background: none; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 8px 0 4px; margin: 0; }
+#settleOverlay .settle-timer { margin-right: auto; font-size: 20px; color: #6b4524; }
+#settleOverlay .mt-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#customOverlay .recruit-grid { row-gap: 0.8cqw; top: 34.5%; }

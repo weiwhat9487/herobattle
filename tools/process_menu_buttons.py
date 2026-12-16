@@ -16,8 +16,9 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from process_sprite import ROOT, remove_background, quantize, downsample, to_rgba
 
-IDS = ['btn_continue', 'btn_beginner', 'btn_easy', 'btn_normal', 'btn_hard', 'btn_custom']
-CHARS = {'btn_continue': 4, 'btn_beginner': 4}   # 其他都是 2 個字
+IDS = ['btn_continue', 'btn_beginner', 'btn_easy', 'btn_normal', 'btn_hard', 'btn_custom',
+       'btn_cancel', 'btn_confirm', 'btn_next', 'btn_pause', 'btn_resume', 'btn_go']
+CHARS = {'btn_continue': 4, 'btn_beginner': 4, 'btn_next': 3}   # 其他都是 2 個字
 BASE = 'btn_custom'          # 共同底板用哪一張（圖示顏色跟木頭差最多的，抹得最乾淨）
 PLANK = (1680, 500)          # 高解析度工作尺寸（寬、高）
 INSET = (0.07, 0.17)         # 木板內框（左右、上下比例）：這裡面才找字和圖示
@@ -82,7 +83,7 @@ def main():
         gaps = [(xs[i + 1] - xs[i], xs[i], xs[i + 1]) for i in range(len(xs) - 1)]
         g = max(gaps)
         out = clean.copy()
-        four = CHARS.get(n, 2) == 4
+        four = CHARS.get(n, 2) >= 3
         for (x0, x1), spec in (((xs[0], g[1] + 1), ICON4 if four else ICON), ((g[2], xs[-1] + 1), (TEXT4X,) + TEXT[1:] if four else TEXT)):
             cx, hh = spec[0], spec[1]
             part = np.zeros_like(m); part[:, x0:x1] = m[:, x0:x1]

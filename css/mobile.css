@@ -391,3 +391,42 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage #title .menu-label { display: none; }
 .mobile #stage #title .menu-btn.art-btn img { width: 168px; height: auto; }
 .mobile #stage #title .menu-btn.continue.art-btn { margin-bottom: 4px; }
+/* 圖片按鈕、自訂難度、布告欄、羊皮紙結算（手機橫向） */
+.mobile #stage button.img-btn.has-art img { height: 36px; }
+.mobile #stage #customOverlay .recruit { width: 500px; }
+.mobile #stage #customOverlay .recruit-sub { display: none; }
+.mobile #stage #customOverlay .rc-lbl { font-size: 1.9cqw; }
+.mobile #stage #customOverlay .rc-name { font-size: 1.7cqw; }
+.mobile #stage #customOverlay .tier-tag { font-size: 1.9cqw; }
+.mobile #stage #customOverlay .recruit-grid { top: 31%; }
+.mobile #stage #confirmOverlay .notice-quit { width: calc((390px - 64px) * 200 / 172); }
+.mobile #stage #settleOverlay .modal.settle-paper { width: calc(100% - 8px); max-height: calc(100% - 8px); border-width: 22px; border-image-width: 22px; padding: 0 6px; }
+.mobile #stage #settleOverlay .settle-title { font-size: 22px; margin: 0; line-height: 1.1; }
+.mobile #stage #settleOverlay .settle-divider { height: 14px; background-size: 320px 100%; margin-bottom: 2px; }
+.mobile #stage #settleOverlay .settle-grid { gap: 0 10px; grid-template-columns: 0.8fr 1.5fr 1.2fr; }
+.mobile #stage #settleOverlay .settle-grid section + section { padding-left: 10px; }
+.mobile #stage #settleOverlay h3 { font-size: 14px; margin: 0 0 3px; }
+.mobile #stage #settleOverlay .st-res { font-size: 36px; margin: 0; }
+.mobile #stage #settleOverlay .st-lost { font-size: 13px; margin-bottom: 6px; }
+.mobile #stage #settleOverlay .receipt { font-size: 13px; }
+.mobile #stage #settleOverlay .rc-line { padding: 1px 0; gap: 4px; }
+.mobile #stage #settleOverlay .rc-total { font-size: 20px; margin-top: 3px; padding-top: 3px; }
+.mobile #stage #settleOverlay .rc-total img { width: 18px; height: 18px; }
+.mobile #stage #settleOverlay .sb-side { font-size: 12px; gap: 4px; }
+.mobile #stage #settleOverlay .sb-ava { width: 26px; height: 26px; }
+.mobile #stage #settleOverlay .sb-vs { font-size: 14px; }
+.mobile #stage #settleOverlay .sb-row { grid-template-columns: 42px 1fr 62px 1fr 42px; font-size: 12px; padding: 1px 2px; gap: 3px; margin-bottom: 1px; }
+.mobile #stage #settleOverlay .sb-n { font-size: 11px; }
+.mobile #stage #settleOverlay .sb-bar { height: 6px; }
+.mobile #stage #settleOverlay .mt-row { font-size: 12px; padding: 2px 6px; gap: 4px; margin-bottom: 2px; }
+.mobile #stage #settleOverlay .mt-vs { font-size: 10px; }
+.mobile #stage #settleOverlay .mt-dmg { min-width: 30px; }
+.mobile #stage #settleOverlay .mt-dmg small { display: none; }
+.mobile #stage #settleOverlay .modal .btns.settle-btns { padding: 2px 0 0; margin: 0; gap: 8px; }
+.mobile #stage #settleOverlay .settle-timer { font-size: 13px; }
+.mobile #stage #settleOverlay h3 { font-size: 15px; }
+.mobile #stage #settleOverlay .receipt { font-size: 15px; }
+.mobile #stage #settleOverlay .sb-row { font-size: 14px; }
+.mobile #stage #settleOverlay .sb-n { font-size: 13px; }
+.mobile #stage #settleOverlay .mt-row { font-size: 14px; }
+.mobile #stage #settleOverlay .st-lost { font-size: 14px; }
