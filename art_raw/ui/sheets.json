@@ -45,5 +45,37 @@
  ],
  "status": [
   "status_poison"
+ ],
+ "settle_01": [
+  "stamp_win",
+  "stamp_lose",
+  "stamp_draw"
+ ],
+ "settle_02": [
+  "gold_base",
+  "gold_interest",
+  "gold_win",
+  "gold_treasure"
+ ],
+ "settle_03": [
+  "stat_skill",
+  "stat_heal",
+  "stat_mana",
+  "status_stun"
+ ],
+ "settle_04": [
+  "hourglass",
+  "crown",
+  "skull",
+  "vs"
+ ],
+ "ui_08": [
+  "close",
+  "overtime",
+  "ghost",
+  "sparkle"
+ ],
+ "rotate": [
+  "rotate_phone"
  ]
 }
