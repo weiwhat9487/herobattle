@@ -392,12 +392,22 @@ function newGame(charId, difficulty = 'normal', custom = null){
   const players = [newPlayer(0, '你', charId, true)];
   let slots;
   if (difficulty === 'custom' && custom) slots = custom.map(c => ({ charId: c.charId === 'random' ? pick(CHARACTERS).id : c.charId, tier: c.tier }));
-  else { const chars = assignNpcCharacters(charId), tiers = shuffle(DIFFICULTIES[difficulty].tiers); slots = chars.map((c, i) => ({ charId: c, tier: tiers[i] })); }
+  else {
+    const tiers = shuffle(DIFFICULTIES[difficulty].tiers);
+    const chars = difficulty === 'beginner' ? assignNpcCharacters(charId, tiers.length, beginnerChars()) : assignNpcCharacters(charId);
+    slots = chars.map((c, i) => ({ charId: c, tier: tiers[i] }));
+  }
   slots.forEach((sl, i) => { const p = newPlayer(i + 1, names[i], sl.charId, false); p.ai = newAI(sl.tier); if (sl.tier === 'high') p.gold += NPC_PARAMS.highStartGold; players.push(p); });
-  const pool = {}; for (const c of CARDS) pool[c.id] = RARITY[c.rarity].pool;
+  const pool = {};
+  for (const c of CARDS) pool[c.id] = difficulty !== 'beginner' ? RARITY[c.rarity].pool
+    : c.flows.every(f => BEGINNER.flows.includes(f)) ? BEGINNER.pool[c.rarity] : 0;   // 入門：沒開放的流派卡池為 0
   return { version: SAVE_VERSION, round: 1, players, pool, history: [], difficulty };
 }
 const me = () => G.players[0];
+// 入門模式
+const isBeginner = () => !!(G && G.difficulty === 'beginner');
+const beginnerChars = () => CHARACTERS.map(c => c.id).filter(id => !BEGINNER.excludeChars.includes(id));
+const activeFlows = () => isBeginner() ? BEGINNER.flows : FLOWS.map(f => f.id);
 
 /* =====================================================================
    流程控制
@@ -409,10 +419,16 @@ function startRound(){
 }
 
 /* ---------- 選取寶物 ---------- */
+// 這個階段能出現的寶物（入門模式：第 1 階段只出經濟型，全程不出死神契約、鮮血寶石）
+function treasurePool(tier){
+  let pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled);
+  if (isBeginner()) pool = pool.filter(t => !BEGINNER.excludeT.includes(t.id) && (tier !== 1 || BEGINNER.stage1.includes(t.id)));
+  return pool;
+}
 function startPick(){
   AUDIO.bgm('pick', ['prep', 'lobby']);
   const tier = CONFIG.pickRounds[G.round];
-  const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled);
+  const pool = treasurePool(tier);
   const first = shuffle(pool).slice(0, 3);
   RT.phase = 'pick'; RT.timeLeft = CONFIG.pickTime;
   RT.pick = { tier, pool, options: first.map(t => t.id), rerolled: [false, false, false], seen: new Set(first.map(t => t.id)) };
@@ -607,7 +623,7 @@ function weightedCard(ids){
 }
 // 商店一格：先抽流派（機率相同）→ 依該流派等級擲稀有度 → 依公共卡池剩餘張數抽卡
 function drawSlot(p, ex){
-  let flows = FLOWS.map(f => f.id);
+  let flows = activeFlows().slice();
   while (flows.length){
     const f = pick(flows);
     const inFlow = CARDS.filter(c => c.flows.includes(f) && cardAvail(p, c.id) && !(ex && ex.has(c.id)));
@@ -714,8 +730,9 @@ function roundRobin(ids){
   }
   return rounds;
 }
-// 每 7 回合一個循環（1～7、8～14、15～21…），循環內盡量不打重複的對手
-const cycleOf = r => Math.floor((r - 1) / 7);
+// 每 7 回合一個循環（1～7、8～14、15～21…），循環內盡量不打重複的對手；入門模式 5 回合一個循環
+const cycleLen = () => isBeginner() ? BEGINNER.cycle : 7;
+const cycleOf = r => Math.floor((r - 1) / cycleLen());
 function makePairs(){
   const alive = G.players.filter(p => p.alive);
   const cyc = cycleOf(G.round);
@@ -730,7 +747,7 @@ function makePairs(){
   // 列舉所有配法（最多 8 人，105 種），取整體重複最少的；同分的配法隨機挑一個
   // 重複程度＝每組本循環已交手次數的平方和（避免同一組打很多次）；打到自己的幽靈 +1000
   const nodes = shuffle(alive).concat(ghost ? [ghost] : []);
-  const plan = (G.cycleSchedule || [])[(G.round - 1) % 7] || [];
+  const plan = (G.cycleSchedule || [])[(G.round - 1) % cycleLen()] || [];
   const inPlan = (a, b) => plan.some(([x, y]) => (x === a.id && y === b.id) || (x === b.id && y === a.id));
   const cost = (a, b) => (inPlan(a, b) ? 0 : 0.001) + base(a, b);   // 同分時照賽程走
   const base = (a, b) => b.isGhost ? (b.sourceId === a.id ? 1000 : 0) : a.isGhost ? (a.sourceId === b.id ? 1000 : 0) : cnt(a, b) ** 2;
@@ -1060,6 +1077,13 @@ function renderTop(){
   const p = me();
   $('tRound').textContent = G.round; $('tGold').textContent = fmtG(p.gold); $('tLife').textContent = p.life + (p.maxLife !== CONFIG.startLife ? '/' + p.maxLife : '');
   const interest = Math.min(Math.floor(p.gold / CONFIG.interestPer), CONFIG.interestCap);
+  // 入門模式：金幣旁顯示利息提示
+  const ih = $('tInterest');
+  if (ih){
+    ih.classList.toggle('hidden', !isBeginner());
+    if (isBeginner()) ih.innerHTML = interest >= CONFIG.interestCap ? `利息 <b>+${interest}</b>（已達上限）`
+      : `利息 <b>+${interest}</b>｜再存 <b>${fmtG(CONFIG.interestPer - p.gold % CONFIG.interestPer)}</b> 金 → <b>+${interest + 1}</b>`;
+  }
   $('goldInfo').dataset.tip = `<b>每回合戰鬥結束後的結算金</b><br>
     ① 本金：第 1～10 回合 ${CONFIG.baseIncomeEarly} 金，第 ${CONFIG.lateFromRound} 回合起 ${CONFIG.baseIncomeLate} 金<br>
     ② 利息：結算前每持有 ${CONFIG.interestPer} 金給 1 金，最多 ${CONFIG.interestCap} 金<br>
@@ -1374,17 +1398,17 @@ document.addEventListener('mousemove', e => { if (Date.now() - window.LAST_TOUCH
    ===================================================================== */
 let selectedDiff = 'normal';
 let customNpcs = Array.from({ length: 7 }, () => ({ charId: 'random', tier: 'mid' }));
-const DIFF_DESC = { easy: 'NPC：1 位中階＋6 位初階', normal: 'NPC：4 位中階＋2 位初階＋1 位高階', hard: 'NPC：3 位高階＋4 位中階', custom: '自由選擇 7 位 NPC 的角色與等級' };
+const DIFF_DESC = { beginner: '第一次玩建議從這裡開始', easy: 'NPC：1 位中階＋6 位初階', normal: 'NPC：4 位中階＋2 位初階＋1 位高階', hard: 'NPC：3 位高階＋4 位中階', custom: '自由選擇 7 位 NPC 的角色與等級' };
 const showScreen = id => ['title', 'lobby', 'game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 
 // ---- 標題畫面 ----
 function renderTitle(){
   $('diffMenu').innerHTML = Object.entries(DIFFICULTIES).map(([k, d]) => (ASSETS.img('ui/btn_' + k)
       ? `<button class="menu-btn art-btn" data-diff="${k}" title="${DIFF_DESC[k]}"><img src="${ASSETS.img('ui/btn_' + k)}" alt="${d.name}"></button>`
-      : `<button class="menu-btn wood-clean" data-diff="${k}" title="${DIFF_DESC[k]}"><b class="px">${d.name}</b></button>`)).join('');
+      : `<button class="menu-btn wood-clean ${k === 'beginner' ? 'beginner-btn' : ''}" data-diff="${k}" title="${DIFF_DESC[k]}"><b class="px">${d.name}</b>${k === 'beginner' ? `<small>${DIFF_DESC[k]}</small>` : ''}</button>`)).join('');
   const saved = SAVE.data && SAVE.data.game;
   $('btnContinue').classList.toggle('hidden', !saved);
-  if (saved) $('btnContinue').innerHTML = `<b>繼續遊戲</b><small>第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}</small>`;
+  if (saved) $('btnContinue').innerHTML = `<b>繼續遊戲</b><small>第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${saved.difficulty === 'beginner' ? '入門模式' : (DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}</small>`;
   const ico = (el, html) => { $(el).innerHTML = html; };
   ico('bookIcoChar', charPic(pick(CHARACTERS).id, 'avatar'));
   ico('bookIcoTre', iconImg('treasure/gift', 'pic') || '🎁');
@@ -1502,7 +1526,9 @@ function renderLobby(){
   };
 }
 // 隨機挑角色：exclude 裡的不要
-const slotPick = exclude => pick(CHARACTERS.map(c => c.id).filter(id => !exclude.includes(id)));
+// 拉霸機能抽到的角色（入門模式排除小法師、科學怪人）
+const lobbyChars = () => selectedDiff === 'beginner' ? beginnerChars() : CHARACTERS.map(c => c.id);
+const slotPick = exclude => pick(lobbyChars().filter(id => !exclude.includes(id)));
 // 讓第 i 格的捲軸從目前畫面捲到最後一張（ids＝從上到下的角色；捲完停在最後一個）
 function slotRoll(i, ids, ms, ease){
   const win = $('slotReels').querySelector(`[data-reel="${i}"]`), strip = win.querySelector('.slot-strip');
@@ -1524,7 +1550,7 @@ function slotStart(){
   renderSlot();
   final.forEach((id, i) => {
     const n = 18 + i * 6, ids = [null];                 // 轉越久的那格，捲軸越長
-    for (let k = 0; k < n; k++) ids.push(pick(CHARACTERS).id);
+    for (let k = 0; k < n; k++) ids.push(pick(lobbyChars()));
     ids.push(id);
     slotRoll(i, ids, SLOT_TIME[i], 'cubic-bezier(.15,.6,.2,1.04)');
     SLOT.timers.push(setTimeout(() => { $('slotReels').querySelector(`[data-reel="${i}"]`).classList.remove('blur'); AUDIO.sfx('slot_stop'); }, SLOT_TIME[i] - 350));

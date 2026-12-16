@@ -36,8 +36,17 @@ npcTurn = function(p){
   }
   _npcTurn(p);
 };
+// 記錄座位 0 每場戰鬥的實際秒數（加速回合以 2 倍速計）
+simulateInstant = function(pa, pb){
+  const b = createBattle(pa, pb);
+  while (!b.done) stepBattle(b, SIM_DT);
+  if (G && (pa === G.players[0] || pb === G.players[0])){
+    const t = b.t; (G._bt = G._bt || []).push(t <= CONFIG.battleTime ? t : CONFIG.battleTime + (t - CONFIG.battleTime) / CONFIG.otScale);
+  }
+  return b.result;
+};
 window.simGame = function(tiers, chars, difficulty){
-  if (difficulty){ G = newGame(pick(CHARACTERS).id, difficulty); G.players[0].ai = newAI(tiers[0]); G.players[0].gold = CONFIG.startGold; }
+  if (difficulty){ G = newGame(pick(difficulty === 'beginner' ? beginnerChars() : CHARACTERS.map(c => c.id)), difficulty); G.players[0].ai = newAI(tiers[0]); G.players[0].gold = CONFIG.startGold; }
   else {
     const c0 = (chars && chars[0]) || pick(CHARACTERS).id;
     G = newGame(c0, 'normal');
@@ -46,7 +55,7 @@ window.simGame = function(tiers, chars, difficulty){
   G.players[0].isHuman = false; RT = { phase: null };
   while (true){
     const tier = CONFIG.pickRounds[G.round];
-    if (tier){ const pool = TREASURES.filter(t => t.tiers[tier] && !t.disabled); for (const p of G.players) if (p.alive) { acquireTreasure(p, (FORCE_T === 'random' && p === G.players[0]) ? pick(pool).id : (FORCE_T && FORCE_T !== 'random' && p === G.players[0] && TREASURE[FORCE_T].tiers[tier]) ? FORCE_T : npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
+    if (tier){ const pool = treasurePool(tier); for (const p of G.players) if (p.alive) { acquireTreasure(p, (FORCE_T === 'random' && p === G.players[0]) ? pick(pool).id : (FORCE_T && FORCE_T !== 'random' && p === G.players[0] && TREASURE[FORCE_T].tiers[tier]) ? FORCE_T : npcPickTreasure(p, pool, tier), tier); npcPickBonus(p); } }
     for (const p of G.players) if (p.alive) roundStartTreasures(p);
     for (const p of G.players) if (p.alive) npcTurn(p);
     RT.matches = makePairs().map(([a, b]) => ({ a, b, result: simulateInstant(a, b) }));
@@ -55,7 +64,7 @@ window.simGame = function(tiers, chars, difficulty){
     if (alive.length <= 1){ alive.forEach(p => { p.rank = 1; p.elimRound = G.round; }); break; }
     G.round++; if (G.round > 300) break;
   }
-  return G.players.map(p => ({ tier: p.ai.tier, persona: p.ai.persona, char: CHAR[p.charId].name, rank: p.rank, survived: p.elimRound, level: charLevel(p), len: G.round, main: p.ai.main, rec: charFlows(p).includes(p.ai.main), treasures: p.treasures.map(t => t.id + t.tier) }));
+  return G.players.map(p => ({ tier: p.ai.tier, persona: p.ai.persona, char: CHAR[p.charId].name, rank: p.rank, survived: p.elimRound, level: charLevel(p), len: G.round, main: p.ai.main, rec: charFlows(p).includes(p.ai.main), treasures: p.treasures.map(t => t.id + t.tier), bt: (G._bt || []).reduce((s, x) => s + x, 0) / Math.max(1, (G._bt || []).length), nb: (G._bt || []).length }));
 };
 0;
 '''
@@ -123,6 +132,22 @@ async def main():
                 for t, rs in sorted(tr.items(), key=lambda x: st.mean(x[1])):
                     if len(rs) >= 30: print(f"  {t:<12}{len(rs):>5} 次  平均名次 {st.mean(rs):.2f}")
             json.dump(rows, open('/tmp/forcechars_rows.json', 'w'), ensure_ascii=False)
+        elif MODE == 'beginner':
+            # 入門模式（6 人）：座位 0 分別由初階／中階／高階 AI 代打
+            allrows = []
+            for t in ['novice', 'mid', 'high']:
+                rows = [dict(g[0], k=f'玩家={t}') for g in await run(pg, f'simGame(["{t}"],null,"beginner")', N)]
+                allrows += rows
+                npc = [r for g in await run(pg, f'simGame(["{t}"],null,"beginner")', 1) for r in g[1:]]
+            summary(allrows, 'k')
+            lens = [r['len'] for r in allrows]
+            print(f"整局回合數：平均 {st.mean(lens):.1f}、最短 {min(lens)}、最長 {max(lens)}")
+            surv = [r['survived'] for r in allrows]; bt = [r['bt'] for r in allrows]
+            print(f"玩家存活回合：平均 {st.mean(surv):.1f}；玩家每場戰鬥平均 {st.mean(bt):.1f} 秒")
+            for settle in (15, 5):
+                per = 30 + st.mean(bt) + settle
+                total = st.mean(surv) * per + 3 * 15
+                print(f"  估計玩家一局時間（整備 30 秒、結算 {settle} 秒、選寶物 3 次各 15 秒）：約 {total/60:.1f} 分鐘")
         elif MODE == 'diff':
             for d, name in [('easy', '簡單'), ('normal', '中等'), ('hard', '困難')]:
                 rows = [g[0] for g in await run(pg, f'simGame(["mid"],null,"{d}")', N)]

@@ -33,3 +33,12 @@ const CONFIG = {
   levelHp: 150, levelAs: 0.1,
 };
 
+// 入門模式（難度 beginner）：規則見 docs/設計文件.md「入門模式」
+const BEGINNER = {
+  flows: ['atk', 'dodge', 'crit', 'heal', 'life'],          // 只開放這 5 個流派；其他流派的卡（含雙流派卡）不出現
+  excludeChars: ['mage', 'frank'],                           // 小法師（技能流）、科學怪人（中毒流）不能選
+  pool: { common: 24, rare: 12, legend: 3 },                 // 每種卡的卡池張數
+  stage1: ['deposit', 'chest', 'loser', 'farmer', 'sword', 'bundle', 'dice', 'thief', 'dca'],  // 第 1 階段只出經濟型寶物
+  excludeT: ['reaper', 'bloodgem'],                          // 第 2、3 階段也不出（用生命換錢）
+  cycle: 5,                                                  // 配對每 5 回合一個循環
+};

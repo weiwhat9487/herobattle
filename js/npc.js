@@ -8,6 +8,7 @@ const NPC_PARAMS = { midReserve: 30, midAllInLife: 13, highReserve: 50, highAllI
 const NPC_TIER_NAME = { novice: '初階', mid: '中階', high: '高階' };
 const PERSONA_NAME = { eco: '經濟型', rush: '速攻型', steady: '穩健型' };
 const DIFFICULTIES = {
+  beginner: { name: '入門', tiers: ['mid', 'novice', 'novice', 'novice', 'novice'] },   // 玩家＋5 位 NPC（BEGINNER 設定）
   easy:   { name: '簡單', tiers: ['mid', 'novice', 'novice', 'novice', 'novice', 'novice', 'novice'] },
   normal: { name: '中等', tiers: ['mid', 'mid', 'mid', 'mid', 'novice', 'novice', 'high'] },
   hard:   { name: '困難', tiers: ['high', 'high', 'high', 'mid', 'mid', 'mid', 'mid'] },
@@ -33,9 +34,10 @@ const DEF_T = ['potion', 'shield', 'chainmail', 'amulet', 'healgem'];
 const charFlows = p => FLOWS.filter(f => CHAR[p.charId].flow.includes(f.name)).map(f => f.id);
 function newAI(tier){ return { tier, persona: tier === 'novice' ? null : pick(['eco', 'rush', 'steady']), main: null, sub: null, fixed: false, allIn: 0 }; }
 // 角色分配：每局（含玩家）只會是「全部不同」「1 組重複」「2 組重複」三種情況之一
-function assignNpcCharacters(playerChar){
-  const pairs = pick([0, 1, 2]);
-  const set = [playerChar, ...shuffle(CHARACTERS.map(c => c.id).filter(id => id !== playerChar)).slice(0, 7 - pairs)];
+// 入門模式：只從可選角色中分配，6 人不重複
+function assignNpcCharacters(playerChar, n = 7, allowed = CHARACTERS.map(c => c.id)){
+  const pairs = n === 7 ? pick([0, 1, 2]) : 0;
+  const set = [playerChar, ...shuffle(allowed.filter(id => id !== playerChar)).slice(0, n - pairs)];
   const all = [...set, ...shuffle(set).slice(0, pairs)];
   all.splice(all.indexOf(playerChar), 1);
   return shuffle(all);

@@ -336,3 +336,8 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage #arena .fighter .sp-ico { width: 28px; height: 28px; }
 .mobile #stage #arena .fighter .sp .bar2 { height: 16px; border-width: 2px; }
 .mobile #stage #arena .fighter .sp .bar2 span { font-size: 10px; line-height: 12px; }
+
+/* ---- 入門模式 ---- */
+.mobile #stage #title .menu-btn.beginner-btn small { font-size: 12px; }
+.mobile #stage .interest-hint { font-size: 12px; margin-left: 6px; }
+.mobile #stage .interest-hint b { font-size: 13px; }

@@ -1181,3 +1181,11 @@ img.tut-arrow-img { width: 4cqw; height: 4cqw; }
 button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled), button.art-btn:hover:not(:disabled) { background: none; border-color: transparent; outline: none; }
 .slot-lever { border: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
 button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled) { border-color: initial; }
+
+/* ---- 入門模式 ---- */
+/* 標題的「入門」按鈕：多一行說明 */
+#title .menu-btn.beginner-btn { flex-direction: column; justify-content: center; gap: 2px; }
+#title .menu-btn.beginner-btn small { display: block; font-size: 14px; color: #ffe9a8; text-shadow: 0 1px 0 #000; letter-spacing: 1px; }
+/* 金幣旁的利息提示 */
+.interest-hint { margin-left: 10px; font-size: 14px; color: #f3e6c8; white-space: nowrap; align-self: center; }
+.interest-hint b { color: #ffd24a; font-size: 15px; }
