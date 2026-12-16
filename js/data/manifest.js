@@ -262,6 +262,8 @@ window.ASSET_MANIFEST = [
  "img/ui/bar_hp.png",
  "img/ui/bar_mp.png",
  "img/ui/book_open.png",
+ "img/ui/btn_beginner.png",
+ "img/ui/btn_continue.png",
  "img/ui/btn_custom.png",
  "img/ui/btn_easy.png",
  "img/ui/btn_hard.png",

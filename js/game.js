@@ -1408,7 +1408,13 @@ function renderTitle(){
       : `<button class="menu-btn wood-clean ${k === 'beginner' ? 'beginner-btn' : ''}" data-diff="${k}" title="${DIFF_DESC[k]}"><b class="px">${d.name}</b>${k === 'beginner' ? `<small>${DIFF_DESC[k]}</small>` : ''}</button>`)).join('');
   const saved = SAVE.data && SAVE.data.game;
   $('btnContinue').classList.toggle('hidden', !saved);
-  if (saved) $('btnContinue').innerHTML = `<b>繼續遊戲</b><small>第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${saved.difficulty === 'beginner' ? '入門模式' : (DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}</small>`;
+  if (saved) {
+    const info = `第 ${saved.round} 回合｜${esc(CHAR[saved.players[0].charId].name)}｜${(DIFFICULTIES[saved.difficulty] || DIFFICULTIES.normal).name}`;
+    const art = ASSETS.img('ui/btn_continue');
+    $('btnContinue').classList.toggle('art-btn', !!art);
+    $('btnContinue').classList.toggle('wood-clean', !art);
+    $('btnContinue').innerHTML = art ? `<img src="${art}" alt="繼續遊戲"><small class="cont-info">${info}</small>` : `<b>繼續遊戲</b><small>${info}</small>`;
+  }
   const ico = (el, html) => { $(el).innerHTML = html; };
   ico('bookIcoChar', charPic(pick(CHARACTERS).id, 'avatar'));
   ico('bookIcoTre', iconImg('treasure/gift', 'pic') || '🎁');

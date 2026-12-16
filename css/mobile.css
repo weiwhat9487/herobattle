@@ -383,3 +383,11 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage #arena .fighters.prep .fighter .bar2.hp span { white-space: nowrap; font-size: 12px; letter-spacing: -0.5px; }
 .mobile #stage #arena .fighters.prep .fighter .bar2.hp, .mobile #stage #arena .fighters.prep .fighter .bar2.mp { width: 96%; }
 .mobile #stage #arena .fighters.prep .fighter .fstats b { font-size: 13px; min-width: 0; }
+.mobile #stage #title .title-right { padding-top: 58px; gap: 4px; }
+.mobile #stage #title .diff-menu { gap: 3px; }
+.mobile #stage #title .menu-btn.art-btn img { width: 200px; }
+.mobile #stage #title .menu-btn.continue.art-btn .cont-info { font-size: 12px; margin-top: 0; }
+.mobile #stage #title .title-right { padding-top: 50px; gap: 3px; width: 200px; }
+.mobile #stage #title .menu-label { display: none; }
+.mobile #stage #title .menu-btn.art-btn img { width: 168px; height: auto; }
+.mobile #stage #title .menu-btn.continue.art-btn { margin-bottom: 4px; }

@@ -8,8 +8,8 @@ const NPC_PARAMS = { midReserve: 30, midAllInLife: 13, highReserve: 50, highAllI
 const NPC_TIER_NAME = { novice: '初階', mid: '中階', high: '高階' };
 const PERSONA_NAME = { eco: '經濟型', rush: '速攻型', steady: '穩健型' };
 const DIFFICULTIES = {
-  beginner: { name: '入門', tiers: ['mid', 'novice', 'novice', 'novice', 'novice'] },   // 玩家＋5 位 NPC（BEGINNER 設定）
-  easy:   { name: '簡單', tiers: ['mid', 'novice', 'novice', 'novice', 'novice', 'novice', 'novice'] },
+  beginner: { name: '新手模式', tiers: ['mid', 'novice', 'novice', 'novice', 'novice'] },   // 玩家＋5 位 NPC（BEGINNER 設定）
+  easy:   { name: '普通', tiers: ['mid', 'novice', 'novice', 'novice', 'novice', 'novice', 'novice'] },
   normal: { name: '中等', tiers: ['mid', 'mid', 'mid', 'mid', 'novice', 'novice', 'high'] },
   hard:   { name: '困難', tiers: ['high', 'high', 'high', 'mid', 'mid', 'mid', 'mid'] },
   custom: { name: '自訂', tiers: null },

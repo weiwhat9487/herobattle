@@ -1189,3 +1189,10 @@ button.wood-clean:hover:not(:disabled), button.wood-frame:hover:not(:disabled) {
 /* 金幣旁的利息提示 */
 .interest-hint { margin-left: 10px; font-size: 14px; color: #f3e6c8; white-space: nowrap; align-self: center; }
 .interest-hint b { color: #ffd24a; font-size: 15px; }
+/* 標題右側選單：往下移，避開右上角的設定；繼續遊戲圖片按鈕下方的存檔資訊 */
+#title .title-right { padding-top: 96px; justify-content: flex-start; }
+#title .diff-menu { gap: 8px; }
+#title .menu-btn.continue.art-btn { gap: 0; }
+#title .menu-btn.continue.art-btn .cont-info { align-self: center; margin-top: 2px; font-family: 'HBPix', sans-serif; font-size: 16px; -webkit-font-smoothing: none; color: #fff; text-shadow: 2px 2px 0 #000; }
+#title .menu-btn.art-btn img { width: auto; height: min(90px, calc((100vh - 270px) / 6)); }
+#title .menu-label { text-align: center; }
