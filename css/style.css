@@ -1308,3 +1308,13 @@ img[src*="img/ui/btn_"] { image-rendering: auto !important; }
 #topbar #goldInfo img { display: block; }
 /* 流派卡插圖（128 格）、流派圖示（64 格）、角色技能圖示（128 格）：高解析度，用平滑縮放 */
 img[src*="img/card/"], img[src*="img/flow/"], img[src*="/skill_active"], img[src*="/skill_passive"] { image-rendering: auto !important; }
+/* 圖鑑：即將推出的角色（半透明＋Coming Soon） */
+.bl-item.soon .bl-ico { opacity: .5; }
+.bl-item.soon > span:last-child { display: flex; flex-direction: column; line-height: 1.15; opacity: .75; }
+.bl-item .soon-tag { font-size: .55em; color: #ffd76a; letter-spacing: 1px; }
+.bp-soon { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding-top: 10px; }
+.bp-soon .soon-pic { position: relative; width: 256px; height: 256px; display: flex; align-items: center; justify-content: center; }
+.bp-soon .soon-pic img.pic { width: 100%; height: 100%; object-fit: contain; opacity: .5; image-rendering: pixelated; }
+.bp-soon .soon-txt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); white-space: nowrap; font-size: 44px; font-weight: 900; letter-spacing: 2px; color: #ffd76a; text-shadow: 3px 3px 0 #3a2410, -1px -1px 0 #3a2410, 1px -1px 0 #3a2410, -1px 1px 0 #3a2410; }
+.bp-soon h2 { margin: 0; font-size: 30px; }
+.bp-soon .dim { font-size: 20px; max-width: 560px; }

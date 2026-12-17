@@ -1673,7 +1673,8 @@ function showLobby(){ AUDIO.bgm(ASSETS.audio('bgm_title') ? 'title' : 'lobby'); 
 let bookTab = 'char', bookSel = null;
 function openBook(tab){ bookTab = tab; bookSel = null; renderBook(); $('bookOverlay').classList.remove('hidden'); }
 function bookItems(){
-  if (bookTab === 'char') return CHARACTERS.map(c => ({ id: c.id, name: c.name, ico: charPic(c.id, 'avatar') }));
+  if (bookTab === 'char') return [...CHARACTERS.map(c => ({ id: c.id, name: c.name, ico: charPic(c.id, 'avatar') })),
+    ...COMING_SOON.map(c => ({ id: c.id, name: c.name, ico: charPic(c.id, 'avatar'), soon: true }))];
   if (bookTab === 'treasure') return TREASURES.map(t => ({ id: t.id, name: t.name, ico: iconImg('treasure/' + t.id, 'pic') || '🎁' }));
   return FLOWS.map(f => ({ id: f.id, name: f.name, ico: iconImg('flow/' + f.id, 'pic') || '📜', color: f.color }));
 }
@@ -1681,11 +1682,16 @@ function renderBook(){
   const items = bookItems();
   if (!bookSel || !items.some(x => x.id === bookSel)) bookSel = items[0].id;
   $('bookTabs').querySelectorAll('[data-book]').forEach(b => b.classList.toggle('primary', b.dataset.book === bookTab));
-  $('bookList').innerHTML = items.map(x => `<div class="bl-item ${x.id === bookSel ? 'sel' : ''}" data-bid="${x.id}"><span class="bl-ico">${x.ico}</span><span ${x.color ? `style="color:${x.color}"` : ''}>${esc(x.name)}</span></div>`).join('');
+  $('bookList').innerHTML = items.map(x => `<div class="bl-item ${x.id === bookSel ? 'sel' : ''} ${x.soon ? 'soon' : ''}" data-bid="${x.id}"><span class="bl-ico">${x.ico}</span><span ${x.color ? `style="color:${x.color}"` : ''}>${esc(x.name)}${x.soon ? '<small class="soon-tag">Coming Soon</small>' : ''}</span></div>`).join('');
   $('bookPage').innerHTML = bookTab === 'char' ? bookChar(bookSel) : bookTab === 'treasure' ? bookTreasure(bookSel) : bookFlow(bookSel);
   $('bookPage').scrollTop = 0;
 }
-function bookChar(id){ return `<div class="bp-char">${charDetailHtml(id)}</div>`; }
+function bookChar(id){
+  const soon = COMING_SOON.find(c => c.id === id);
+  if (soon) return `<div class="bp-char bp-soon"><div class="soon-pic">${charPic(id, 'portrait')}<div class="soon-txt">Coming Soon</div></div>
+    <h2>${esc(soon.name)}</h2><div class="dim">${esc(soon.concept)}</div><div class="dim">能力數值與技能即將公開。</div></div>`;
+  return `<div class="bp-char">${charDetailHtml(id)}</div>`;
+}
 function bookTreasure(id){
   const t = TREASURE[id], roman = ['', 'Ⅰ（初階）', 'Ⅱ（中階）', 'Ⅲ（高階）'];
   return `<div class="bp-head"><div class="bp-big">${iconImg('treasure/' + id, 'pic') || '<span class="emo">🎁</span>'}</div><div><h2>${esc(t.name)}</h2>

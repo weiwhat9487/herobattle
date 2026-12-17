@@ -22,7 +22,7 @@ const SPLASH = (() => {
       ? `<img src="${logo}" alt="練武室 Auto Dojo">`
       : `<div class="splash-logo-txt"><span class="zh px">練武室</span><span class="en">AUTO DOJO</span></div>`;
     const field = el.querySelector('.splash-field'); field.innerHTML = '';
-    const ids = CHARACTERS.map(c => c.id);
+    const ids = [...CHARACTERS, ...(typeof COMING_SOON !== 'undefined' ? COMING_SOON : [])].map(c => c.id);   // 即將推出的角色也一起出來走動
     actors = ids.map((id, i) => {
       const d = document.createElement('div'); d.className = 'sp-actor';
       d.innerHTML = `<img class="sp-spr" alt=""><div class="sp-fx"></div>`;

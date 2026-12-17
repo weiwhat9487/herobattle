@@ -39,3 +39,8 @@ CHARACTERS.find(c => c.id === 'ninja').passive.desc += '（閃避率仍受上限
 const PASSIVE_GROW = { blade: { key: 'bonusAtk', step: 2, cap: 40, unit: '點攻擊力' }, ninja: { key: 'bonusDodge', step: 1, cap: 20, unit: '% 閃避率' }, hammer: { key: 'bonusHp', step: 25, cap: 800, unit: '點最大血量' } };
 const CHAR = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
 
+// 即將推出的角色（美術已完成、還沒加入遊戲）：圖鑑裡半透明＋「Coming Soon」，啟始畫面也會出來走動
+const COMING_SOON = [
+  { id: 'dealer',   name: '卡牌精算師',   concept: '用撲克牌戰鬥的魔術師：普攻一次丟出 4 張撲克牌，主動技能射出魔性的粉色極光。' },
+  { id: 'platypus', name: '甲鳥嘴獸長老', concept: '拿著古老藤蔓權杖的鴨嘴獸長老，和精靈是好朋友，能用儀式召喚精靈。' },
+];

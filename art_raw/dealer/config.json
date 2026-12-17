@@ -3,6 +3,7 @@
   "colors": 32,
   "keep_pink": true,
   "files": {
+    "skill": {"scale": 0.8, "dx": -4},
     "skill_active": {"keep_edges": true}
   }
 }
