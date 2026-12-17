@@ -12,6 +12,8 @@
 - [飛天邪魔_evil](飛天邪魔_evil.md)
 - [科學怪人_frank](科學怪人_frank.md)
 - [魔法破壞者_breaker](魔法破壞者_breaker.md)
+- [卡牌精算師_dealer](卡牌精算師_dealer.md)
+- [甲鳥嘴獸長老_platypus](甲鳥嘴獸長老_platypus.md)
 - [音樂音效_P1（P1 必要的背景音樂與音效）](音樂音效_P1.md)
 - [寶物圖示（22 個）](寶物圖示.md)
 - [流派圖示（8 個）](流派圖示.md)
