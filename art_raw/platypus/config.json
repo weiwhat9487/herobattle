@@ -1,0 +1,8 @@
+{
+  "body_height": 58,
+  "colors": 32,
+  "keep_pink": true,
+  "files": {
+    "skill_passive": {"keep_edges": true}
+  }
+}

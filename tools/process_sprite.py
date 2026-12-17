@@ -8,6 +8,7 @@
 微調（選用）：art_raw/角色ID/config.json，例如
     {
       "body_height": 64,              # 戰鬥圖身體高度（像素格），預設 64
+      （files 裡每個動作可加 "fade_right": 0.2，讓超出右邊的特效最後 20% 逐漸透明）
       "portrait_height": 112,         # 立繪身體高度，預設 112
       "colors": 24,                   # 調色盤顏色數，預設 24
       "files": { "attack": {"scale": 1.05, "dx": -4, "dy": 0} }   # 個別圖的縮放倍率與位移
@@ -27,18 +28,20 @@ SKIP = {'sheet'}                       # 設定圖只當參考
 
 
 # ---------------------------------------------------------------- 去背
-def remove_background(rgb):
-    """回傳 alpha（bool）。洋紅色系＋接近邊框背景色的像素視為背景。"""
+def remove_background(rgb, keep_pink=False):
+    """回傳 alpha（bool）。洋紅色系＋接近邊框背景色的像素視為背景。
+    keep_pink：角色身上有粉紅色的東西（例如精靈流的粉紅小精靈）時開啟，只把「綠色很低」的深洋紅當背景，亮粉紅留著"""
     a = rgb.astype(np.int32)
     R, G, B = a[..., 0], a[..., 1], a[..., 2]
     border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
     bg = np.median(border, axis=0)
     dist = np.sqrt(((a - bg) ** 2).sum(-1))
     magenta = (np.minimum(R, B) - G)               # 洋紅程度：紅藍高、綠低
-    transparent = (dist < 90) | (magenta > 70)
+    lowG = (G < 110) if keep_pink else True
+    transparent = (dist < 90) | ((magenta > 70) & lowG)
     # 邊緣反光（偏粉紅的半透明邊）：貼著背景、又有點洋紅的像素也去掉
     near_bg = ndimage.binary_dilation(transparent, iterations=2)
-    transparent |= near_bg & (magenta > 35)
+    transparent |= near_bg & (magenta > 35) & lowG
     alpha = ~transparent
     alpha = ndimage.binary_opening(alpha, iterations=1) | (alpha & ~ndimage.binary_erosion(alpha))  # 去雜點但保留細線
     return alpha
@@ -93,9 +96,10 @@ def remove_backdrop(rgb, alpha):
     return out
 
 
-def clean_components(alpha, icon=False):
-    """去掉雜點、Gemini 右下角浮水印（圖示另外去外框）；回傳 (alpha, 最大區塊的 mask)"""
-    if icon:
+def clean_components(alpha, icon=False, deframe=True):
+    """去掉雜點、Gemini 右下角浮水印（圖示另外去外框）；回傳 (alpha, 最大區塊的 mask)
+    deframe=False：圖示本身貼到圖片邊緣（例如半身像被畫面切掉），不要當成外框去掉"""
+    if icon and deframe:
         alpha = remove_frames(alpha)
     h, w = alpha.shape
     # 先把距離很近的碎片（斜線、刀光的一格一格）併成同一塊再判斷
@@ -198,7 +202,7 @@ def process(path, kind, cfg):
     if rgba[..., 3].min() < 128:                          # 原圖已經去背 → 直接用透明度
         alpha = rgba[..., 3] >= 128
     else:
-        alpha = remove_background(rgb)
+        alpha = remove_background(rgb, cfg.get('keep_pink', False))
     if cfg.get('despill') and rgba[..., 3].min() >= 128:
         # 去除洋紅溢色：靠近背景的像素如果紅、藍都比綠高（被洋紅染到），把多出來的洋紅成分扣掉
         # （冰藍色光效的邊緣才不會變成紫粉紅；本身是紫色的角色不要開）
@@ -211,7 +215,7 @@ def process(path, kind, cfg):
         rgb = np.clip(a, 0, 255).astype(np.uint8)
     if kind.startswith('skill_'):
         alpha = remove_backdrop(rgb, alpha)
-    alpha, body = clean_components(alpha, icon=kind.startswith('skill_'))
+    alpha, body = clean_components(alpha, icon=kind.startswith('skill_'), deframe=not fcfg.get('keep_edges'))
 
     ys, xs = np.where(alpha)
     by, bx = np.where(body)
@@ -315,6 +319,12 @@ def main():
         if only and kind not in only:
             continue
         im, lost = process(os.path.join(raw, name), kind, cfg)
+        fade = cfg.get('files', {}).get(kind, {}).get('fade_right', 0)
+        if fade:   # 光束等特效超出畫布右邊時，最右邊這段逐漸透明（用棋盤點陣，維持像素感），不會切成一直線
+            W = im.shape[1]; n = int(W * fade)
+            yy, xx = np.mgrid[0:im.shape[0], 0:n]
+            keep = (xx + 0.5) / n < 1 - np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[yy % 4, xx % 4] / 16
+            im[:, W - n:, 3] = np.where(keep, im[:, W - n:, 3], 0)
         Image.fromarray(im).save(os.path.join(out_dir, kind + '.png'))
         warn = f'  ⚠ {lost:.1%} 的內容超出畫布被切掉' if lost > 0.005 else ''
         print(f'{name} → assets/img/char/{cid}/{kind}.png ({im.shape[1]}×{im.shape[0]}, {len(np.unique(im[im[...,3]>0][:, :3], axis=0))} 色){warn}')
