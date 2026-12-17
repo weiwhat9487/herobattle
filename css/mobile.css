@@ -270,9 +270,13 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .tut-tabs { padding-top: 40px; gap: 3px; }
 .mobile #stage .tut-tab { font-size: 14px; padding: 4px 6px 4px 8px; min-height: 30px; }
 .mobile #stage .tut-lineup { gap: 6px 2px; }
-.mobile #stage .tut-step { padding: 6px; min-width: 70px; }
-.mobile #stage .tut-step b { font-size: 22px; line-height: 26px; }
-.mobile #stage .tut-step small { font-size: 12px; }
+/* 流程方塊：手機頁面窄，改成一行兩個、方塊放大（字才看得清楚、也不會超出方框） */
+.mobile #stage .tut-steps, .mobile #stage .tut-cycle { flex-wrap: wrap; row-gap: 2cqw; column-gap: 1.5cqw; }
+.mobile #stage .tut-step { width: 36cqw; height: auto; padding: 2cqw 1cqw; gap: 1cqw; }
+.mobile #stage .tut-step img.tut-ico, .mobile #stage .tut-step img.pic { width: 15cqw; height: 15cqw; }
+.mobile #stage .tut-step b, .mobile #stage .tut-step b.px { font-size: clamp(12px, 6.4cqw, 22px); }
+.mobile #stage .tut-step small { font-size: clamp(9px, 4cqw, 14px); }
+.mobile #stage img.tut-arrow-img { width: 6cqw; height: 6cqw; }
 
 /* 選擇角色：拉霸機（手機縮小，右側說明欄窄一點） */
 .mobile #stage .cs-empty { font-size: 16px; }

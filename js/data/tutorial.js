@@ -31,12 +31,13 @@ function TUT_SPREADS(){
   const step = (icon, label, sub) => `<div class="tut-step">${icon}<b class="px">${label}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const arrow = iconImg('ui/tut_arrow', 'tut-arrow-img') || '<span class="tut-arrow px">▶</span>';
   // 截圖＋編號框：marks = [[區塊名稱, 編號], ...]
+  // 標示：[區塊名稱, 編號, 編號圓圈的橫向位置（選用，框寬的百分比；預設在左上角）]
   const shot = (name, marks) => {
     const s = TUT_SHOTS[name], url = s && ASSETS.img(s.img);
     if (!url) return `<div class="tut-missing">（截圖尚未產生：執行 tools/capture_tutorial.py）</div>`;
-    return `<div class="tut-shot"><img src="${url}" alt="">${marks.map(([k, n]) => {
+    return `<div class="tut-shot"><img src="${url}" alt="">${marks.map(([k, n, at]) => {
       const r = s.marks[k]; if (!r) return '';
-      return `<div class="tut-mark" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"><span>${n}</span></div>`; }).join('')}</div>`;
+      return `<div class="tut-mark" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"><span${at != null ? ` style="left:calc(${at}% - 15px)"` : ''}>${n}</span></div>`; }).join('')}</div>`;
   };
   const diffs = Object.entries(DIFFICULTIES).map(([k, d]) => `**${d.name}**：${DIFF_DESC[k]}`);
 
@@ -71,7 +72,7 @@ function TUT_SPREADS(){
       ] },
 
     // ---------------- 第 3 章：備戰畫面解析
-    { ch: 'prep', left: shot('prep', [['topbar', N[0]], ['left', N[1]], ['char', N[2]], ['shop', N[3]], ['opp', N[4]]]),
+    { ch: 'prep', left: shot('prep', [['topbar', N[0], 32], ['left', N[1]], ['char', N[2]], ['shop', N[3]], ['opp', N[4]]]),
       title: '備戰畫面一覽',
       body: [
         '**① 上方列**：生命、傷害值、連勝、倒數、回合、金幣與控制按鈕。',
