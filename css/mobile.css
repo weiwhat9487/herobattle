@@ -437,3 +437,5 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .bp-soon .soon-txt { font-size: 26px; }
 .mobile #stage .bp-soon h2 { font-size: 20px; }
 .mobile #stage .bp-soon .dim { font-size: 14px; }
+.mobile #stage .splash-hint small { font-size: 13px; margin-top: 3px; }
+.mobile #stage #splash { touch-action: none; }

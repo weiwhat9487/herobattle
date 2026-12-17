@@ -1318,3 +1318,7 @@ img[src*="img/card/"], img[src*="img/flow/"], img[src*="/skill_active"], img[src
 .bp-soon .soon-txt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); white-space: nowrap; font-size: 44px; font-weight: 900; letter-spacing: 2px; color: #ffd76a; text-shadow: 3px 3px 0 #3a2410, -1px -1px 0 #3a2410, 1px -1px 0 #3a2410, -1px 1px 0 #3a2410; }
 .bp-soon h2 { margin: 0; font-size: 30px; }
 .bp-soon .dim { font-size: 20px; max-width: 560px; }
+/* 啟始畫面：提示第二行、拖曳中的游標 */
+.splash-hint small { display: block; margin-top: 8px; font-size: 16px; opacity: .85; }
+#splash.grabbing { cursor: grabbing; }
+#splash { touch-action: none; }

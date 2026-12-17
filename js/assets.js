@@ -74,9 +74,11 @@ const AUDIO = (() => {
     const url = ASSETS.audio('bgm_' + name);
     if (cur){ cur.pause(); cur = null; }
     curName = name;
-    if (!url || !unlocked) return;
+    if (!url) return;
     cur = new Audio(url); cur.loop = !['victory', 'defeat'].includes(name); cur.volume = st.muted ? 0 : st.bgm;
-    cur.play().catch(() => {});
+    // 還沒點擊過也先試著播：常來玩的人，有些瀏覽器（例如電腦版 Chrome）會直接允許；不允許就等第一次點擊
+    const a = cur;
+    a.play().then(() => { unlocked = true; }).catch(() => { if (cur === a && !unlocked){ cur = null; } });
   }
   return {
     get settings(){ return st; },
