@@ -443,3 +443,11 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .bl-item > span:last-child:has(.bl-nm) { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; line-height: 1.15; }
 .mobile #stage .bl-nm { display: flex; flex-direction: column; align-items: center; }
 .mobile #stage .bl-nm > span { white-space: nowrap; }
+/* 上方列：右邊的暫停／快進／設定一定留在畫面內（不縮），空間不夠時由左邊的資訊縮小、截掉 */
+.mobile #stage #game #topbar { overflow: hidden; }
+.mobile #stage #topbar > * { flex-shrink: 1; min-width: 0; }
+.mobile #stage #topbar .ctrl.tb-box { flex-shrink: 0; margin-left: auto; }
+.mobile #stage #topbar .ctrl.tb-box button { flex-shrink: 0; }
+.mobile #stage #topbar .spacer { min-width: 0; }
+.mobile #stage #timer { flex-shrink: 0; min-width: 2ch; text-align: center; }
+.mobile #stage #topbar .tb-box:not(.ctrl), .mobile #stage #topbar .info { white-space: nowrap; overflow: hidden; }

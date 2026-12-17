@@ -1322,3 +1322,5 @@ img[src*="img/card/"], img[src*="img/flow/"], img[src*="/skill_active"], img[src
 .splash-hint small { display: block; margin-top: 8px; font-size: 16px; opacity: .85; }
 #splash.grabbing { cursor: grabbing; }
 #splash { touch-action: none; }
+/* iPhone 橫拿時 Safari 會自動把字放大（text inflation），會把上方列撐出畫面：關掉 */
+html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
