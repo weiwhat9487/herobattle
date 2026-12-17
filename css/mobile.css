@@ -439,3 +439,7 @@ body.mobile .tcg:hover { transform: none; }
 .mobile #stage .bp-soon .dim { font-size: 14px; }
 .mobile #stage .splash-hint small { font-size: 13px; margin-top: 3px; }
 .mobile #stage #splash { touch-action: none; }
+/* 圖鑑：長名字手機版兩行置中（換行位置見 js/data/characters.js 的 NAME_BREAK） */
+.mobile #stage .bl-item > span:last-child:has(.bl-nm) { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; line-height: 1.15; }
+.mobile #stage .bl-nm { display: flex; flex-direction: column; align-items: center; }
+.mobile #stage .bl-nm > span { white-space: nowrap; }

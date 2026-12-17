@@ -44,3 +44,6 @@ const COMING_SOON = [
   { id: 'dealer',   name: '卡牌精算師',   concept: '用撲克牌戰鬥的魔術師：普攻一次丟出 4 張撲克牌，主動技能射出魔性的粉色極光。' },
   { id: 'platypus', name: '甲鳥嘴獸長老', concept: '拿著古老藤蔓權杖的鴨嘴獸長老，和精靈是好朋友，能用儀式召喚精靈。' },
 ];
+
+// 手機版圖鑑名字換行位置（「/」換行）：一行最多放 4 個字
+const NAME_BREAK = { breaker: '魔法/破壞者', platypus: '甲鳥嘴獸/長老', dealer: '卡牌/精算師' };

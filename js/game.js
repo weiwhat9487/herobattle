@@ -1682,7 +1682,9 @@ function renderBook(){
   const items = bookItems();
   if (!bookSel || !items.some(x => x.id === bookSel)) bookSel = items[0].id;
   $('bookTabs').querySelectorAll('[data-book]').forEach(b => b.classList.toggle('primary', b.dataset.book === bookTab));
-  $('bookList').innerHTML = items.map(x => `<div class="bl-item ${x.id === bookSel ? 'sel' : ''} ${x.soon ? 'soon' : ''}" data-bid="${x.id}"><span class="bl-ico">${x.ico}</span><span ${x.color ? `style="color:${x.color}"` : ''}>${esc(x.name)}${x.soon ? '<small class="soon-tag">Coming Soon</small>' : ''}</span></div>`).join('');
+  // 名字較長的角色：手機版在指定位置換行（兩行置中），電腦版照常一行
+  const nm = x => bookTab === 'char' && NAME_BREAK[x.id] ? `<span class="bl-nm">${NAME_BREAK[x.id].split('/').map(t => `<span>${esc(t)}</span>`).join('')}</span>` : esc(x.name);
+  $('bookList').innerHTML = items.map(x => `<div class="bl-item ${x.id === bookSel ? 'sel' : ''} ${x.soon ? 'soon' : ''}" data-bid="${x.id}"><span class="bl-ico">${x.ico}</span><span ${x.color ? `style="color:${x.color}"` : ''}>${nm(x)}${x.soon ? '<small class="soon-tag">Coming Soon</small>' : ''}</span></div>`).join('');
   $('bookPage').innerHTML = bookTab === 'char' ? bookChar(bookSel) : bookTab === 'treasure' ? bookTreasure(bookSel) : bookFlow(bookSel);
   $('bookPage').scrollTop = 0;
 }
