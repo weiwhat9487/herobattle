@@ -199,7 +199,7 @@ function dealDamage(b, src, tgt, amt, kind, o = {}){
   emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
   checkThresholds(b, tgt);
   // 角色被動
-  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.40)) heal(b, tgt, tgt.s.level + 7, { noTrigger: true });
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 6, { noTrigger: true });
   if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.30), { noTrigger: true });
   if (!o.noTrigger){
     if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
@@ -273,7 +273,7 @@ function castSkill(b, f, o){
     case 'strong': D(190 + (f.s.level + o.s.level) * 20); break;
     case 'panda': heal(b, f, 250 * m); D(230); break;
     case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
-    case 'hammer': D(150 + f.maxHp * 0.10); break;
+    case 'hammer': D(150 + f.maxHp * 0.20); break;
     case 'evil': D((curDodge(f, t) + curCrit(f, t)) * 4); break;
     case 'tiger': D(190); f.buff.atk += 5; break;
     case 'frank': heal(b, f, 150 * m); applyPoison(b, f, o, 150 * m); break;
