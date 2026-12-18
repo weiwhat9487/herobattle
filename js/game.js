@@ -56,7 +56,7 @@ function computeStats(p){
   const level = charLevel(p);
   let hp = c.hp + level * CONFIG.levelHp + (p.bonusHp || 0) + cv(p, 'hpup')
     + cv(p, 'atklife') * distinctIn(p, 'atk') + cv(p, 'dodgelife') * distinctIn(p, 'dodge') + cv(p, 'critlife') * distinctIn(p, 'crit');
-  if (p.charId === 'strong') hp += 20 * Object.keys(p.cards).filter(k => p.cards[k] > 0).length;
+  if (p.charId === 'strong'){ const n = Object.keys(p.cards).filter(k => p.cards[k] > 0).length; hp += 40 * Math.min(n, 10) + 15 * Math.max(0, n - 10); }  // 猛男大壯天生：前 10 種 +40、之後每種 +15
   hp *= 1 + lvv(p, 'life', 'hpPct') / 100;          // 生命流等級：最後才乘
   const s = { level, maxHp: Math.round(hp),
     atk: c.atk + (p.bonusAtk || 0) + cv(p, 'atkup') + lvv(p, 'atk', 'atk'),
