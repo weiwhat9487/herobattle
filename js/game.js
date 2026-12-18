@@ -56,7 +56,7 @@ function computeStats(p){
   const level = charLevel(p);
   let hp = c.hp + level * CONFIG.levelHp + (p.bonusHp || 0) + cv(p, 'hpup')
     + cv(p, 'atklife') * distinctIn(p, 'atk') + cv(p, 'dodgelife') * distinctIn(p, 'dodge') + cv(p, 'critlife') * distinctIn(p, 'crit');
-  if (p.charId === 'strong') hp += 15 * Object.keys(p.cards).filter(k => p.cards[k] > 0).length;
+  if (p.charId === 'strong') hp += 20 * Object.keys(p.cards).filter(k => p.cards[k] > 0).length;
   hp *= 1 + lvv(p, 'life', 'hpPct') / 100;          // 生命流等級：最後才乘
   const s = { level, maxHp: Math.round(hp),
     atk: c.atk + (p.bonusAtk || 0) + cv(p, 'atkup') + lvv(p, 'atk', 'atk'),
@@ -199,7 +199,7 @@ function dealDamage(b, src, tgt, amt, kind, o = {}){
   emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
   checkThresholds(b, tgt);
   // 角色被動
-  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.35)) heal(b, tgt, tgt.s.level + 6, { noTrigger: true });
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.40)) heal(b, tgt, tgt.s.level + 6, { noTrigger: true });
   if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.30), { noTrigger: true });
   if (!o.noTrigger){
     if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
@@ -270,7 +270,7 @@ function castSkill(b, f, o){
   switch (f.charId){
     case 'blade': D(120 + curAtk(f, t) * 4); break;
     case 'mage': D((250 + f.s.level * 20) * (1 + Math.min(f.casts, 5) * 0.5)); break;
-    case 'strong': D(190 + (f.s.level + o.s.level) * 20); break;
+    case 'strong': D(200 + (f.s.level + o.s.level) * 20); break;
     case 'panda': heal(b, f, 250 * m); D(230); break;
     case 'ninja': D(110); D(110); addTmp(f, t, 'dodge', 5, 3); break;
     case 'hammer': D(150 + f.maxHp * 0.20); break;
