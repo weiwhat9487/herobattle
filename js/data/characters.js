@@ -12,7 +12,7 @@ const CHARACTERS = [
     passive:{name:'我是健人', desc:'每擁有一種不同的流派卡片，增加 20 點最大血量。'},
     active:{name:'壯漢互懟', desc:'對敵人造成 200 + 雙方等級和 × 20 的傷害。'} },
   { id:'panda', name:'馬來貘貘', icon:'🐾', flow:'回復流', hp:1300, atk:23, as:2.2, crit:17, dodge:18, mregen:12,
-    passive:{name:'你打我回', desc:'每次受到傷害時，40% 機率回復（角色等級 + 6）血量。'},
+    passive:{name:'你打我回', desc:'每次受到傷害時，40% 機率回復（角色等級 × 2 + 7）血量。'},
     active:{name:'貘貘強大', desc:'立刻回復 250 血量，並對敵人造成 230 的傷害。'} },
   { id:'ninja', name:'甲賀捲菸', icon:'🥷', flow:'閃避流', hp:1000, atk:18, as:2.1, crit:16, dodge:14, mregen:10,
     passive:{name:'一閃一閃', desc:'每次戰鬥結束，閃避率 +1（上限 +20）。'},

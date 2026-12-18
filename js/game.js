@@ -199,7 +199,7 @@ function dealDamage(b, src, tgt, amt, kind, o = {}){
   emit(b, { type: 'dmg', src, target: tgt, amount: amt, kind });
   checkThresholds(b, tgt);
   // 角色被動
-  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.40)) heal(b, tgt, tgt.s.level + 6, { noTrigger: true });
+  if (tgt.charId === 'panda' && tgt.hp > 0 && chance(0.40)) heal(b, tgt, tgt.s.level * 2 + 7, { noTrigger: true });
   if (kind === 'poison' && src && src.charId === 'frank') heal(b, src, Math.max(2, amt * 0.30), { noTrigger: true });
   if (!o.noTrigger){
     if (has(tgt, 'toxiccoat') && src && chance(0.5)) applyPoison(b, tgt, src, fv(tgt, 'toxiccoat'));
